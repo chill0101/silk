@@ -19,6 +19,10 @@ Para una instalación web sin API seguí la [guía web](docs/EDITOR.md). La [dem
 
 ![Simulación del cambio de posición](docs/images/card-preview.png)
 
+## Medir por contorno
+
+En el [ejemplo de geometría](examples/geometry/art.svg) dos rectángulos girados tienen 10 px de separación. En **Controles** elegí el objeto, **Crear control para la selección**, **Separación mínima**, **Contorno poligonal** y el segundo objeto. También podés [cargar las seis reglas](examples/geometry/rules.json) y consultar los [límites de medición](docs/CONTROLES.md#medir-por-contorno).
+
 ## Integración rápida con Python
 
 Desde la raíz, con Python 3.11 o posterior y uv.

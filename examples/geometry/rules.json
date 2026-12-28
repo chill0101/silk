@@ -1,0 +1,74 @@
+{
+  "version": "draft-1",
+  "id": "contours",
+  "units": "px",
+  "rules": [
+    {
+      "id": "space",
+      "check": "minDistance",
+      "selector": {
+        "id": "mark"
+      },
+      "other": {
+        "id": "symbol"
+      },
+      "minimum": 10,
+      "precision": "outline"
+    },
+    {
+      "id": "separate",
+      "check": "noOverlap",
+      "selector": {
+        "id": "mark"
+      },
+      "other": {
+        "id": "symbol"
+      },
+      "precision": "outline"
+    },
+    {
+      "id": "printArea",
+      "check": "area",
+      "selector": {
+        "id": "corner"
+      },
+      "exact": 3600,
+      "precision": "outline"
+    },
+    {
+      "id": "cornerSpace",
+      "check": "minDistance",
+      "selector": {
+        "id": "seal"
+      },
+      "other": {
+        "id": "corner"
+      },
+      "minimum": 10,
+      "precision": "outline"
+    },
+    {
+      "id": "cornerFree",
+      "check": "outsideZone",
+      "selector": {
+        "id": "corner"
+      },
+      "zone": [
+        210,
+        50,
+        30,
+        30
+      ],
+      "precision": "outline"
+    },
+    {
+      "id": "rotatedArea",
+      "check": "area",
+      "selector": {
+        "id": "mark"
+      },
+      "exact": 1000,
+      "precision": "outline"
+    }
+  ]
+}

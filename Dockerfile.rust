@@ -6,7 +6,7 @@ RUN --mount=type=cache,target=/app/rust/target cargo build --features server --l
 COPY specification specification
 COPY rust/specification rust/specification
 COPY rust/src rust/src
-RUN --mount=type=cache,target=/app/rust/target touch rust/src/lib.rs && cargo build --manifest-path rust/Cargo.toml --features server --locked --bin server --bin mcp -j 3 && cp rust/target/debug/server rust/target/debug/mcp /tmp/
+RUN --mount=type=cache,target=/app/rust/target touch rust/src/lib.rs && cargo build --manifest-path rust/Cargo.toml --features server --locked --bin server --bin mcp -j 3 && cp rust/target/debug/server rust/target/debug/mcp /tmp/ && strip --strip-debug /tmp/server /tmp/mcp
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-liberation fontconfig && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /tmp/server /tmp/mcp /usr/local/bin/

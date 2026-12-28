@@ -11,7 +11,7 @@ Invoke-Check $python @('python/contract.py')
 Invoke-Check cargo @('build','--locked','--manifest-path','rust/Cargo.toml','--features','server')
 Invoke-Check cargo @('test','--locked','--manifest-path','rust/Cargo.toml','--features','server')
 Invoke-Check cargo @('build','--locked','--manifest-path','rust/Cargo.toml','--features','server','--example','workspace')
-foreach ($name in @('workspace','controls','raster','portable_project','workflows','agent_review','track','mcp_track')){
+foreach ($name in @('geometry','workspace','controls','raster','portable_project','workflows','agent_review','track','mcp_track')){
  Invoke-Check $python @("conformance/$name.py")
 }
 Invoke-Check $python @('conformance/mcp_track.py','rust/target/debug/mcp')

@@ -61,14 +61,18 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
 
     edges = {x: interval for x in ("top", "right", "bottom", "left")}
     numeric = variant(
-        "count width height aspectRatio angle opacity area fontSize fontWeight leading characters boardWidth boardHeight",
+        "count width height aspectRatio angle opacity fontSize fontWeight leading characters boardWidth boardHeight",
         **bounds,
     )
     numeric["anyOf"] = interval["anyOf"]
     edge = variant("edgeDistances", proposal=enum("translate"), **edges)
     edge["anyOf"] = [{"required": [x]} for x in edges]
     hexcolor = dict(type="string", pattern="^#[0-9a-fA-F]{6}$")
+    precision = enum("box", "outline")
+    area = variant("area", precision=precision, **bounds)
+    area["anyOf"] = interval["anyOf"]
     kinds = [
+        area,
         variant(
             "contrast",
             dict(
@@ -97,13 +101,23 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         ),
         variant("colorSpace", dict(allowed=arr(s, 1, 16))),
         variant("approvedComponent", dict(allowed=arr(s, 1, 1000))),
-        variant("minDistance", dict(other=selector, minimum=num | {"minimum": 0})),
         variant(
-            "noOverlap containedBy aligned",
+            "minDistance",
+            dict(other=selector, minimum=num | {"minimum": 0}),
+            precision=precision,
+        ),
+        variant(
+            "noOverlap containedBy",
+            dict(other=selector),
+            precision=precision,
+            axis=enum("left", "right", "top", "bottom", "centerX", "centerY"),
+        ),
+        variant(
+            "aligned",
             dict(other=selector),
             axis=enum("left", "right", "top", "bottom", "centerX", "centerY"),
         ),
-        variant("outsideZone", dict(zone=arr(num, 4, 4))),
+        variant("outsideZone", dict(zone=arr(num, 4, 4)), precision=precision),
         variant("fontFamily", dict(allowed=arr(s, 1, 128))),
         variant("all any", dict(children=arr(key, 1, 64))),
         variant("not", dict(child=key)),

@@ -48,10 +48,10 @@ El informe tiene `states` por regla y `findings` por objeto. Si varios objetos c
 
 | Controles | Parámetros y alcance |
 |---|---|
-| count, width, height, aspectRatio, area, angle, opacity | `min`, `max` o `exact`, con `tolerance`. El área corresponde a la caja. Ángulo en grados |
+| count, width, height, aspectRatio, area, angle, opacity | `min`, `max` o `exact`, con `tolerance`. El área corresponde a la caja por defecto. Ángulo en grados |
 | boardWidth, boardHeight | Dimensiones de la mesa del objeto elegido |
 | edgeDistances | Intervalos por lado. `preferred` fija un objetivo dentro del rango. Una cota mínima sola permite un elemento centrado |
-| minDistance, noOverlap, containedBy, aligned | `other` selecciona otros objetos de la misma mesa. Usan cajas alineadas con los ejes. Para alinear elegí `axis` |
+| minDistance, noOverlap, containedBy, aligned | `other` selecciona otros objetos de la misma mesa. Usan cajas alineadas con los ejes por defecto. Para alinear elegí `axis` |
 | outsideZone | `zone: [x,y,ancho,alto]`. Verifica que la intersección de cajas no supere la tolerancia |
 | grid | `step` y `axis` opcional entre x, y o both. Compara la esquina superior izquierda |
 | fullyVisible, insideArtboard | Visibilidad heredada, límites y posible oclusión. Ante un recorte o una oclusión no demostrable se devuelve unknown |
@@ -90,3 +90,30 @@ Para compartir la guía exportá `guide.rules` en Python o `guide.rules()` en Ru
 `proposal: translate` genera un traslado. `fix: {type: scale}` ajusta ancho o alto proporcionalmente alrededor del origen local. También se admiten `fix: {type: setText, value: ...}` y `fix: {type: setStyle, style: ...}`. Cada propuesta declara operaciones concretas. `audit/preview` recalcula toda la guía sobre una copia y devuelve conflictos, hallazgos resueltos y pendientes. `compare` calcula las diferencias de píxeles entre dos documentos. Una región o línea base visual requiere las mismas fuentes y condiciones de render.
 
 `audit/apply` requiere revisión base, propuestas, `approved: true` y actor. Rechaza revisiones viejas, varias propuestas para el mismo destino o infracciones nuevas. No hay un bucle de corrección automática. Descartá la propuesta para rechazarla. Para publicar, repetí la auditoría sobre la versión persistida. La aplicación anfitriona es responsable de validar la identidad del actor y conservar su decisión.
+
+## Medir por contorno
+
+La guía [ejemplos de geometría](../examples/geometry/rules.json) se puede ejecutar sobre [art.svg](../examples/geometry/art.svg) con cualquiera de los motores.
+
+```powershell
+uv run --project python --locked silu audit examples/geometry/art.svg --rules examples/geometry/rules.json
+rust/target/debug/silu.exe audit examples/geometry/art.svg --rules examples/geometry/rules.json
+```
+
+Elegí `precision: "outline"` para medir contornos lineales y `precision: "box"` para medir cajas alineadas a los ejes. Si se omite la propiedad se conserva la semántica anterior. Los rectángulos inclinados de la muestra tienen una distancia de 10 px. Sus cajas se superponen en 4050 px². Para un margen de seguridad rectangular la caja puede ser el criterio correcto. Para medir el espacio entre las piezas impresas usá el contorno.
+
+| Operador | Medición por contorno |
+|---|---|
+| `area` | Área interior del polígono en unidades cuadradas |
+| `minDistance` | Menor distancia a los objetos del selector `other` en la mesa. Contacto, superposición y contención dan cero |
+| `noOverlap` | Mayor área compartida con un objeto del selector, en unidades cuadradas. Se permite contacto sin área |
+| `outsideZone` | Área que interseca el rectángulo `[x, y, ancho, alto]` de la guía |
+| `containedBy` | Cumple si un solo objeto de referencia contiene la pieza. En modo contorno la tolerancia representa el área permitida fuera del contenedor. En modo caja sigue siendo una distancia por eje |
+
+Para porcentajes se normalizan los ejes independientemente respecto de la mesa. El área resultante se expresa en puntos porcentuales cuadrados. Para tamaños físicos elegí mm o pt. Las coordenadas incluyen las transformaciones heredadas, incluso reflejos. El motor excluye el propio elemento al buscar el más cercano.
+
+**Alcance.** Se admiten rectángulos de esquinas rectas y un único polígono cerrado de entre 3 y 128 vértices, también cóncavo, sin cruces propios. El lector debe haberlo normalizado a M, L y Z. Con `bounds: "painted"` se requiere un relleno visible opaco, sin trazo, máscara ni efectos que impidan conocer el borde. `bounds: "geometry"` permite evaluar la forma base sin el trazo o el recorte. Curvas, formas compuestas, grupos, texto, imágenes y otros perfiles incompatibles dejan la evaluación pendiente. Si un objeto de referencia seleccionado es incierto, la comparación de esa mesa queda pendiente. El motor conserva la caja en el hallazgo para localizar el recorte del agente.
+
+**Método y límites.** Un árbol de cajas por mesa descarta ramas que no pueden cambiar la separación mínima o la superposición máxima. Para contornos, la intersección se integra en franjas verticales delimitadas por vértices y cruces. En cada franja la longitud de solapamiento varía linealmente. Se usa aritmética de punto flotante y un presupuesto de cuatro millones de unidades de trabajo geométrico por auditoría. Un exceso produce `LIMIT` en lugar de una aprobación incompleta.
+
+La [prueba nativa](../conformance/geometry.py) compara los dos motores, incluye un contraste por fuerza bruta y procesa 1300 objetos. La [prueba del navegador](../web/scripts/geometry-test.mjs) crea una regla desde el editor. Para contrastar el algoritmo con GEOS usá `uv run --project python --locked --extra server --with shapely python conformance/geometry_oracle.py`. Shapely se usa solo como referencia de pruebas.

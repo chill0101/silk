@@ -6,7 +6,7 @@ Esta matriz distingue recorridos probados y límites de uso. El [plan completo](
 |---|---|---|
 | 1. Núcleo | [Ejemplos](../examples/sdk) de Python y Rust, instalación de wheel y crate, capas, texto y revisiones | Bibliotecas locales independientes |
 | 2. Formatos | [ZIP cruzado](../conformance/portable_project.py), [raster, recorte y PDF público](../conformance/raster.py) | AI parcial, PDF rasterizado |
-| 3. Identidad | [Medición y asociaciones](../conformance/controls.py), roles y huellas de componentes | La forma visual por sí sola no acredita la marca |
+| 3. Identidad | [Medición y asociaciones](../conformance/controls.py), roles, huellas de componentes e [índice espacial](../conformance/geometry.py) | La forma visual por sí sola no acredita la marca |
 | 4. Auditoría | [Guías y reglas](CONTROLES.md), seis reglas de tarjeta, variantes y ejemplo YAML de packaging | Controles determinísticos dentro del perfil medible |
 | 5. Correcciones | [Prueba HTTP](../conformance/http_review.py) de vista previa, conflictos, aprobación y nueva auditoría | El anfitrión conserva el historial duradero |
 | 6. Edición | [Controles](../conformance/controls.py) de encuadre, sustitución, plantillas y protección | La cobertura de transparencia se muestrea |
@@ -29,4 +29,4 @@ Las pruebas locales incluyeron 47 escenarios base, 50 de SVG y 29 avanzados cont
 
 El lector recupera registros compatibles de AI, incluidas muestras con textos enlazados, símbolos y apariencia. No garantiza equivalencia con Illustrator en composiciones tipográficas, efectos propietarios ni archivos sin datos interpretables. Conservá el original. La impresión profesional requiere validar perfiles, separaciones y fuentes en un flujo de preimpresión independiente.
 
-Las medidas entre objetos usan cajas alineadas a los ejes. Ante trazos, máscaras o solapamientos complejos pueden resultar conservadoras. Revisá el objeto real antes de tomar una decisión de impresión. No hay reconocimiento visual universal ni garantía de descubrir todos los errores posibles de un manual. Cada aprobación queda limitada a reglas aplicables, evidencia y versión.
+Las medidas entre objetos usan por defecto cajas alineadas a los ejes. El perfil opcional [por contorno](CONTROLES.md#medir-por-contorno) calcula distancia e intersección de polígonos simples. Ante trazos, máscaras o solapamientos complejos pueden resultar conservadoras. Revisá el objeto real antes de tomar una decisión de impresión. No hay reconocimiento visual universal ni garantía de descubrir todos los errores posibles de un manual. Cada aprobación queda limitada a reglas aplicables, evidencia y versión.

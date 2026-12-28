@@ -999,17 +999,30 @@ async function setControls(rules,semantics){
 function rulePanel(n){
  const p=modal('Crear control')
  make('p',p,'Elemento seleccionado · '+n.name)
- const kind=choice(p,'Control',[['edgeDistances','Ubicación en una esquina'],['width','Ancho'],['height','Alto'],['fullyVisible','Visibilidad completa'],['count','Presencia obligatoria']])
+ const kind=choice(p,'Control',[['edgeDistances','Ubicación en una esquina'],['width','Ancho'],['height','Alto'],['fullyVisible','Visibilidad completa'],['count','Presencia obligatoria'],['area','Área'],['minDistance','Separación mínima'],['noOverlap','Evitar superposición'],['containedBy','Mantener dentro de otro objeto']])
+ const precision=choice(p,'Medición',[['box','Caja rectangular'],['outline','Contorno poligonal']])
+ const other=choice(p,'Comparar con',[...tree().values()].filter(item=>item.n.id!==n.id).map(({n})=>[n.id,n.name+' · '+n.id]))
+ const hint=make('p',p)
+ const unit=state.rules?.units||doc().unit
  const corner=choice(p,'Esquina',[['right,bottom','Inferior derecha'],['left,bottom','Inferior izquierda'],['left,top','Superior izquierda'],['right,top','Superior derecha']])
  const line=row(p)
  const x=field(line,'Horizontal',32,null,'number'),y=field(line,'Vertical',24,null,'number')
  const tolerance=field(p,'Tolerancia',4,null,'number')
  kind.onchange=()=>{
-  const pos=kind.value==='edgeDistances',numeric=['width','height'].includes(kind.value)
+  const pos=kind.value==='edgeDistances',numeric=['width','height','area','minDistance'].includes(kind.value)
+  const pair=['noOverlap','minDistance','containedBy'].includes(kind.value)
+  other.parentElement.hidden=!pair
+  precision.parentElement.hidden=!pair&&kind.value!=='area'
+  hint.textContent=precision.value==='outline'&&!precision.parentElement.hidden?'Solo rellenos opacos con bordes rectos. Las curvas y máscaras quedan pendientes de revisión.':''
+  hint.hidden=!hint.textContent
   corner.parentElement.hidden=y.parentElement.hidden=!pos
-  tolerance.parentElement.hidden=line.hidden=!pos&&!numeric
-  x.parentElement.firstChild.textContent=pos?'Horizontal':'Medida'
+  line.hidden=!pos&&!numeric
+  tolerance.parentElement.hidden=!pos&&!numeric
+  x.parentElement.firstChild.textContent=pos?'Horizontal':(kind.value==='minDistance'?'Mínimo':'Medida')+' ('+unit+(kind.value==='area'?'²':'')+')'
  }
+ precision.onchange=kind.onchange
+ kind.addEventListener('change',()=>{tolerance.value=kind.value==='edgeDistances'?4:0})
+ kind.onchange()
  btn(p,'Guardar y controlar',async()=>{
   const rules=structuredClone(state.rules||{version:'draft-1',id:'manual',units:doc().unit,rules:[]})
   const rule={id:uid(),check:kind.value,selector:{id:n.id}}
@@ -1017,8 +1030,13 @@ function rulePanel(n){
    const [a,b]=corner.value.split(',')
    const spec=v=>({min:v-tolerance.valueAsNumber,max:v+tolerance.valueAsNumber,preferred:v})
    Object.assign(rule,{[a]:spec(x.valueAsNumber),[b]:spec(y.valueAsNumber),proposal:'translate'})
+  }else if(['minDistance','noOverlap','containedBy'].includes(kind.value)){
+   if(!other.value)throw Error('Elegí otro elemento de esta mesa.')
+   rule.other={id:other.value}
+   if(kind.value==='minDistance')Object.assign(rule,{minimum:x.valueAsNumber,tolerance:tolerance.valueAsNumber})
   }else if(kind.value==='count')rule.exact=1
   else if(kind.value!=='fullyVisible')Object.assign(rule,{exact:x.valueAsNumber,tolerance:tolerance.valueAsNumber})
+  if(!precision.parentElement.hidden)rule.precision=precision.value
   rules.rules.push(rule)
   await setControls(rules,state.semantics);await reviewPanel()
  },'primary wide')
@@ -1029,7 +1047,7 @@ async function auditReport(document=doc(),source=state){
  return result
 }
 const verdict={approved:'Aprobado',review:'Revisión pendiente',blocked:'Hay errores'}
-const checks={edgeDistances:'Posición',count:'Cantidad',width:'Ancho',height:'Alto',approvedComponent:'Identidad',fullyVisible:'Visibilidad',minDistance:'Separación',palette:'Paleta',fontFamily:'Tipografía',outsideZone:'Zona protegida'}
+const checks={area:'Área',noOverlap:'Superposición',containedBy:'Contención',edgeDistances:'Posición',count:'Cantidad',width:'Ancho',height:'Alto',approvedComponent:'Identidad',fullyVisible:'Visibilidad',minDistance:'Separación',palette:'Paleta',fontFamily:'Tipografía',outsideZone:'Zona protegida'}
 function measureText(value){
  if(value===null)return 'Sin evidencia suficiente'
  if(typeof value==='boolean')return value?'Sí':'No'
@@ -1048,6 +1066,12 @@ async function reviewPanel(){
    const label=checks[item.expected.check]||item.expected.check
    make('b',box,label+' · '+({pass:'Cumple',fail:'Falla',unknown:'Sin verificar',not_applicable:'No aplica'})[item.status])
    make('p',box,(item.target||item.rule)+' · '+measureText(item.observed))
+   if(item.expected.precision){
+    const metric=['noOverlap','area'].includes(item.expected.check)?item.units+'²':item.expected.check==='minDistance'?item.units:''
+    const measure=item.expected.precision==='outline'?'Contorno':'Caja'
+    make('small',box,measure+(metric?' · '+metric:'')+(item.expected.other?.id?' · con '+item.expected.other.id:''))
+    if(item.status==='unknown'&&item.expected.precision==='outline')make('p',box,'Revisá si ambos objetos tienen contornos poligonales medibles.')
+   }
    if(item.expected.reference)make('small',box,item.expected.reference)
    if(item.status==='fail'&&item.expected.check==='edgeDistances'){
     for(const [k,label] of Object.entries({right:'Derecha',bottom:'Abajo',top:'Arriba',left:'Izquierda'})){

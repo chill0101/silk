@@ -23,6 +23,11 @@ records=[]
 for url in sys.argv[1:] or ("http://127.0.0.1:8010","http://127.0.0.1:8001"):
     paths=json.load(urlopen(url+"/openapi.json"))["paths"]
     assert len(post("agent/tools",{})["tools"])==len(paths)
+    folder=root/"examples/geometry"
+    polygons=post("import",dict(format="svg",data=(folder/"art.svg").read_text(encoding="utf8"),strict=True))["document"]
+    check_shapes=post("audit/run",dict(document=polygons,rules=json.loads((folder/"rules.json").read_bytes())))
+    assert check_shapes["decision"]=="approved"
+    assert [round(f["observed"],6) for f in check_shapes["findings"]]==[10,0,3600,10,0,1000]
     doc=post("import",dict(format="svg",data=sample["svg"],strict=True))["document"]
     args=dict(document=doc,rules=sample["rules"],semantics=sample["semantics"])
     report=post("audit/run",args)

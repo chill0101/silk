@@ -6,6 +6,7 @@ from datetime import date
 from .engine import Fault, check
 from .measure import measure
 from .scene import EPS
+from . import spatial
 from .sdk import decode
 
 EDGES = ("left", "top", "right", "bottom")
@@ -59,18 +60,6 @@ def test(v, r, tol, inc):
     )
 
 
-def distance(a, b):
-    x, y, w, h = a
-    u, v, i, j = b
-    return math.hypot(max(0, u - x - w, x - u - i), max(0, v - y - h, y - v - j))
-
-
-def overlap(a, b):
-    x, y, w, h = a
-    u, v, i, j = b
-    return max(0, min(x + w, u + i) - max(x, u)) * max(0, min(y + h, v + j) - max(y, v))
-
-
 def proposal(row, r, observed, scale):
     if row["locked"] or r.get("proposal") != "translate":
         return None
@@ -120,6 +109,7 @@ def evaluate(b):
         if n["content"]["type"] == "text"
     }
     rows = measure(b)
+    shapes = spatial.Shapes(d, nodes(d))
     ids = {row["id"] for row in rows if row["verification"] == "confirmed"}
     complete = (
         not d["losses"]
@@ -282,8 +272,33 @@ def evaluate(b):
         elif not selected:
             emit("not_applicable" if when else "unknown", reason="target.missing")
         else:
+            field = "geometry" if r.get("bounds") == "geometry" else "box"
+            fine = r.get("precision") == "outline"
+
+            def scale(size):
+                return (
+                    (size[0] / 100, size[1] / 100)
+                    if units == "%"
+                    else (PX[units] / PX[d["unit"]],) * 2
+                )
+
+            indexed = kind in ("minDistance", "noOverlap") or (
+                kind == "containedBy" and fine
+            )
+            if indexed:
+                index = spatial.Index(
+                    [o for o in rows if matches(o, r["other"])],
+                    field,
+                    fine,
+                    scale,
+                    shapes,
+                )
             for row in selected:
-                budget -= len(rows) if "other" in r or kind == "fullyVisible" else 1
+                budget -= (
+                    len(rows)
+                    if ("other" in r and not indexed) or kind == "fullyVisible"
+                    else 1
+                )
                 if budget < 0:
                     raise Fault("LIMIT")
 
@@ -387,18 +402,42 @@ def evaluate(b):
                 if kind == "fullyVisible" and not row["visible"]:
                     result(False, False)
                     continue
-                field = "geometry" if r.get("bounds") == "geometry" else "box"
                 raw = row[field]
                 if not raw or (row["uncertain"] and field == "box"):
                     result(None, None)
                     continue
                 W, H = row["size"]
-                sx, sy = (
-                    (W / 100, H / 100)
-                    if units == "%"
-                    else (PX[units] / PX[d["unit"]],) * 2
-                )
+                sx, sy = scale(row["size"])
                 x, y, w, h = raw
+                polygon = shapes.polygon(row, field, sx, sy) if fine else None
+                if fine and not polygon:
+                    emit("unknown", None, row, "outline.unavailable")
+                    continue
+                if indexed:
+                    value = index.query(
+                        row, [x / sx, y / sy, w / sx, h / sy], polygon, kind
+                    )
+                    if value is None:
+                        result(None, None)
+                    elif kind == "minDistance":
+                        result(value + tol + EPS >= r["minimum"], value)
+                    elif kind == "containedBy":
+                        contained = spatial.area(polygon) - value <= tol + EPS
+                        result(contained, contained)
+                    else:
+                        result(value <= tol + EPS, value)
+                    continue
+                if fine and kind == "area":
+                    value = spatial.area(polygon)
+                    result(test(value, r, tol, inc), value)
+                    continue
+                if fine and kind == "outsideZone":
+                    zone = spatial.rectangle(r["zone"])
+                    if not zone:
+                        raise Fault("SHAPE", "/zone")
+                    value = spatial.intersection(polygon, zone, shapes.spend)
+                    result(value <= tol + EPS, value)
+                    continue
                 gaps = dict(
                     left=x / sx,
                     top=y / sy,
@@ -440,12 +479,15 @@ def evaluate(b):
                                 or other["type"] in ("group", "layer")
                             ):
                                 continue
-                            if other["box"] is None or overlap(raw, other["box"]) > EPS:
+                            if (
+                                other["box"] is None
+                                or spatial.overlap(raw, other["box"]) > EPS
+                            ):
                                 ok = None
                                 break
                     result(ok, ok)
                 elif kind == "outsideZone":
-                    val = overlap([x / sx, y / sy, w / sx, h / sy], r["zone"])
+                    val = spatial.overlap([x / sx, y / sy, w / sx, h / sy], r["zone"])
                     result(val <= tol + EPS, val)
                 elif "other" in r:
                     others = [
@@ -466,13 +508,7 @@ def evaluate(b):
                         [i / sx, j / sy, k / sx, l / sy]
                         for i, j, k, l in (o[field] for o in others)
                     ]
-                    if kind == "minDistance":
-                        v = min(distance(B, o) for o in O)
-                        result(v + tol + EPS >= r["minimum"], v)
-                    elif kind == "noOverlap":
-                        v = max(overlap(B, o) for o in O)
-                        result(v <= tol + EPS, v)
-                    elif kind == "containedBy":
+                    if kind == "containedBy":
                         v = any(
                             i - tol <= B[0]
                             and j - tol <= B[1]

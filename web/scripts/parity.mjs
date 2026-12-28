@@ -30,6 +30,7 @@ export default async function check(page) {
  add('not',{child:'rcount'})
  assert.deepEqual(rules.map(r=>r.check).sort(),control.oneOf.flatMap(x=>x.properties.check.enum).sort())
  const guide={id:'all-operators',version:'draft-1',selector:{id:'box'},rules}
+ const run=async(svg,guide)=>{
  const {document,report}=await page.evaluate(async ({svg,guide})=>{
   const {Silu}=await import('/dist/index.js')
   const sdk=new Silu()
@@ -45,5 +46,12 @@ export default async function check(page) {
   const normalize=x=>JSON.parse(JSON.stringify(x,(_,v)=>typeof v==='number'?Number(v.toFixed(7)):v))
   assert.deepEqual(normalize(other),normalize(report))
  }
+ return report
+ }
+ await run(svg,guide)
+ const fine=await run(readFileSync('../examples/geometry/art.svg','utf8'),JSON.parse(readFileSync('../examples/geometry/rules.json')))
+ assert.equal(fine.decision,'approved')
+ assert.deepEqual(fine.findings.map(f=>Math.round(f.observed*1e6)/1e6),[10,0,3600,10,0,1000])
+ console.log('Outline checks matched across all engines')
  console.log(rules.length,'operators matched Python, Rust and WebAssembly')
 }

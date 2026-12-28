@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 mod identity;
 mod measure;
+mod spatial;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;

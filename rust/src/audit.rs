@@ -2,6 +2,7 @@
 use crate::{
     engine::*,
     measure::{measure, rect},
+    spatial,
 };
 use serde_json::{json, Value as V};
 use std::collections::HashSet;
@@ -36,15 +37,6 @@ fn test(x: f64, r: &V, t: f64, inc: bool) -> Result<bool, V> {
     } else {
         x > lo - t && x < hi + t
     })
-}
-fn distance([x, y, w, h]: [f64; 4], [u, v, i, j]: [f64; 4]) -> f64 {
-    (u - x - w)
-        .max(x - u - i)
-        .max(0.)
-        .hypot((v - y - h).max(y - v - j).max(0.))
-}
-fn overlap([x, y, w, h]: [f64; 4], [u, v, i, j]: [f64; 4]) -> f64 {
-    ((x + w).min(u + i) - x.max(u)).max(0.) * ((y + h).min(v + j) - y.max(v)).max(0.)
 }
 fn pos([x, y, w, h]: [f64; 4], axis: &V) -> f64 {
     match axis.as_str().unwrap_or("") {
@@ -133,6 +125,7 @@ pub(crate) fn evaluate(b: &V) -> Reply {
         .filter_map(|n| n["content"]["value"].as_str().map(|v| (s(&n["id"]), v)))
         .collect();
     let rows = measure(b)?;
+    let mut shapes = spatial::Shapes::new(d);
     let ids: HashSet<_> = rows
         .iter()
         .filter(|r| r["verification"] == "confirmed")
@@ -321,13 +314,41 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                 "target.missing",
             )
         } else {
+            let fine = r["precision"] == "outline";
+            let field = if r["bounds"] == "geometry" {
+                "geometry"
+            } else {
+                "box"
+            };
+            let scale = |row: &V| {
+                if units == "%" {
+                    [f(&row["size"][0]) / 100., f(&row["size"][1]) / 100.]
+                } else {
+                    [px(units) / px(s(&d["unit"])); 2]
+                }
+            };
+            let indexed =
+                matches!(kind, "minDistance" | "noOverlap") || (fine && kind == "containedBy");
+            let tree = if indexed {
+                Some(spatial::Index::new(
+                    rows.iter().filter(|o| matches(o, &r["other"], ctx, alias)),
+                    field,
+                    fine,
+                    scale,
+                    &mut shapes,
+                )?)
+            } else {
+                None
+            };
             for (index, row) in selected {
                 budget = budget
-                    .checked_sub(if !r["other"].is_null() || kind == "fullyVisible" {
-                        rows.len()
-                    } else {
-                        1
-                    })
+                    .checked_sub(
+                        if (!indexed && !r["other"].is_null()) || kind == "fullyVisible" {
+                            rows.len()
+                        } else {
+                            1
+                        },
+                    )
                     .ok_or_else(|| err("LIMIT", ""))?;
                 let mut result = |st: &str, v: V| emit(st, v, row, "");
                 match kind {
@@ -452,11 +473,6 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                     }
                     _ => {}
                 }
-                let field = if r["bounds"] == "geometry" {
-                    "geometry"
-                } else {
-                    "box"
-                };
                 let Some(raw) =
                     rect(&row[field]).filter(|_| field != "box" || row["uncertain"] != true)
                 else {
@@ -465,14 +481,53 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                 };
                 let [x, y, w, h] = raw;
                 let (bw, bh) = (f(&row["size"][0]), f(&row["size"][1]));
-                let [sx, sy] = if units == "%" {
-                    [bw / 100., bh / 100.]
-                } else {
-                    [px(units) / px(s(&d["unit"])); 2]
-                };
+                let [sx, sy] = scale(row);
                 let gaps = json!({"left":x/sx,"top":y/sy,"right":(bw-x-w)/sx,"bottom":(bh-y-h)/sy});
                 let local = [x / sx, y / sy, w / sx, h / sy];
+                let polygon = if fine {
+                    let Some(p) = shapes.polygon(row, field, [sx, sy])? else {
+                        emit("unknown", V::Null, row, "outline.unavailable");
+                        continue;
+                    };
+                    Some(p)
+                } else {
+                    None
+                };
+                if let Some(tree) = &tree {
+                    let Some(value) =
+                        tree.query(row, local, polygon.as_ref(), kind, &shapes.budget)?
+                    else {
+                        result("unknown", V::Null);
+                        continue;
+                    };
+                    match kind {
+                        "minDistance" => {
+                            result(status(value + tol + EPS >= f(&r["minimum"])), json!(value))
+                        }
+                        "containedBy" => {
+                            let inside =
+                                spatial::area(polygon.as_ref().unwrap()) - value <= tol + EPS;
+                            result(status(inside), json!(inside))
+                        }
+                        _ => result(status(value <= tol + EPS), json!(value)),
+                    }
+                    continue;
+                }
                 match kind {
+                    "area" if fine => {
+                        let v = spatial::area(polygon.as_ref().unwrap());
+                        result(status(test(v, r, tol, inc)?), json!(v))
+                    }
+                    "outsideZone" if fine => {
+                        let zone = spatial::rectangle(rect(&r["zone"]).unwrap())
+                            .ok_or_else(|| err("SHAPE", "/zone"))?;
+                        let v = spatial::intersection(
+                            polygon.as_ref().unwrap(),
+                            &zone,
+                            &shapes.budget,
+                        )?;
+                        result(status(v <= tol + EPS), json!(v))
+                    }
                     "bleed" => {
                         let v = -EDGES
                             .iter()
@@ -527,7 +582,8 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                                     && other["visible"] == true
                                     && !a(&row["ancestors"]).contains(&other["id"])
                                     && !matches!(s(&other["type"]), "group" | "layer")
-                                    && rect(&other["box"]).is_none_or(|o| overlap(raw, o) > EPS)
+                                    && rect(&other["box"])
+                                        .is_none_or(|o| spatial::overlap(raw, o) > EPS)
                             });
                         if uncertain {
                             result("unknown", V::Null)
@@ -536,10 +592,10 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                         }
                     }
                     "outsideZone" => {
-                        let v = overlap(local, rect(&r["zone"]).unwrap());
+                        let v = spatial::overlap(local, rect(&r["zone"]).unwrap());
                         result(status(v <= tol + EPS), json!(v))
                     }
-                    "minDistance" | "noOverlap" | "containedBy" | "aligned" => {
+                    "containedBy" | "aligned" => {
                         let others: Option<Vec<_>> = rows
                             .iter()
                             .filter(|o| {
@@ -558,20 +614,6 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                             continue;
                         };
                         match kind {
-                            "minDistance" => {
-                                let v = others
-                                    .into_iter()
-                                    .map(|o| distance(local, o))
-                                    .fold(f64::INFINITY, f64::min);
-                                result(status(v + tol + EPS >= f(&r["minimum"])), json!(v))
-                            }
-                            "noOverlap" => {
-                                let v = others
-                                    .into_iter()
-                                    .map(|o| overlap(local, o))
-                                    .fold(0., f64::max);
-                                result(status(v <= tol + EPS), json!(v))
-                            }
                             "containedBy" => {
                                 let v = others.into_iter().any(|[i, j, k, l]| {
                                     i - tol <= local[0]
