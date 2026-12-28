@@ -26,3 +26,21 @@ class SilkAuditor:
             tuple(f["id"] for f in report["findings"] if f["status"] == "fail"),
             tuple(p["id"] for p in report["proposals"]),
         )
+
+
+class CardEngine(SilkAuditor):
+    """Advisory findings only. An edited document needs new role verification."""
+
+    def initial(self) -> dict:
+        return Design.from_bytes(self.reference, "svg").document
+
+    def inspect(self, document: dict) -> dict:
+        try:
+            design = Design(document)
+            report = design.audit(self.rules, semantics=self.roles)
+        except Fault as exc:
+            raise InvalidDesign(exc.data["code"]) from exc
+        return {
+            "snapshot": dict(doc=design.document, rules=self.rules, semantics=self.roles),
+            "report": report,
+        }

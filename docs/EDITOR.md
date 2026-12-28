@@ -1,5 +1,7 @@
 # Silk Studio · Editor embebible
 
+[Montar Silk Studio en FastAPI con autoguardado, revisión en Python y control de versiones](STUDIO_FASTAPI.md).
+
 [Crear una guía desde una tarjeta y un manual](MANUALES.md#probar-con-una-tarjeta).
 
 Para usarlo ahora abrí la [demo](http://127.0.0.1:8030/) o el [editor con API](http://127.0.0.1:8010/). La [guía de compilación](OPERACION.md) explica cómo iniciarlos. Para una prueba con dos instancias usá [esta página](http://127.0.0.1:8030/?two).

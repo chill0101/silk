@@ -2,7 +2,7 @@
 
 **Silk** es el motor gráfico que importa, mide, valida y transforma diseños. **Silk Studio** es el editor visual embebible para web y escritorio. Podés usar cada SDK sin montar el editor.
 
-[Integrar con FastAPI y arquitectura hexagonal](docs/FASTAPI.md) · [Probar la tarjeta](#probar-una-corrección) · [Instalar los paquetes](docs/OPERACION.md)
+[Integrar Silk Studio y el motor con FastAPI y arquitectura hexagonal](docs/STUDIO_FASTAPI.md) · [Revisar archivos sin interfaz](docs/FASTAPI.md) · [Probar la tarjeta](#probar-una-corrección) · [Instalar los paquetes](docs/OPERACION.md)
 
 El identificador técnico de las bibliotecas Python y Rust se mantiene en `silu`. Python y Rust implementan el [contrato compartido](specification/openapi.json) y se pueden usar dentro de un programa sin levantar un servidor. El SDK web ejecuta Rust en un Worker mediante WebAssembly.
 

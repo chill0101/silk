@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarjeta · Silk Studio en FastAPI</title>
+<style>
+body{margin:0;display:grid;grid-template-rows:auto 1fr;height:100dvh;font:14px system-ui}
+output{padding:8px 16px;background:#17253a;color:white}
+main{min-height:0}
+</style>
+<output aria-live="polite">Cargando tarjeta…</output>
+<main></main>
+<script type="module">
+import {mount} from '/silk/editor.js'
+const status = document.querySelector('output')
+function show(report) {
+  const issues = report.findings.filter(f => f.status === 'fail').map(f => f.id)
+  status.textContent = ['Python · Borrador en memoria', ...issues,
+    'Resultado preliminar · ' + report.decision, 'Sin autorización de publicación'].join('  /  ')
+}
+try {
+  const response = await fetch('/draft', {cache:'no-store'})
+  if (!response.ok) throw Error('No se pudo abrir el borrador')
+  let {version, state, report} = await response.json()
+  show(report)
+  const editor = mount(document.querySelector('main'), {
+    initial:state, policy:'warn', actor:'demo', permissions:{configure:false},
+    async save({name, doc}) {
+      status.textContent = 'Revisando el borrador con Python…'
+      try {
+        const r = await fetch('/draft', {
+          method:'PUT', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({version, name, doc})
+        })
+        if (r.status === 409) throw Error('Otra sesión guardó cambios. Conservá una copia antes de recargar.')
+        if (!r.ok) throw Error('Error HTTP ' + r.status)
+        const next = await r.json()
+        version = next.version
+        show(next.report)
+      } catch (error) {
+        status.textContent = 'Sin guardar · ' + error.message
+        throw error
+      }
+    }
+  })
+  await editor.ready
+  document.body.dataset.ready = 'yes'
+} catch (error) {
+  status.textContent = error.message
+}
+</script>
+</html>
