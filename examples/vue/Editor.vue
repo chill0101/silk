@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {onMounted,onBeforeUnmount,ref} from 'vue'
-import {mount,type SiluEditor,type EditorOptions} from '@silhouette-fridays/silu/editor'
+import {mount,type SiluEditor,type EditorOptions} from '@silk-studio/engine/editor'
 const props=defineProps<{options:EditorOptions}>()
 const host=ref<HTMLElement>()
 let editor:SiluEditor|undefined

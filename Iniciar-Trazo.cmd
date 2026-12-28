@@ -1,2 +1,2 @@
 @echo off
-call "%~dp0Iniciar-Silhouette-Fridays.cmd" %*
+call "%~dp0Iniciar-Silk-Studio.cmd" %*

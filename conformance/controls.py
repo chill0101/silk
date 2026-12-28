@@ -102,8 +102,8 @@ with subprocess.Popen(
                     id="copy",
                     check="requiredText",
                     selector=dict(type="text"),
-                    value="FRIDAYS",
-                    fix=dict(type="setText", value="FRIDAYS"),
+                    value="SILK",
+                    fix=dict(type="setText", value="SILK"),
                 ),
                 dict(
                     id="scale",

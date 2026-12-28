@@ -8,6 +8,7 @@ Invoke-Check uv @('sync','--project','python','--locked','--extra','server')
 $python = if ($IsWindows) { 'python/.venv/Scripts/python.exe' } else { 'python/.venv/bin/python' }
 Invoke-Check $python @('specification/build.py')
 Invoke-Check $python @('python/contract.py')
+Invoke-Check $python @('-m','examples.hexagonal.check')
 Invoke-Check cargo @('build','--locked','--manifest-path','rust/Cargo.toml','--features','server')
 Invoke-Check cargo @('test','--locked','--manifest-path','rust/Cargo.toml','--features','server')
 Invoke-Check cargo @('build','--locked','--manifest-path','rust/Cargo.toml','--features','server','--example','workspace')

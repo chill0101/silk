@@ -15,4 +15,4 @@ const server=createServer(async (req,res)=>{
   res.end(body)
  }catch{res.writeHead(404);res.end()}
 })
-server.listen(Number(process.argv[2]||8030),'127.0.0.1',()=>console.log('Silhouette Fridays · http://127.0.0.1:'+server.address().port))
+server.listen(Number(process.argv[2]||8030),'127.0.0.1',()=>console.log('Silk Studio · http://127.0.0.1:'+server.address().port))

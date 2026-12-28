@@ -17,11 +17,13 @@ if out.is_relative_to(root):
     raise SystemExit("Choose a destination outside the repository")
 out.mkdir(parents=True, exist_ok=True)
 files = []
-for name in ("silu", "mcp", "silhouette-fridays"):
+for name in ("silu", "mcp", "silk-studio"):
     binary = name + (".exe" if sys.platform == "win32" else "")
     files.append(Path(shutil.copy2(root / "rust/target/debug" / binary, out)))
+    if name == "silu":
+        files.append(Path(shutil.copy2(files[-1],out / ("silk" + Path(binary).suffix))))
 files.append(Path(shutil.copy2(root / "rust/target/package/silu-0.4.0-dev.crate", out)))
-for name in ("silu-0.4.0.dev0-py3-none-any.whl","silu-0.4.0.dev0.tar.gz","silhouette-fridays-silu-0.4.0-dev.0.tgz"):
+for name in ("silu-0.4.0.dev0-py3-none-any.whl","silu-0.4.0.dev0.tar.gz","silk-studio-engine-0.4.0-dev.0.tgz"):
     if not (out/name).is_file():
         raise SystemExit("Missing package: " + name)
     files.append(out/name)
@@ -44,7 +46,7 @@ with zipfile.ZipFile(files[-1], "w", zipfile.ZIP_DEFLATED) as z:
     for path in [web / "scripts/serve.mjs", web / "demo/index.html", *sorted((web / "dist").rglob("*"))]:
         if path.is_file():
             z.write(path, path.relative_to(web).as_posix())
-    z.writestr("LEEME.txt","Extraer y ejecutar node scripts/serve.mjs con Node 24. Abrir http://127.0.0.1:8030/\n")
+    z.writestr("LEEME.txt","Silk Studio · Extraer y ejecutar node scripts/serve.mjs con Node 24. Abrir http://127.0.0.1:8030/\n")
     assert any(n.endswith(".wasm") for n in z.namelist())
     assert "dist/studio/index.html" in z.namelist()
 inventory = {}

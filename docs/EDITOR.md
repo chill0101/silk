@@ -1,4 +1,4 @@
-# Editor embebible
+# Silk Studio · Editor embebible
 
 [Crear una guía desde una tarjeta y un manual](MANUALES.md#probar-con-una-tarjeta).
 
@@ -39,10 +39,10 @@ Serví `web/dist` completo desde el mismo origen, con MIME `application/wasm` pa
 ```html
 <div id="editor" style="height:85vh"></div>
 <script type="module">
-import {Silu} from '/dist/index.js'
+import {Silk} from '/dist/index.js'
 import {mount} from '/dist/editor.js'
 import card from '/dist/example.js'
-const sdk = new Silu()
+const sdk = new Silk()
 const doc = await sdk.open(card.svg, 'svg')
 const editor = mount(document.querySelector('#editor'), {
   engine: sdk.engine, mode: 'designer', theme: 'light', policy: 'warn',
@@ -60,7 +60,7 @@ window.addEventListener('pagehide', () => {
 
 El almacenamiento local del ejemplo es para datos de prueba pequeños. En producción conectá `load` y `save` a tu repositorio de versiones. El anfitrión debe autenticar al actor. Las opciones `edit`, `configure`, `approve`, `save` y `export` dentro de `permissions` controlan la interfaz. Validá cada operación también en el proceso de confianza.
 
-El elemento `<silu-editor>` crea una sesión por instancia. Los modos son `simple`, `designer`, `admin` y `review`. Usá `session.snapshot()`, `select`, `insert`, `replace`, `apply`, `undo`, `redo` y `review` para integraciones imperativas. El editor emite eventos con prefijo `silu-`. [Tipos y ciclo de vida](../web/src/editor.ts) · [React](../examples/react) · [Vue](../examples/vue) · [HTML](../web/demo/index.html).
+El elemento `<silk-studio>` y su variante compatible `<silu-editor>` crean una sesión por instancia. Los modos son `simple`, `designer`, `admin` y `review`. Usá `session.snapshot()`, `select`, `insert`, `replace`, `apply`, `undo`, `redo` y `review` para integraciones imperativas. El editor emite eventos con prefijo `silu-`. [Tipos y ciclo de vida](../web/src/editor.ts) · [React](../examples/react) · [Vue](../examples/vue) · [HTML](../web/demo/index.html).
 
 En el panel Insertar agregá un archivo. Elegí un fondo para encuadrarlo, editá la máscara y ajustá el contenido. Reemplazar conserva el marco. Verificá la cobertura de bordes y transparencias antes de exportar. Shift permite ampliar la selección. En Controles podés abrir el ejemplo, inspeccionar la regla, revisar la diferencia y aplicar el cambio. La vista previa mantiene intacta la pieza original.
 
@@ -68,7 +68,7 @@ En Exportar podés elegir [PDF vectorial o solo CMYK](IMPRESION.md). Para probar
 
 ## Elección del motor
 
-`new Silu()` inicia Rust local en un Worker. `new Silu(new Http(base))` usa el adaptador REST. `Host` delega en una función de la aplicación. En el navegador registrá las fuentes autorizadas mediante `await wasm.registerFont(arrayBuffer)` antes de rasterizar texto. El Worker carece de acceso a las fuentes del sistema. Comprobá `losses` y usá exportación estricta para impedir degradaciones. Una fuente visible en la página puede faltar en la imagen exportada.
+`new Silk()` inicia Rust local en un Worker. `new Silk(new Http(base))` usa el adaptador REST. `Host` delega en una función de la aplicación. En el navegador registrá las fuentes autorizadas mediante `await wasm.registerFont(arrayBuffer)` antes de rasterizar texto. El Worker carece de acceso a las fuentes del sistema. Comprobá `losses` y usá exportación estricta para impedir degradaciones. Una fuente visible en la página puede faltar en la imagen exportada.
 
 El [ejemplo Windows con Tauri](../examples/desktop) incorpora la interfaz local y enlaza Rust mediante IPC. Requiere WebView2. Cerrá la aplicación para liberar la sesión. El ejecutable de desarrollo se entrega sin firma ni instalador.
 

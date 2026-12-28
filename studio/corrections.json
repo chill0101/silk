@@ -209,7 +209,7 @@
               "type": "text",
               "family": "serif",
               "fontSize": 24.0,
-              "value": "FRIDAYS",
+              "value": "SILK",
               "style": "style2"
             },
             "origin": {
@@ -538,7 +538,7 @@
   },
   "rules": {
     "version": "draft-1",
-    "id": "fridays",
+    "id": "silk",
     "rules": [
       {
         "id": "logoVersion",

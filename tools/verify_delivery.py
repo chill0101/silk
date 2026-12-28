@@ -47,9 +47,9 @@ with tempfile.TemporaryDirectory() as folder:
         root,
     )
 
-    cli = release / ("silu.exe" if os.name == "nt" else "silu")
+    cli = release / ("silk.exe" if os.name == "nt" else "silk")
     reports = []
-    for binary in (scripts / "silu", cli):
+    for binary in (scripts / "silk", scripts / "silu", cli):
         proc = subprocess.run(
             [binary, "audit", release / "tarjeta.zip"], cwd=tmp, capture_output=True
         )
@@ -143,13 +143,13 @@ with tempfile.TemporaryDirectory() as folder:
         "--ignore-scripts",
         "--no-audit",
         "--no-fund",
-        release / "silhouette-fridays-silu-0.4.0-dev.0.tgz",
+        release / "silk-studio-engine-0.4.0-dev.0.tgz",
     )
     run(
         "node",
         "--input-type=module",
         "-e",
-        "import {Silu} from '@silhouette-fridays/silu'; new Silu().dispose()",
+        "import {Silk} from '@silk-studio/engine'; new Silk().dispose()",
     )
     with zipfile.ZipFile(release / "editor-web.zip") as archive:
         for name in archive.namelist():
@@ -157,12 +157,15 @@ with tempfile.TemporaryDirectory() as folder:
                 assert (
                     archive.read(name)
                     == (
-                        tmp / "node_modules/@silhouette-fridays/silu" / name
+                        tmp / "node_modules/@silk-studio/engine" / name
                     ).read_bytes()
                 ), name
 
     with tarfile.open(release / "silu-0.4.0-dev.crate") as archive:
         archive.extractall(tmp, filter="data")
+    if os.environ.get("SILK_VERIFY_TARGET"):
+        # Crate archives normalize timestamps. Never reuse a previous local SDK.
+        os.utime(tmp / "silu-0.4.0-dev/src/lib.rs")
     demo = root / "examples/sdk/rust"
     shutil.copytree(demo / "src", tmp / "src")
     (tmp / "Cargo.toml").write_text(
@@ -180,7 +183,7 @@ with tempfile.TemporaryDirectory() as folder:
         root,
         env={
             **os.environ,
-            "CARGO_TARGET_DIR": str(tmp / "target"),
+            "CARGO_TARGET_DIR": os.environ.get("SILK_VERIFY_TARGET") or str(tmp / "target"),
             "CARGO_INCREMENTAL": "0",
             "CARGO_PROFILE_DEV_DEBUG": "0",
         },

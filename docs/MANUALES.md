@@ -47,7 +47,7 @@ let result = silu::execute("guidelines/evidence", &request).unwrap();
 println!("{}", result["drafts"]);
 ```
 
-En el SDK web pasá el mismo objeto a `await new Silu().request("guidelines/evidence", request)`. También podés usar `POST /v1/guidelines/evidence`, la herramienta MCP `design_guidelines_evidence` o `silu call guidelines/evidence -` con JSON por entrada estándar. El [contrato](../specification/openapi.json) detalla los campos.
+En el SDK web pasá el mismo objeto a `await new Silk().request("guidelines/evidence", request)`. También podés usar `POST /v1/guidelines/evidence`, la herramienta MCP `design_guidelines_evidence` o `silu call guidelines/evidence -` con JSON por entrada estándar. El [contrato](../specification/openapi.json) detalla los campos.
 
 ### Fuentes y trazabilidad
 

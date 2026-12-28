@@ -120,3 +120,5 @@ export class Silu{
  }
  dispose(){this.engine.dispose()}
 }
+
+export {Silu as Silk}

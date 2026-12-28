@@ -60,3 +60,7 @@ export function mount(container:Element,options:EditorOptions={}){
  return editor
 }
 declare global{interface HTMLElementTagNameMap{'silu-editor':SiluEditor}}
+
+export {SiluEditor as SilkStudio}
+if(!customElements.get('silk-studio'))customElements.define('silk-studio',class extends SiluEditor{})
+declare global{interface HTMLElementTagNameMap{'silk-studio':SiluEditor}}

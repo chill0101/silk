@@ -88,10 +88,10 @@ fn procesar(job: Value) -> Result<(), silu::Error> {
 ```
 
 ```ts
-import { Silu, type Campaign } from '@silhouette-fridays/silu'
+import { Silk, type Campaign } from '@silk-studio/engine'
 
 async function procesar(job: Campaign, signal: AbortSignal) {
-  const sdk = new Silu()
+  const sdk = new Silk()
   try {
     for await (const page of sdk.campaignPages(job, {signal})) {
       console.log(page.completed, page.total, page.results)

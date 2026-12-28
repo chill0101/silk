@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:,"><title>Silk Studio · Editor</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMzIgMzIiPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjkiIGZpbGw9IiNiYWYzYTEiLz48cGF0aCBmaWxsPSIjMWIyNzM4IiBkPSJNMjYgNkgxM0M0IDYgMyAxOCAxMiAxOEgyMEMyMyAxOCAyMiAyMSAxOSAyMUg3TDUgMjZIMTlDMjggMjYgMjkgMTQgMjAgMTRIMTJDOSAxNCAxMCAxMSAxMyAxMUgyNFoiLz48L3N2Zz4NCg=="><title>Silk Studio · Editor</title>
 <link rel="stylesheet" href="/studio/studio.css"><script defer src="/studio/app.js"></script>
 </head>
 <body>
 <header>
-<div class="logo"><svg width="29" height="29" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#baf3a1"/><path fill="#1b2738" d="M26 6H13C4 6 3 18 12 18H20C23 18 22 21 19 21H7L5 26H19C28 26 29 14 20 14H12C9 14 10 11 13 11H24Z"/></svg><span>Silk Studio</span></div>
+<div class="logo" role="img" aria-label="Silk Studio"><svg width="29" height="29" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#baf3a1"/><path fill="#1b2738" d="M26 6H13C4 6 3 18 12 18H20C23 18 22 21 19 21H7L5 26H19C28 26 29 14 20 14H12C9 14 10 11 13 11H24Z"/></svg><span>Silk Studio</span></div>
 <button id="new" data-icon="plus">Nuevo</button><button id="open" data-icon="folder">Abrir</button><input id="file" hidden type="file" accept=".ai,.svg,.pdf,.json,.eps,.png,.jpg,.jpeg,.webp,.zip">
 <div class="filename"><input id="name" aria-label="Nombre del proyecto" maxlength="96"><span id="saved"></span></div>
 <div class="spacer"></div>
@@ -23,7 +23,7 @@
 </aside>
 <section id="center">
 <nav><button id="place" title="Insertar un archivo" data-icon="plus">Insertar</button><div id="tools"><button id="select" class="on" title="Seleccionar y mover" data-icon="pointer"></button><button id="text" title="Agregar texto" data-icon="text"></button><button id="rect" title="Agregar rectángulo" data-icon="square"></button><button id="circle" title="Agregar círculo" data-icon="circle"></button><button id="group" title="Agregar capa" data-icon="stack"></button></div>
-<select id="pickMode" aria-label="Modo de selección" title="Doble clic o Ctrl + clic para elegir una parte. Shift + clic para seleccionar varios."><option value="auto">Conjunto</option><option value="part">Elemento</option></select><div class="spacer"></div><button id="less" data-icon="minus" title="Alejar"></button><button id="fit" title="Ajustar a la ventana">100 %</button><button id="more" data-icon="plus" title="Acercar"></button></nav>
+<select id="pickMode" aria-label="Modo de selección" title="Doble clic o Ctrl + clic para elegir una parte. Shift + clic para seleccionar varios."><option value="auto">Conjunto</option><option value="part">Elemento</option></select><div class="spacer"></div><div class="zoomTools"><button id="less" data-icon="minus" title="Alejar"></button><button id="fit" title="Ajustar a la ventana">100 %</button><button id="more" data-icon="plus" title="Acercar"></button></div></nav>
 <div id="workspace"><div id="pad"><div id="paper"><div id="drawing"></div><div id="highlight"></div><div id="label"></div></div></div></div>
 <div id="strip"><button id="prev" title="Mesa anterior" data-icon="left"></button><select id="boards" aria-label="Mesa activa"></select><button id="next" title="Mesa siguiente" data-icon="right"></button><button id="addBoard" title="Agregar mesa" data-icon="plus"></button><div class="spacer"></div><button id="reviewStatus" hidden>Revisar</button><button id="gridSettings">Guías</button><button id="report" data-icon="info">Detalles</button></div>
 </section>

@@ -10,7 +10,7 @@ from .sdk import decode
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="silu")
+    parser = argparse.ArgumentParser(prog="silk")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("tools")
     call = commands.add_parser("call")

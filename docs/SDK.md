@@ -1,4 +1,6 @@
-# SDK nativos y datos portables
+# Silk · SDK nativos y datos portables
+
+[Ejemplo de integración con FastAPI y arquitectura hexagonal](FASTAPI.md).
 
 [Extraer y versionar reglas desde los SDK](MANUALES.md#interfaces).
 

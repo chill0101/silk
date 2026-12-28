@@ -1,9 +1,9 @@
 import {mount} from './editor.js'
 import card from './example.js'
-import {Host,Silu} from './index.js'
+import {Host,Silk} from './index.js'
 const engine=new Host(async(route,payload)=>{try{return await window.__TAURI__.core.invoke('design',{route,payload})}catch(error){if(error?.code)return error;throw error}})
 try{
- const sdk=new Silu(engine)
+ const sdk=new Silk(engine)
  const test=await window.__TAURI__.core.invoke('testing')
  const initial=test?{doc:await sdk.open(card.svg,'svg'),name:'QA',index:0,sel:null,rules:card.rules,semantics:card.semantics}:undefined
  const editor=mount(document.body,{engine,actor:'desktop',initial})

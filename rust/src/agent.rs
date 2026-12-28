@@ -24,7 +24,7 @@ pub fn handle_with_policy(req: V, read_only: bool) -> Option<V> {
     let params = &req["params"];
     let response = match req["method"].as_str().unwrap_or("") {
         "initialize" => {
-            json!({"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"design-rust","version":"0.4.0-dev"}})
+            json!({"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"silk-rust","version":"0.4.0-dev"}})
         }
         "ping" => json!({}),
         "tools/list" => {

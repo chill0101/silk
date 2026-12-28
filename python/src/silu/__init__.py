@@ -1,4 +1,4 @@
-"""Silhouette Fridays local SDK."""
+"""Silk local SDK."""
 
 from .audit import load_rules
 from .campaign import campaign_pages

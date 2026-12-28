@@ -4,7 +4,7 @@ name = "silu"
 version = "0.4.0-dev"
 edition = "2021"
 publish = false
-description = "Silhouette Fridays native design, import and review engine"
+description = "Silk native design, import and review engine"
 include = ["src/**", "specification/**", "Cargo.toml", "Cargo.lock"]
 [lib]
 crate-type = ["rlib","cdylib"]

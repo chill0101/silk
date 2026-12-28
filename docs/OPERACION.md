@@ -10,7 +10,7 @@ docker compose ps
 ./tools/check-live.ps1
 ```
 
-Para las pruebas Python prepará el entorno con `uv sync --project python --extra server --locked`. `Iniciar-Silhouette-Fridays.cmd --sin-ventana` levanta y comprueba ambos servicios. Python usa 8010, configurable por `DESIGN_PY_PORT`. Rust usa 8001. Para probar otros puertos usá `./tools/check-live.ps1 -PythonPort 8011 -RustPort 8002`. El script incluye AI privado, textos enlazados, apariencias, capas PDF, exportación cruzada, auditoría HTTP y regresiones. Consultá `docker compose logs --tail 50` para diagnóstico y `docker compose stop` para detenerlos. El servidor de demo de Node se detiene por separado con Ctrl+C.
+Para las pruebas Python prepará el entorno con `uv sync --project python --extra server --locked`. `Iniciar-Silk-Studio.cmd --sin-ventana` levanta y comprueba ambos servicios. Python usa 8010, configurable por `DESIGN_PY_PORT`. Rust usa 8001. Para probar otros puertos usá `./tools/check-live.ps1 -PythonPort 8011 -RustPort 8002`. El script incluye AI privado, textos enlazados, apariencias, capas PDF, exportación cruzada, auditoría HTTP y regresiones. Consultá `docker compose logs --tail 50` para diagnóstico y `docker compose stop` para detenerlos. El servidor de demo de Node se detiene por separado con Ctrl+C.
 
 Ambos servicios escuchan en loopback del anfitrión. `POST /v1/metrics` con `{}` devuelve contadores de proceso. No expongas estos puertos a clientes sin autenticación, límites de trabajo, aislamiento de documentos y registro de aprobaciones. Mantené los originales en almacenamiento privado. Los archivos exportados y reportes pueden contener texto y elementos sensibles.
 
@@ -58,12 +58,12 @@ Para cambios de contrato editá `specification/`, ejecutá `python/.venv/Scripts
 Después de las pruebas anteriores, en una nueva consola desde la raíz, con escritorio y CLI compilados en el mismo directorio de destino.
 
 ```powershell
-$out = Join-Path (Split-Path $PWD) '_Entregas/Silhouette-Fridays'
+$out = Join-Path (Split-Path $PWD) '_Entregas/Silk'
 New-Item -Force -ItemType Directory $out | Out-Null
 $env:CARGO_TARGET_DIR = "$PWD/rust/target"
 $env:CARGO_PROFILE_DEV_DEBUG = '0'
 cargo build --manifest-path examples/desktop/Cargo.toml --locked
-rust/target/debug/silhouette-fridays.exe --smoke-test
+rust/target/debug/silk-studio.exe --smoke-test
 uv build python --out-dir $out
 cargo package --manifest-path rust/Cargo.toml --locked
 Push-Location web
@@ -78,4 +78,4 @@ El script requiere los nombres exactos de la versión 0.4 de desarrollo. Usá un
 
 ### Verificar los paquetes en una instalación temporal
 
-Ejecutá `python/.venv/Scripts/python.exe tools/verify_delivery.py $out` con Python 3.12 y las cachés de uv, Cargo y npm ya pobladas. Usá únicamente paquetes propios de confianza. El script verifica las sumas locales, crea un entorno nuevo, instala el wheel y el paquete de JavaScript, descomprime el crate y compila un consumidor. Las pruebas leen ejemplos del repositorio y compilan el consumidor Rust con un directorio de destino vacío, sin reutilizar los binarios del proyecto. Los SDK se cargan desde la distribución. También compara las auditorías de la tarjeta y recupera su SVG y JSON con la biblioteca estándar.
+Ejecutá `python/.venv/Scripts/python.exe tools/verify_delivery.py $out` con Python 3.12 y las cachés de uv, Cargo y npm ya pobladas. Usá únicamente paquetes propios de confianza. En una máquina con poco espacio, la variable opcional `SILK_VERIFY_TARGET` permite indicar una carpeta absoluta de compilación de Cargo existente. En ese modo se reutilizan dependencias y no se verifica una compilación desde cero. Por defecto el script verifica las sumas locales, crea un entorno nuevo, instala el wheel y el paquete de JavaScript, descomprime el crate y compila un consumidor. Las pruebas leen ejemplos del repositorio y compilan el consumidor Rust con un directorio de destino vacío, sin reutilizar los binarios del proyecto. Los SDK se cargan desde la distribución. También compara las auditorías de la tarjeta y recupera su SVG y JSON con la biblioteca estándar.

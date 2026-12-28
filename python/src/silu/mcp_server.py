@@ -26,7 +26,7 @@ def handle(req, read_only=False):
         result = {
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "design-python", "version": "0.4.0-dev"},
+            "serverInfo": {"name": "silk-python", "version": "0.4.0-dev"},
         }
     elif method == "ping":
         result = {}

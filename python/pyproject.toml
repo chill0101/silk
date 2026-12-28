@@ -1,5 +1,6 @@
 [project]
 name = "silu"
+description = "Silk design engine and auditing SDK"
 version = "0.4.0.dev0"
 requires-python = ">=3.11"
 dependencies = [
@@ -20,6 +21,8 @@ build-backend = "uv_build"
 server = ["fastapi>=0.168.5", "uvicorn>=0.58.0"]
 
 [project.scripts]
+silk = "silu.cli:main"
+silk-mcp = "silu.mcp_server:main"
 silu = "silu.cli:main"
 silu-mcp = "silu.mcp_server:main"
 

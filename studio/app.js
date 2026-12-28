@@ -332,7 +332,12 @@ function setSelection(id,selection){
  state={...state,sel:id,selection};resources=false
  for(const parent of selected()?.parents||[])expanded.add(parent)
  panels();highlight()
- $('library').querySelector('.active')?.scrollIntoView({block:'nearest'})
+ const panel=$('library'),active=panel.querySelector('.active')
+ if(active){
+  const row=active.getBoundingClientRect(),bounds=panel.getBoundingClientRect()
+  if(row.top<bounds.top)panel.scrollTop+=row.top-bounds.top
+  else if(row.bottom>bounds.bottom)panel.scrollTop+=row.bottom-bounds.bottom
+ }
 }
 click('clear',()=>choose(null));click('select',()=>choose(null))
 click('layers',()=>{resources=false;library()})
@@ -679,7 +684,7 @@ for(const key of ['text','rect','circle','group'])click(key,()=>add(key==='group
 const canvas=$('drawing')
 let drag,lastLeaf
 const mode=$('pickMode')
-mode.onchange=()=>choose(null)
+mode.onchange=()=>{if(state)choose(null)}
 function canvasTarget(m,id,direct){
  if(!id)return null
  const chain=[...m.get(id).parents,id]

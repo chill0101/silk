@@ -1,10 +1,27 @@
-# Silhouette Fridays
+# Silk y Silk Studio
 
-Motor gráfico y editor embebible para crear, revisar y corregir diseños. El identificador técnico es `silu`. Python y Rust implementan el [contrato compartido](specification/openapi.json) y se pueden usar dentro de un programa sin levantar un servidor. El SDK web ejecuta Rust en un Worker mediante WebAssembly.
+**Silk** es el motor gráfico que importa, mide, valida y transforma diseños. **Silk Studio** es el editor visual embebible para web y escritorio. Podés usar cada SDK sin montar el editor.
+
+[Integrar con FastAPI y arquitectura hexagonal](docs/FASTAPI.md) · [Probar la tarjeta](#probar-una-corrección) · [Instalar los paquetes](docs/OPERACION.md)
+
+El identificador técnico de las bibliotecas Python y Rust se mantiene en `silu`. Python y Rust implementan el [contrato compartido](specification/openapi.json) y se pueden usar dentro de un programa sin levantar un servidor. El SDK web ejecuta Rust en un Worker mediante WebAssembly.
 
 Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill0101/trazo`. El nombre del repositorio se conserva para mantener los enlaces.
 
-[Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Crear guías desde manuales](docs/MANUALES.md) · [Campañas](docs/CAMPAÑAS.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
+[Plan de 12 etapas](docs/planning/SILK.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Crear guías desde manuales](docs/MANUALES.md) · [Campañas](docs/CAMPAÑAS.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
+
+![Silk Studio con una tarjeta de ejemplo](docs/images/silk-studio.png)
+
+## Nombres y compatibilidad
+
+| Entrega | Uso |
+|---|---|
+| Silk para Python | Instalá el wheel privado y usá `from silu import Design`. Los comandos `silk` y `silk-mcp` conviven con `silu` y `silu-mcp`. |
+| Silk para Rust | Conservá el crate `silu`. La entrega Windows incluye `silk.exe` y su alias `silu.exe`. |
+| SDK web | Instalá el archivo privado `silk-studio-engine-0.4.0-dev.0.tgz`. Importá `Silk` desde `@silk-studio/engine` y `mount` desde `@silk-studio/engine/editor`. |
+| Silk Studio | Usá `<silk-studio>` o `mount`, el ejecutable `silk-studio.exe` o el lanzador `Iniciar-Silk-Studio.cmd`. |
+
+Para migrar la web actualizá los imports al nuevo nombre de paquete. Se mantienen `Silu`, `SiluEditor`, `<silu-editor>`, los eventos `silu-*` y los identificadores del almacenamiento local. No hay que convertir documentos. Los paquetes son privados y se instalan desde la entrega local.
 
 ## Comparar un cambio de logo y fondo
 
@@ -14,7 +31,7 @@ En **Controles → Probar cambios de logo y fondo** elegí una variante y el enc
 
 ## Probar una corrección
 
-En Windows con Docker Desktop iniciado, ejecutá `Iniciar-Silhouette-Fridays.cmd`. En otras plataformas usá `docker compose up --build -d --wait --wait-timeout 90`. Abrí el [editor Python](http://127.0.0.1:8010/) o el [editor Rust](http://127.0.0.1:8001/).
+En Windows con Docker Desktop iniciado, ejecutá `Iniciar-Silk-Studio.cmd`. En otras plataformas usá `docker compose up --build -d --wait --wait-timeout 90`. Abrí el [editor Python](http://127.0.0.1:8010/) o el [editor Rust](http://127.0.0.1:8001/).
 
 1. En **Controles**, elegí **Abrir ejemplo de tarjeta**. La pieza [front.svg](docs/planning/tarjeta/front.svg) usa una marca ficticia y seis [reglas de demostración](docs/planning/tarjeta/rules.json). Los [roles confirmados](docs/planning/tarjeta/semantics.json) se guardan aparte.
 2. Elegí **Ver propuesta**. El margen derecho es 296 px y el inferior 276 px. La corrección desplaza la marca 264 px a la derecha y 252 hacia abajo y conserva el tamaño de 160 × 64 px.

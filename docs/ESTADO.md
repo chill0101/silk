@@ -1,6 +1,8 @@
-# Estado de la versión 0.4 de desarrollo
+# Silk y Silk Studio · Estado de la versión 0.4 de desarrollo
 
-Esta matriz distingue recorridos probados y límites de uso. El [plan completo](planning/SILHOUETTE-FRIDAYS.md) conserva los criterios originales. Los nombres ejecutables y contratos vigentes están en las guías de esta versión.
+La versión permite un piloto local y una [integración con FastAPI](FASTAPI.md). Para desplegarla como servicio multiusuario el anfitrión debe resolver identidad, permisos, almacenamiento, aislamiento y límites de carga. Probá los archivos y las guías de tu organización antes de habilitar publicación automática.
+
+Esta matriz distingue recorridos probados y límites de uso. El [plan completo](planning/SILK.md) conserva los criterios originales. Los nombres ejecutables y contratos vigentes están en las guías de esta versión.
 
 | Etapa | Implementación y evidencia | Alcance |
 |---|---|---|
