@@ -22,7 +22,7 @@ STUDIO = Path(os.environ.get("STUDIO_DIR", ROOT.parents[2] / "studio"))
 @app.get("/")
 @app.get("/studio/{name}")
 def page(name: str = "index.html"):
-    if name not in ("index.html", "app.js", "studio.css", "marea.json", "card.json"):
+    if name not in ("index.html", "app.js", "studio.css", "marea.json", "card.json", "corrections.json"):
         return JSONResponse({"error": "Not found"}, status_code=404)
     return FileResponse(
         STUDIO / name,

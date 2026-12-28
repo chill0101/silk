@@ -112,9 +112,15 @@ pub fn context(b: &V) -> crate::engine::Reply {
         let mut report = crate::audit::evaluate(b)?;
         let total = a(&report["findings"]).len();
         report["findingCount"] = json!(total);
-        for k in ["findings", "proposals"] {
-            report[k] = json!(page(a(&report[k])))
-        }
+        report["findings"] = json!(page(a(&report["findings"])));
+        let ids: std::collections::HashSet<_> = a(&report["findings"])
+            .iter()
+            .filter_map(|f| f["id"].as_str().map(str::to_owned))
+            .collect();
+        report["proposals"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|p| p["findingId"].as_str().is_some_and(|k| ids.contains(k)));
         out["audit"] = report;
         if end < total {
             out["next"] = json!(end)

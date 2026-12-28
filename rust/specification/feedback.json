@@ -14,6 +14,8 @@
     "translate":"Mové el elemento sin cambiar su tamaño.",
     "scale":"Escalá el elemento conservando sus proporciones.",
     "setStyle":"Aplicá el estilo indicado por la guía.",
+    "swapComponent":"Vinculá la instancia al componente verificado sin cambiar su transformación.",
+    "fitFrame":"Centrá el contenido y cubrí el marco conservando la máscara y el giro.",
     "setText":"Aplicá el texto indicado por la guía."
   },
   "checks":{
@@ -43,6 +45,8 @@
     "requiredText":["Texto obligatorio","Incorporá la leyenda exigida por la guía."],
     "textPattern":["Formato del texto","Corregí el texto según el patrón definido."],
     "grid":["Desvío de la cuadrícula","Alineá el elemento con la cuadrícula.","length"],
+    "officialInstance":["Versión del componente","Elegí una referencia de la biblioteca que coincida en versión y huella."],
+    "frameBounds":["Cobertura geométrica del marco","Ajustá la posición y la escala del fondo para cubrir el marco."],
     "approvedComponent":["Componente autorizado","Reemplazá el elemento por una variante aprobada."],
     "minDistance":["Separación","Aumentá la distancia entre los elementos.","length"],
     "noOverlap":["Superposición","Separá los elementos que se superponen.","area"],
@@ -56,6 +60,8 @@
   "missing":{
     "effectiveDpi":"Verificá las dimensiones de la imagen y la escala física de la pieza.",
     "contrast":"Verificá el relleno sólido del objeto y el fondo de referencia.",
+    "officialInstance":"Verificá que sea una instancia sin personalizaciones y con una huella medible.",
+    "frameBounds":"Verificá que el marco contenga una única fuente visible con dimensiones y transformación válidas.",
     "approvedComponent":"Confirmá la identidad del componente con la biblioteca aprobada.",
     "bleed":"Verificá el fondo rectangular sólido sin rotación y la escala de la mesa.",
     "palette":"Verificá los colores de los rellenos y trazos originales.",

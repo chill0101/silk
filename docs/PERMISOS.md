@@ -103,6 +103,38 @@ La respuesta conserva las mediciones y separa hasta 25 notas de tipo `observatio
 
 El cliente envía al anfitrión una acción y su petición. Derivá proyecto y actor de la sesión autenticada. Pasá la acción por `Workspace.call`. Mantené privados `snapshot`, `journal`, `execute` y el constructor de la política. Los adaptadores REST y MCP de desarrollo continúan siendo herramientas genéricas. Para aplicar estas restricciones exponé solo el servicio del anfitrión. Evitá ofrecer en paralelo un canal de edición directa.
 
+## Restaurar un proyecto
+
+Usá `Workspace.checkpoint(project)` para serializar el modelo, las pilas de deshacer y rehacer y los recibos recientes. `Workspace.restore(project, saved, policy)` en Python y `Workspace::restore(project, saved, policy)` en Rust recuperan un estado `workspace/1`. El identificador de proyecto debe incluir el ámbito de la cuenta. Los permisos se leen de la política vigente. Si se revoca el acceso de un actor, sus permisos anteriores quedan fuera de la restauración.
+
+Los SDK comprueban la identidad del proyecto, la suma de integridad, los límites de historial y la huella de reglas, roles, campos, contexto y modo. Un cambio de política distinto de permisos requiere iniciar otra sesión con el documento validado y archivar el historial anterior. La suma permite detectar corrupción accidental. Un tercero con acceso de escritura podría modificar datos y recalcularla. Usá exclusivamente almacenamiento privado controlado por el anfitrión. Nunca aceptes un estado del navegador ni lo incluyas en archivos de publicación.
+
+### Adaptador transaccional
+
+El [ejemplo SQLite](../tools/review_store.py) guarda cada revisión y su recibo en una única transacción. Usa una generación de almacenamiento adicional porque publicar o rechazar una propuesta registra una decisión sin alterar la revisión del dibujo. Cada llamada carga desde la base una instancia aislada. Un escritor desactualizado recibe `REVISION`. Si falla el registro del recibo, la escritura del documento también se revierte.
+
+```python
+import json
+from pathlib import Path
+from silu import Design
+from tools.review_store import ReviewStore
+
+source = json.loads(Path("studio/corrections.json").read_bytes())
+policy = dict(rules=source["rules"], mode="warn",
+              grants={"responsable": ["approve", "undo", "audit"]})
+project = "empresa/ejemplo"
+store = ReviewStore(Path("privado.sqlite"))
+store.create(project, Design(source["document"]), policy)  # Solo al crear el proyecto.
+generation, host = store.load(project, policy)
+request = dict(baseRevision=host.snapshot()["revision"],
+               proposals=["logoVersion/logo", "background/photo"])
+generation, receipt = store.call(project, policy, "responsable", "approve",
+                                 request, generation=generation)
+print(generation, receipt["decision"])
+```
+
+Al reiniciar usá `load` sin llamar otra vez a `create`. El adaptador de referencia mantiene las piezas y los recibos en claro. En producción, el anfitrión debe administrar protección del almacenamiento, copias, retención y autorización. La [prueba de recuperación cruzada](../conformance/corrections.py) pasa de Python a Rust y de vuelta, y la [prueba SQLite](../conformance/review_store.py) simula dos escritores y una transacción fallida.
+
 El historial mantiene 25 estados en cada sentido y 256 recibos en memoria. Los recibos incluyen actor y revisión, huellas antes y después de cada cambio y el ID de las propuestas aprobadas. Al publicar se registra el formato y la mesa. Guardá el documento y los recibos en una transacción con comprobación de la revisión del almacenamiento. Con varios procesos coordiná ese bloqueo entre ellos. En Python la instancia serializa cambios con un bloqueo. Rust usa préstamo mutable exclusivo. La biblioteca no administra usuarios, almacenamiento duradero ni red.
 
 [Pruebas cruzadas](../conformance/workspace.py) · [Consumidor Rust de pruebas](../rust/examples/workspace.rs) · [Permisos del editor](EDITOR.md)

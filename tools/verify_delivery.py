@@ -55,6 +55,25 @@ with tempfile.TemporaryDirectory() as folder:
         )
         assert proc.returncode == 2, proc.stderr
         reports.append(json.loads(proc.stdout))
+    batch = json.loads((root / "studio/corrections.json").read_bytes())
+    batch.update(
+        baseRevision=batch["document"]["revision"],
+        proposals=["logoVersion/logo/option2", "background/photo"],
+    )
+    for binary in (scripts / "silu", cli):
+        preview = json.loads(
+            run(
+                binary,
+                "call",
+                "audit/preview",
+                "-",
+                input=json.dumps(batch).encode(),
+                capture_output=True,
+            ).stdout
+        )
+        assert (
+            preview["after"]["decision"] == "approved" and len(preview["changes"]) == 3
+        )
     for report in reports:
         proposal = report["proposals"][0]
         assert "Margen derecho 296 px" in proposal["reason"]

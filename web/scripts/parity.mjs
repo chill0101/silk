@@ -21,6 +21,8 @@ export default async function check(page) {
  add('textPattern',{...text,pattern:'^FRI'})
  add('grid',{step:6})
  add('colorSpace',{allowed:['RGB']})
+ add('frameBounds')
+ add('officialInstance',{allowed:[{id:'approved',version:1,fingerprint:'0'.repeat(64)}]})
  add('approvedComponent',{allowed:['approved']})
  add('minDistance',{other:{id:'label'},minimum:4})
  add('noOverlap containedBy aligned',{other:{id:'label'},axis:'left'})

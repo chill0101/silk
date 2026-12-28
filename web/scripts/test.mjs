@@ -52,6 +52,7 @@ try{
  if(process.argv.includes('--parity'))await (await import('./parity.mjs')).default(page)
  if(process.argv.includes('--editor'))await (await import('./editor-test.mjs')).default(page,base)
  if(process.argv.includes('--editor'))await (await import('./permissions-test.mjs')).default(page,base)
+ if(process.argv.includes('--editor'))await (await import('./corrections-test.mjs')).default(page,base)
  if(process.argv.includes('--editor'))await (await import('./geometry-test.mjs')).default(page,base)
  if(errors.length)throw Error(errors.join(';'))
 }finally{await browser?.close();server.close()}

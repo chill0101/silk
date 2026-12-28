@@ -93,6 +93,87 @@ class Workspace:
         with self._lock:
             return deepcopy(list(self._journal))
 
+    def _policy_id(self):
+        from .campaign import fingerprint
+
+        return fingerprint(
+            {
+                "workspacePolicy": {
+                    k: v for k, v in self._project.items() if k != "grants"
+                }
+            }
+        )
+
+    def checkpoint(self, project: str):
+        """Private host data. Never grant this method to a user or agent."""
+        from .campaign import fingerprint
+
+        if not isinstance(project, str) or not project.strip() or len(project) > 256:
+            raise Fault("SHAPE", "/project")
+        with self._lock:
+            data = dict(
+                profile="workspace/1",
+                project=project,
+                policy=self._policy_id(),
+                document=self._doc,
+                undo=list(self._undo),
+                redo=list(self._redo),
+                journal=list(self._journal),
+            )
+            return deepcopy(dict(data, checksum=fingerprint({"checkpoint": data})))
+
+    @classmethod
+    def restore(cls, project: str, saved: dict, policy: dict):
+        """Rehydrate from trusted storage, using the host's current grants."""
+        from .campaign import fingerprint
+
+        if (
+            not isinstance(saved, dict)
+            or set(saved)
+            != {
+                "profile",
+                "project",
+                "policy",
+                "document",
+                "undo",
+                "redo",
+                "journal",
+                "checksum",
+            }
+            or saved.get("profile") != "workspace/1"
+            or not isinstance(project, str)
+            or not project.strip()
+            or len(project) > 256
+        ):
+            raise Fault("SHAPE", "/checkpoint")
+        data = deepcopy(saved)
+        checksum = data.pop("checksum")
+        if data["project"] != project or checksum != fingerprint({"checkpoint": data}):
+            raise Fault("REVISION", "/checkpoint")
+        host = cls(Design(data["document"]), policy)
+        if data["policy"] != host._policy_id():
+            raise Fault("REVISION", "/policy")
+        for k, q in (
+            ("undo", host._undo),
+            ("redo", host._redo),
+            ("journal", host._journal),
+        ):
+            entries = data[k]
+            if not isinstance(entries, list) or len(entries) > q.maxlen:
+                raise Fault("LIMIT", "/checkpoint")
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    raise Fault("SHAPE", "/checkpoint")
+                if k != "journal":
+                    Design(entry)
+                    if (
+                        entry["id"] != host._doc["id"]
+                        or entry["revision"] >= host._doc["revision"]
+                    ):
+                        raise Fault("REVISION", "/history")
+                q.append(entry)
+        return host
+
     def call(self, actor: str, action: str, request: dict):
         with self._lock:
             return self._call(actor, action, deepcopy(request))

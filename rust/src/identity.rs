@@ -74,7 +74,7 @@ impl Library {
         }
     }
 }
-pub fn annotate(d: &V, rows: &mut [V], bindings: &HashMap<&str, &V>) {
+fn library(d: &V) -> Library {
     let mut lib = Library::default();
     for style in a(&d["styles"]) {
         let mut item = style.clone();
@@ -99,6 +99,13 @@ pub fn annotate(d: &V, rows: &mut [V], bindings: &HashMap<&str, &V>) {
             );
         }
     }
+    lib
+}
+pub(crate) fn masters(d: &V) -> HashMap<String, V> {
+    library(d).masters
+}
+pub fn annotate(d: &V, rows: &mut [V], bindings: &HashMap<&str, &V>) {
+    let mut lib = library(d);
     for board in a(&d["artboards"]) {
         for n in a(&board["children"]) {
             lib.visit(n);

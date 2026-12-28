@@ -103,7 +103,10 @@ pub fn enrich(findings: &mut [V], proposals: &mut [V], revision: &V) {
     }
     for p in proposals {
         p["baseRevision"] = revision.clone();
-        p["reason"] = index[s(&p["id"])].clone();
+        if p.get("findingId").is_none() {
+            p["findingId"] = p["id"].clone();
+        }
+        p["reason"] = index[s(&p["findingId"])].clone();
         p["action"] = CAT["action"][s(&p["type"])].clone();
     }
 }

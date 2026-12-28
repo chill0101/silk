@@ -4,6 +4,14 @@ Para usarlo ahora abrí la [demo](http://127.0.0.1:8030/) o el [editor con API](
 
 Con un objeto seleccionado y reglas cargadas en una pieza de una mesa, abrí **Controles → Explorar posiciones**. El editor compara miniaturas y permite aplicar una posición aprobada. [Ejemplo de uso y límites](CAMPAÑAS.md).
 
+## Aprobar correcciones juntas
+
+En **Controles → Probar cambios de logo y fondo** se abre una pieza local de ejemplo. Elegí **Probar warm** para inspeccionar una alternativa. Para corregir el conjunto, marcá **Incluir warm en el lote** e **Incluir photo en el lote**. Se puede elegir una variante por objeto y hasta 64 objetos. **Comparar lote** muestra los resultados por mesa y las propiedades modificadas. **Comparar píxeles** genera un mapa a 512 px de ancho en el motor activo. Un error de render estricto se informa en esa vista. Las fuentes locales pueden cambiar el resultado.
+
+**Aprobar y aplicar** usa una sola revisión. **Deshacer** recupera el estado previo del lote en modo de advertencia. En modo estricto se conservan las restricciones sobre infracciones nuevas. `silu-approval` incluye `changes` en correcciones generadas por el auditor. Para rechazar con motivo usá la propuesta individual y el callback `reject`.
+
+![Revisión de lote](images/corrections.png)
+
 ## Integrar en una página
 
 Serví `web/dist` completo desde el mismo origen, con MIME `application/wasm` para el binario. Conservá la estructura relativa de scripts, Worker, estudio y WASM. Evitá `file://`. El paquete npm privado también contiene esa carpeta. Con un empaquetador que transforma URLs, copiá dist como archivos estáticos.

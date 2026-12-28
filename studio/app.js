@@ -1058,19 +1058,30 @@ async function auditReport(document=doc(),source=state){
  return result
 }
 const verdict={approved:'Aprobado',review:'Revisión pendiente',blocked:'Hay errores'}
-const checks={area:'Área',noOverlap:'Superposición',containedBy:'Contención',edgeDistances:'Posición',count:'Cantidad',width:'Ancho',height:'Alto',approvedComponent:'Identidad',fullyVisible:'Visibilidad',minDistance:'Separación',palette:'Paleta',fontFamily:'Tipografía',outsideZone:'Zona protegida'}
+const checks={officialInstance:'Componente oficial',frameBounds:'Encuadre del fondo',area:'Área',noOverlap:'Superposición',containedBy:'Contención',edgeDistances:'Posición',count:'Cantidad',width:'Ancho',height:'Alto',approvedComponent:'Identidad',fullyVisible:'Visibilidad',minDistance:'Separación',palette:'Paleta',fontFamily:'Tipografía',outsideZone:'Zona protegida'}
 function measureText(value){
  if(value===null)return 'Sin evidencia suficiente'
  if(typeof value==='boolean')return value?'Sí':'No'
  if(typeof value==='number')return String(+value.toFixed(2))
+ if(value?.fingerprint&&value.id)return value.id+' · versión '+value.version
  if(value?.right!=null)return 'Derecha '+measureText(value.right)+' · Abajo '+measureText(value.bottom)+' · Izquierda '+measureText(value.left)+' · Arriba '+measureText(value.top)
  return String(value)
 }
 async function reviewPanel(){
  const p=modal('Controles de diseño')
  if(state.rules){
+  const source=state
   const report=await auditReport()
   if(!p.isConnected)return
+  assertCurrent(source)
+  const picks=new Map(),groups=new Map()
+  for(const option of report.proposals){
+   const key=option.findingId||option.id
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(option)
+  }
+  const multiple=new Set(report.proposals.map(o=>o.target)).size>1
+  const show=items=>{assertCurrent(source);return proposalPanel(items)}
   make('h3',p,verdict[report.decision]+' · '+report.coverage.passed+' de '+report.coverage.applicable+' controles')
   for(const item of report.findings){
    const box=make('div',p,null,'finding '+item.status)
@@ -1093,9 +1104,28 @@ async function reviewPanel(){
     }
    }
    if(item.target)btn(box,'Ver elemento',()=>{dismiss();if(item.artboard!==board().id)switchBoard(doc().artboards.findIndex(b=>b.id===item.artboard));choose(item.target)},'link')
-   const suggestion=report.proposals.find(o=>o.id===item.id)
-   if(suggestion)btn(box,'Ver propuesta',()=>proposalPanel(suggestion),'primary wide')
+   for(const suggestion of groups.get(item.id)||[]){
+    const name=suggestion.type==='swapComponent'?'Probar '+suggestion.operations[0].component:suggestion.type==='fitFrame'?'Probar encuadre':'Ver propuesta'
+    btn(box,name,()=>show([suggestion]),'primary wide')
+    if(multiple){
+     const label=make('label',box,null,'batchOption')
+     const input=make('input',label)
+     input.type='checkbox'
+     label.append('Incluir '+(suggestion.operations[0].component||item.target)+' en el lote')
+     input.onchange=()=>{
+      if(input.checked){
+       const previous=picks.get(item.target)
+       if(previous)previous.input.checked=false
+       picks.set(item.target,{input,suggestion})
+      }else picks.delete(item.target)
+      batch.disabled=picks.size<2||picks.size>64
+      batch.textContent='Comparar lote ('+picks.size+')'
+     }
+    }
+   }
   }
+  const batch=multiple?btn(p,'Comparar lote (0)',()=>show([...picks.values()].map(v=>v.suggestion)),'primary wide'):null
+  if(batch)batch.disabled=true
   if(selected()&&doc().artboards.length===1)btn(p,'Explorar posiciones',()=>layoutPanel(report))
   btn(p,'Descargar informe',()=>jsonFile(report,'controles'))
   btn(p,'Guardar reglas',()=>jsonFile(state.rules,'reglas'))
@@ -1104,6 +1134,15 @@ async function reviewPanel(){
  if(!state.rules)make('p',p,'Seleccioná un objeto para definir un control o cargá las reglas de tu marca.')
  btn(p,'Cargar reglas JSON',()=>pickFile(async f=>{await setControls(JSON.parse(await f.text()),state.semantics);return reviewPanel()},'.json'))
  btn(p,'Cargar roles JSON',()=>pickFile(async f=>{await setControls(state.rules,JSON.parse(await f.text()));return reviewPanel()},'.json'))
+ btn(p,'Probar cambios de logo y fondo',async()=>{
+  deny('edit');deny('configure')
+  const base=state
+  const sample=await (await fetch(embedded?'./corrections.json':'/studio/corrections.json')).json()
+  await api('documents',sample.document)
+  assertCurrent(base)
+  commit({doc:sample.document,index:0,name:'Logo y fondo',rules:sample.rules,sel:'logo'})
+  await reviewPanel()
+ })
  btn(p,'Abrir ejemplo de tarjeta',async()=>{
   const sample=await (await fetch(embedded?'./card.json':'/studio/card.json')).json()
   const out=await api('import',{data:sample.svg,format:'svg',strict:false})
@@ -1180,28 +1219,56 @@ function layoutPanel(report){
  const output=make('div',p)
  btn(p,'Volver a controles',reviewPanel)
 }
-async function proposalPanel(item){
+async function proposalPanel(items){
+ const item=items[0],source=state
  const base=doc()
- const request={document:base,rules:state.rules,semantics:state.semantics,baseRevision:base.revision,proposals:[item.id]}
+ const request={document:base,rules:state.rules,semantics:state.semantics,baseRevision:base.revision,proposals:items.map(o=>o.id)}
  const preview=await api('audit/preview',request)
+ assertCurrent(source)
  notify('proposal',preview)
- const p=modal('Propuesta de cambio')
- if(item.action)make('p',p,item.action)
- const sheet=preview.before.findings.find(x=>x.id===item.id).artboard
- const original=preview.before.findings.find(v=>v.id===item.id)
- const revised=preview.after.findings.find(v=>v.id===item.id)
- const names={left:'izquierdo',right:'derecho',top:'superior',bottom:'inferior'}
- const labels=Object.keys(names).filter(k=>original.expected[k])
- if(labels.length)make('p',p,'El elemento está fuera de los márgenes permitidos. Revisá la ubicación antes de aplicar el cambio.')
- const area=make('div',p,null,'proofs')
- for(const [title,d] of [['Antes',base],['Después',preview.document]]){
-  const box=make('div',area);make('h4',box,title)
-  const svg=graphic((await exportData(d,'svg',sheet)).data)
-  box.append(svg)
-  const check=title==='Antes'?original:revised
-  for(const k of labels)make('p',box,'Margen '+names[k]+' · '+measureText(check?.observed?.[k]??null)+' '+original.units,'proofValue')
+ const p=modal(items.length>1?'Revisar lote de cambios':'Propuesta de cambio')
+ const ids=new Set(items.map(o=>o.findingId||o.id))
+ const original=preview.before.findings.filter(f=>ids.has(f.id))
+ const sheets=new Set(original.map(f=>f.artboard))
+ for(const option of items){
+  make('p',p,option.target+' · '+option.action)
+  if(option.delta)make('p',p,'Mover '+option.target+' · X '+measureText(option.delta[0])+' · Y '+measureText(option.delta[1])+' '+doc().unit)
  }
- make('p',p,!item.delta?'Modificar '+item.target+' · '+item.type:'Mover '+item.target+' · X '+measureText(item.delta[0])+' · Y '+measureText(item.delta[1])+' '+doc().unit)
+ const names={left:'izquierdo',right:'derecho',top:'superior',bottom:'inferior'}
+ if(original.some(f=>f.expected.check==='edgeDistances'))make('p',p,'El elemento está fuera de los márgenes permitidos. Revisá la ubicación antes de aplicar el cambio.')
+ for(const sheet of sheets){
+  if(sheets.size>1)make('h4',p,base.artboards.find(b=>b.id===sheet)?.name||sheet)
+  const area=make('div',p,null,'proofs')
+  for(const [title,d,findings] of [['Antes',base,original],['Después',preview.document,preview.after.findings]]){
+   const box=make('div',area);make('h4',box,title)
+   const svg=graphic((await exportData(d,'svg',sheet)).data)
+   box.append(svg)
+   for(const check of findings.filter(f=>ids.has(f.id)&&f.artboard===sheet)){
+    if(check.expected.check==='edgeDistances'){
+     for(const k of Object.keys(names).filter(k=>check.expected[k]))make('p',box,'Margen '+names[k]+' · '+measureText(check.observed?.[k]??null)+' '+check.units,'proofValue')
+    }else make('p',box,check.explanation,'proofValue')
+   }
+  }
+  const pixels=make('details',p)
+  make('summary',pixels,'Comparar píxeles')
+  pixels.ontoggle=async()=>{
+   if(!pixels.open||pixels.dataset.loaded)return
+   pixels.dataset.loaded='yes'
+   try{
+    const diff=await api('compare',{before:base,after:preview.document,artboard:sheet,width:512})
+    make('p',pixels,diff.changedPixels+' de '+diff.totalPixels+' píxeles cambiaron en la vista previa.')
+    const mask=make('img',pixels)
+    mask.alt='Mapa de diferencias'
+    mask.style.maxWidth='100%'
+    mask.src='data:image/png;base64,'+diff.preview
+   }catch{make('p',pixels,'Esta pieza no admite una comparación de píxeles sin pérdidas.')}
+  }
+ }
+ const fields={'content.component':'Componente','content.style':'Estilo','content.value':'Texto',transform:'Transformación',frame:'Encuadre'}
+ const describe=v=>Array.isArray(v)?v.map(measureText).join(', '):v?.digest?v.characters+' caracteres':v?.width?(v.fit||'cover')+' · zoom '+(v.zoom??1):String(v)
+ for(const change of preview.changes||[])make('p',p,change.target+' · '+fields[change.field]+' · '+describe(change.before)+' → '+describe(change.after),'proofValue')
+ assertCurrent(source)
+ if(!p.isConnected)return
  make('b',p,'Resultado de la simulación · '+verdict[preview.after.decision])
  if(preview.conflicts.length)make('p',p,'En conflicto con '+preview.conflicts.join(', '),'error')
  else btn(p,'Aprobar y aplicar',async()=>{
@@ -1212,10 +1279,10 @@ async function proposalPanel(item){
   await checkEdit(result.document,previous);assertCurrent(previous)
   commit({...state,doc:result.document,sel:item.target})
   notify('approval',{actor:bridge?.actor||'local',revision:doc().revision,baseRevision:base.revision,
-   proposals:request.proposals,operations:item.operations,before:preview.before.record,after:result.after.record})
+   proposals:request.proposals,operations:result.operations,changes:result.changes,before:preview.before.record,after:result.after.record})
   dismiss();toast('Cambio aplicado · '+verdict[result.after.decision])
  },'primary wide')
- if(bridge?.reject){
+ if(items.length===1&&bridge?.reject){
   const why=choice(p,'Motivo del rechazo',[['manualEdit','Prefiero editar a mano'],['wrongTarget','Elemento equivocado'],['conflict','Conflicto con otra regla'],['other','Otro motivo']])
   const reject=btn(p,'Rechazar propuesta',async()=>{
    if(base!==doc()||state.rules!==request.rules||state.semantics!==request.semantics)throw Error('El proyecto cambió.')

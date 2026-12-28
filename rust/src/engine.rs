@@ -47,7 +47,7 @@ pub(crate) fn locate(
     }
     None
 }
-fn protected(d: &V) -> HashSet<String> {
+pub(crate) fn protected(d: &V) -> HashSet<String> {
     fn visit(items: &V, parent: bool, out: &mut HashSet<String>) -> bool {
         let mut any = false;
         for n in a(items) {
@@ -113,7 +113,13 @@ fn edit(b: &V) -> Reply {
         });
         if matches!(
             kind,
-            "setFill" | "setStopColor" | "setMasterStyle" | "setTransform" | "setEffects"
+            "setFill"
+                | "setStopColor"
+                | "setMasterStyle"
+                | "setTransform"
+                | "setEffects"
+                | "fitFrame"
+                | "swapComponent"
         ) && blocked.contains(id)
         {
             return Err(fail("LOCKED"));
@@ -207,6 +213,32 @@ fn edit(b: &V) -> Reply {
                 "setOverrides" if n["content"]["type"] == "instance" => {
                     n["content"]["overrides"] = op["overrides"].clone()
                 }
+                "swapComponent" if n["content"]["type"] == "instance" => {
+                    if ["values", "overrides"].iter().any(|k| {
+                        n["content"][*k].as_object().is_some_and(|o| !o.is_empty())
+                            || !a(&n["content"][*k]).is_empty()
+                    }) {
+                        return Err(fail("OPERATION"));
+                    }
+                    n["content"]["component"] = op["component"].clone();
+                }
+                "fitFrame" => {
+                    if !n["frame"].is_object() || a(&n["content"]["children"]).len() != 1 {
+                        return Err(fail("OPERATION"));
+                    }
+                    let frame = &mut n["frame"];
+                    frame["fit"] = json!("cover");
+                    frame["zoom"] = json!(1);
+                    frame["offset"] = json!([0, 0]);
+                    frame["focus"] = json!([0.5, 0.5]);
+                    let matrix = crate::frames::fit(frame).0;
+                    let kid = &mut n["content"]["children"][0];
+                    kid["transform"] = matrix;
+                    let child = s(&kid["id"]);
+                    if !changed.iter().any(|item| item == child) {
+                        changed.push(child.to_owned())
+                    }
+                }
                 "setTransform" => n["transform"] = op["transform"].clone(),
                 "setText" if n["content"]["type"] == "text" => {
                     n["content"]["value"] = op["value"].clone()
@@ -216,7 +248,7 @@ fn edit(b: &V) -> Reply {
                 }
                 _ => return Err(fail("OPERATION")),
             }
-            if matches!(kind, "insert" | "setStyle") {
+            if matches!(kind, "insert" | "setStyle" | "swapComponent" | "fitFrame") {
                 check(&d, &p)?
             }
         }

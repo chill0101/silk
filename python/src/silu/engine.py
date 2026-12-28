@@ -105,6 +105,8 @@ def edit(doc, batch):
                 "setMasterStyle",
                 "setTransform",
                 "setEffects",
+                "fitFrame",
+                "swapComponent",
             )
             and key in blocked
         ):
@@ -166,6 +168,20 @@ def edit(doc, batch):
                 n["effects"] = deepcopy(op["effects"])
             elif action == "setOverrides" and c["type"] == "instance":
                 c["overrides"] = deepcopy(op["overrides"])
+            elif action == "swapComponent" and c["type"] == "instance":
+                if c.get("values") or c.get("overrides"):
+                    raise Fault("OPERATION", ptr)
+                c["component"] = op["component"]
+            elif action == "fitFrame":
+                from .frames import fit
+
+                if "frame" not in n or not children or len(children) != 1:
+                    raise Fault("OPERATION", ptr)
+                frame = n["frame"]
+                frame.update(fit="cover", zoom=1, offset=[0, 0], focus=[0.5, 0.5])
+                children[0]["transform"] = fit(frame)[0]
+                if children[0]["id"] not in changed:
+                    changed.append(children[0]["id"])
             elif action == "setTransform":
                 n["transform"] = op["transform"]
             elif action == "setText" and c["type"] == "text":
@@ -182,7 +198,7 @@ def edit(doc, batch):
                 raise Fault("DUPLICATE", ptr)
             children.insert(int(op["index"]), new)
             key = new["id"]
-        if action in ("insert", "setStyle"):
+        if action in ("insert", "setStyle", "swapComponent", "fitFrame"):
             valid(doc, ptr)
         if key not in changed:
             changed.append(key)

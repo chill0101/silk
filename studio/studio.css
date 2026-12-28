@@ -97,6 +97,9 @@ dialog strong{font-size:16px}#content{padding:18px 22px 24px}#content>label{marg
 #audit{background:#eaf1ff;color:#224099;font-weight:650}
 .finding{border-left:3px solid #aab1bd;padding:8px 10px;margin:9px 0;background:#f6f8fa;border-radius:4px}
 .finding.pass{border-color:#25966a}.finding.fail{border-color:#d15f46;background:#fff4ef}
+.batchOption{display:flex;gap:8px;align-items:center;margin:6px 0 12px}
+#content details summary{cursor:pointer;font-size:13px;font-weight:600;padding:8px 0}
+#content>.proofValue{font-size:12px;overflow-wrap:anywhere}
 .finding p,.finding h4{margin:5px 0}.finding small{display:block}.finding .link{font-size:12px;padding:0;color:var(--blue)}
 .proofs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .proofs svg{width:100%;height:auto}

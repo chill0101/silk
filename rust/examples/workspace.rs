@@ -3,10 +3,18 @@ use serde_json::{json, Value};
 use silu::{Design, Workspace};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let fixture: Value = serde_json::from_reader(std::io::stdin())?;
-    let mut w = Workspace::new(
-        Design::from_document(fixture["document"].clone())?,
-        fixture["policy"].clone(),
-    )?;
+    let mut w = if fixture.get("checkpoint").is_some() {
+        Workspace::restore(
+            "client/design",
+            fixture["checkpoint"].clone(),
+            fixture["policy"].clone(),
+        )?
+    } else {
+        Workspace::new(
+            Design::from_document(fixture["document"].clone())?,
+            fixture["policy"].clone(),
+        )?
+    };
     if fixture["exerciseAdvisor"] == true {
         let command = json!({"baseRevision":0});
         let denied = w
@@ -46,7 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!(
         "{}",
-        json!({"responses":output,"journal":w.journal(),"document":w.snapshot()})
+        json!({"checkpoint":w.checkpoint("client/design")?,"responses":output,"journal":w.journal(),"document":w.snapshot()})
     );
     Ok(())
 }

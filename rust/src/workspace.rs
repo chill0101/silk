@@ -78,6 +78,74 @@ impl Workspace {
         }
         Ok(this)
     }
+    fn policy_id(&self) -> String {
+        let mut policy = self.policy.clone();
+        policy.as_object_mut().unwrap().remove("grants");
+        crate::campaign::fingerprint(&json!({"workspacePolicy":policy}))
+    }
+    /// Private host checkpoint. Store outside the project export.
+    pub fn checkpoint(&self, project: &str) -> Result<V> {
+        if project.trim().is_empty() || project.chars().count() > 256 {
+            return Err(err("SHAPE", "/project").into());
+        }
+        let mut data = json!({"profile":"workspace/1","project":project,"policy":self.policy_id(),"document":self.doc,"undo":self.undo,"redo":self.redo,"journal":self.journal});
+        data["checksum"] = json!(crate::campaign::fingerprint(&json!({"checkpoint":data})));
+        Ok(data)
+    }
+    /// Restore only from host-owned storage. Access grants come from current policy.
+    pub fn restore(project: &str, mut saved: V, policy: V) -> Result<Self> {
+        if project.trim().is_empty()
+            || project.chars().count() > 256
+            || saved["profile"] != "workspace/1"
+            || !saved.as_object().is_some_and(|o| {
+                o.len() == 8
+                    && [
+                        "profile", "project", "policy", "document", "undo", "redo", "journal",
+                        "checksum",
+                    ]
+                    .iter()
+                    .all(|k| o.contains_key(*k))
+            })
+        {
+            return Err(err("SHAPE", "/checkpoint").into());
+        }
+        let checksum = saved.as_object_mut().unwrap().remove("checksum").unwrap();
+        if saved["project"] != project
+            || checksum != crate::campaign::fingerprint(&json!({"checkpoint":saved}))
+        {
+            return Err(err("REVISION", "/checkpoint").into());
+        }
+        let mut host = Self::new(Design::from_document(saved["document"].take())?, policy)?;
+        if saved["policy"] != host.policy_id() {
+            return Err(err("REVISION", "/policy").into());
+        }
+        for (name, q, max) in [
+            ("undo", &mut host.undo, 25),
+            ("redo", &mut host.redo, 25),
+            ("journal", &mut host.journal, 256),
+        ] {
+            let entries = saved[name]
+                .as_array_mut()
+                .filter(|v| v.len() <= max)
+                .ok_or_else(|| err("LIMIT", "/checkpoint"))?;
+            for entry in entries.drain(..) {
+                if !entry.is_object() {
+                    return Err(err("SHAPE", "/checkpoint").into());
+                }
+                if name != "journal" {
+                    crate::validate(&entry).map_err(|code| err(code, "/document"))?;
+                    if entry["id"] != host.doc["id"]
+                        || crate::engine::f(&entry["revision"])
+                            >= crate::engine::f(&host.doc["revision"])
+                    {
+                        return Err(err("REVISION", "/history").into());
+                    }
+                }
+                q.push_back(entry);
+            }
+        }
+        Ok(host)
+    }
     pub fn snapshot(&self) -> &V {
         &self.doc
     }

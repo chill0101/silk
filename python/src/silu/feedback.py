@@ -89,7 +89,7 @@ def enrich(findings, proposals, revision):
         f["explanation"], f["suggestion"] = describe(f)
         index[f["id"]] = f
     for p in proposals:
-        f = index[p["id"]]
+        f = index[p.setdefault("findingId", p["id"])]
         p.update(
             baseRevision=revision,
             reason=f["explanation"],

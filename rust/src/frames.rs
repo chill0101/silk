@@ -13,7 +13,7 @@ fn pair(v: &V, default: [f64; 2]) -> [f64; 2] {
         [f(&v[0]), f(&v[1])]
     }
 }
-fn fit(frame: &V) -> (V, bool) {
+pub(crate) fn fit(frame: &V) -> (V, bool) {
     let [w, h, u, v] = ["width", "height", "sourceWidth", "sourceHeight"].map(|k| f(&frame[k]));
     let [x, y] = pair(&frame["focus"], [0.5, 0.5]);
     let [ox, oy] = pair(&frame["offset"], [0., 0.]);

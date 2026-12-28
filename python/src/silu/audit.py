@@ -140,6 +140,9 @@ def evaluate(b):
 
     from .identity import digest
 
+    from .corrections import Resources
+
+    resources = None
     by_id = {row["id"]: row for row in rows}
     findings = []
     proposals = []
@@ -309,6 +312,11 @@ def evaluate(b):
                         row,
                     )
 
+                if kind in ("officialInstance", "frameBounds"):
+                    if resources is None:
+                        resources = Resources(d)
+                    result(*resources.test(r, row, proposals))
+                    continue
                 if kind in (
                     "fontWeight",
                     "characters",
@@ -599,6 +607,8 @@ def evaluate(b):
         if "unknown" in blocking or not evaluated
         else "approved"
     )
+    if len(proposals) > 10000:
+        raise Fault("LIMIT", "/proposals")
     feedback.enrich(findings, proposals, d["revision"])
     return dict(
         record=dict(
@@ -649,7 +659,12 @@ def run_audit(route, b, core):
         ]
 
     old, new = issues(before), issues(after)
-    conflicts = [k for k in new if k not in old or k in b["proposals"]]
+    from .corrections import differences
+
+    required = [p["findingId"] for p in chosen]
+    passed = {f["id"] for f in after["findings"] if f["status"] == "pass"}
+    conflicts = [k for k in new if k not in old or k in required]
+    conflicts.extend(k for k in required if k not in passed and k not in conflicts)
     if conflicts and not preview:
         raise Fault("OPERATION", "/conflicts")
     return dict(
@@ -658,7 +673,8 @@ def run_audit(route, b, core):
         after=after,
         operations=ops,
         conflicts=conflicts,
-        resolved=[k for k in old if k not in new],
+        changes=differences(b["document"], change["document"], ops),
+        resolved=[k for k in old if k in passed],
         pending=new,
         actor=b.get("actor"),
     )

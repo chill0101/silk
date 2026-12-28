@@ -18,7 +18,7 @@ const definitions=Object.entries(model.$defs).map(([k,v])=>"export type "+k+" = 
 const routes=Object.entries(api.paths).map(([k,v])=>JSON.stringify(k.slice(4))+": {input:"+type(v.post.requestBody.content["application/json"].schema)+";output:"+type(v.post.responses["200"].content["application/json"].schema)+"}")
 writeFileSync("src/contracts.ts",["// Generated from the shared model. Run npm run build.",...definitions,"export interface Routes {",...routes,"}"].join("\n")+"\n")
 mkdirSync("dist/studio",{recursive:true})
-for(const f of ["studio.css","app.js","marea.json","card.json"])copyFileSync("../studio/"+f,"dist/studio/"+f)
+for(const f of ["studio.css","app.js","marea.json","card.json","corrections.json"])copyFileSync("../studio/"+f,"dist/studio/"+f)
 writeFileSync("dist/studio/index.html",readFileSync("../studio/index.html","utf8").replaceAll('/studio/','./').replace('<body>','<body data-embedded="true">'))
 const card="../docs/planning/tarjeta/"
 writeFileSync("dist/example.js","export default "+JSON.stringify({svg:readFileSync(card+"front.svg","utf8"),rules:read(card+"rules.json"),semantics:read(card+"semantics.json")}))

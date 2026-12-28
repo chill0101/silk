@@ -22,11 +22,12 @@ def digest(value):
     ).hexdigest()
 
 
-def fingerprints(d):
+def fingerprints(d, masters=None):
     out = {}
     styles = {v["id"]: {k: x for k, x in v.items() if k != "id"} for v in d["styles"]}
     images = {v["id"]: v["sha256"] for v in d["assets"] if "data" in v}
-    masters = {}
+    if masters is None:
+        masters = {}
 
     def walk(n):
         c = n["content"]

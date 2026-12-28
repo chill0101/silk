@@ -89,7 +89,7 @@ fn studio(name: &str) -> impl axum::response::IntoResponse {
         "index.html" => "text/html; charset=utf-8",
         "app.js" => "text/javascript; charset=utf-8",
         "studio.css" => "text/css; charset=utf-8",
-        "marea.json" | "card.json" => "application/json",
+        "marea.json" | "card.json" | "corrections.json" => "application/json",
         _ => "",
     };
     let folder = std::env::var_os("STUDIO_DIR")

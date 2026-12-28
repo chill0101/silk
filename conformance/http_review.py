@@ -23,6 +23,13 @@ records=[]
 for url in sys.argv[1:] or ("http://127.0.0.1:8010","http://127.0.0.1:8001"):
     paths=json.load(urlopen(url+"/openapi.json"))["paths"]
     assert len(post("agent/tools",{})["tools"])==len(paths)
+    case=json.load(urlopen(url+"/studio/corrections.json"))
+    options=post("agent/context",dict(case,limit=1))["audit"]["proposals"]
+    assert len(options)==2 and options[1]["findingId"]=="logoVersion/logo"
+    review=dict(case,baseRevision=case["document"]["revision"],proposals=[options[1]["id"],"background/photo"])
+    preview=post("audit/preview",review)
+    assert preview["after"]["decision"]=="approved" and len(preview["changes"])==3
+    assert post("audit/apply",dict(review,actor="local",approved=True))["changes"]==preview["changes"]
     layout_dir=root/"examples/layout"
     template=json.loads((layout_dir/"template.json").read_bytes())
     template["document"]=post("import",dict(format="svg",data=(layout_dir/"art.svg").read_text(encoding="utf8"),strict=True))["document"]

@@ -8,7 +8,7 @@ Cada hallazgo de `audit/run` incluye una explicación en español (`explanation`
 
 En la tarjeta ficticia, `position/group42` informa “Márgenes · Incumple la guía. Margen derecho 296 px (guía ≥ 24 y ≤ 40 px). Margen inferior 276 px (guía ≥ 16 y ≤ 32 px).” La propuesta incluye `reason` con esa explicación, `action` con el cambio sugerido y `baseRevision`. El desplazamiento exacto está en `delta`. Al simular la operación los márgenes quedan en 32 y 24 px. Cambiar la guía cambia los valores que se comparan.
 
-La orientación puede requerir trabajo manual. Solo las entradas en `proposals` contienen operaciones ejecutables. Antes de aplicar hay que simular, comprobar conflictos y obtener aprobación. La [tabla compartida](../specification/feedback.json) define los mensajes de los 35 operadores. Python, Rust y WASM la incluyen localmente.
+La orientación puede requerir trabajo manual. Solo las entradas en `proposals` contienen operaciones ejecutables. Antes de aplicar hay que simular, comprobar conflictos y obtener aprobación. La [tabla compartida](../specification/feedback.json) define los mensajes de los 37 operadores. Python, Rust y WASM la incluyen localmente.
 
 ## Un sello de packaging
 
@@ -63,6 +63,8 @@ El informe tiene `states` por regla y `findings` por objeto. Si varios objetos c
 | outsideZone | `zone: [x,y,ancho,alto]`. Verifica que la intersección de cajas no supere la tolerancia |
 | grid | `step` y `axis` opcional entre x, y o both. Compara la esquina superior izquierda |
 | fullyVisible, insideArtboard | Visibilidad heredada, límites y posible oclusión. Ante un recorte o una oclusión no demostrable se devuelve unknown |
+| officialInstance | `allowed` contiene referencias de maestro con `id`, `version` y `fingerprint`. Admite `proposal: swapComponent` |
+| frameBounds | Compara las cuatro esquinas del marco con el rectángulo de la fuente transformada. Admite `proposal: fitFrame` |
 | approvedComponent | `allowed` lista identificadores oficiales. Requiere identidad confirmada |
 | palette, colorSpace | `allowed` de colores hexadecimales o espacios. `maxChannelDelta` es tolerancia por canal sRGB de 0 a 255 |
 | contrast | `background`, `minimum` y `reference`. Compara luminancia de un relleno sólido opaco con el color de fondo declarado. El anfitrión verifica la declaración |
@@ -98,6 +100,45 @@ Para compartir la guía exportá `guide.rules` en Python o `guide.rules()` en Ru
 `proposal: translate` genera un traslado. `fix: {type: scale}` ajusta ancho o alto proporcionalmente alrededor del origen local. También se admiten `fix: {type: setText, value: ...}` y `fix: {type: setStyle, style: ...}`. Cada propuesta declara operaciones concretas. `audit/preview` recalcula toda la guía sobre una copia y devuelve conflictos, hallazgos resueltos y pendientes. `compare` calcula las diferencias de píxeles entre dos documentos. Una región o línea base visual requiere las mismas fuentes y condiciones de render.
 
 `audit/apply` requiere revisión base, propuestas, `approved: true` y actor. Rechaza revisiones viejas, varias propuestas para el mismo destino o infracciones nuevas. No hay un bucle de corrección automática. Descartá la propuesta para rechazarla. Para publicar, repetí la auditoría sobre la versión persistida. La aplicación anfitriona es responsable de validar la identidad del actor y conservar su decisión.
+
+## Revisar una instancia y un fondo
+
+El [ejemplo de logo y fondo](../studio/corrections.json) contiene un documento y una guía. Desde la raíz del repositorio se puede ejecutar con `silu call audit/run studio/corrections.json`. En ambos motores el primer informe indica dos fallos y ofrece tres propuestas. Hay dos variantes de logo mutuamente excluyentes y un ajuste de fondo.
+
+### Aprobar componentes
+
+1. Prepará un documento con una instancia de cada maestro autorizado. Verificá la procedencia de ese documento y su versión con el responsable de marca.
+2. Ejecutá `geometry/measure`. Buscá la instancia por ID en `objects` y tomá su `fingerprint`. El ID de maestro se encuentra en `content.component` de la instancia. La versión está en `components` del documento.
+3. Guardá los tres valores en `allowed` de la regla `officialInstance`. Seleccioná por ID de instancia o por un rol estable. Conservá la guía en el anfitrión. Si seleccionás por el maestro a reemplazar, la regla podría dejar de aplicar al cambiarlo y la aprobación quedará bloqueada.
+4. Incluí los maestros autorizados en el documento de destino. El motor solo propone los que coinciden con una entrada de la lista. Un nombre de capa coincidente resulta insuficiente.
+
+La huella normaliza el contenido visual admitido para comparar formas, rellenos y grupos. No es una firma digital. En instancias deformadas, personalizadas, enmascaradas o sin huella verificable, el control queda en `unknown`. Revisá la visibilidad con una regla adicional. `swapComponent` conserva la matriz y cambia el vínculo al maestro local. Si las dimensiones intrínsecas difieren, verificá los límites con controles de ancho, altura o márgenes. Las anotaciones semánticas externas pueden quedar desactualizadas al cambiar un maestro. Confirmalas de nuevo con `components/identify` antes de reutilizarlas.
+
+### Corregir el encuadre
+
+`frameBounds` invierte la matriz real del hijo del marco y comprueba las cuatro esquinas contra el ancho y alto originales de la fuente. Una matriz singular o una fuente oculta deja el resultado sin verificar. `fitFrame` conserva las dimensiones, la forma de la máscara y el giro configurado, selecciona `cover`, centra el foco, restablece el zoom a 1 y elimina el desplazamiento. El resultado describe cobertura geométrica del rectángulo completo. Una imagen con transparencia puede tener huecos internos. Pedí también `frames/coverage` para la comprobación por muestreo.
+
+### Simular y decidir
+
+```python
+import json
+from pathlib import Path
+from silu import execute
+
+sample = json.loads(Path("studio/corrections.json").read_bytes())
+report = execute("audit/run", sample)
+request = dict(sample, baseRevision=report["revision"],
+               proposals=["logoVersion/logo/option2", "background/photo"])
+preview = execute("audit/preview", request)
+assert preview["after"]["decision"] == "approved"
+print(preview["changes"], preview["conflicts"])
+```
+
+Elegí una propuesta por objeto. En `agent/context`, las alternativas viajan con la página de su hallazgo. `findingId` identifica el control afectado y `id` selecciona una alternativa concreta. El informe de simulación incluye los campos cambiados con sus valores anteriores y posteriores. Para cambios de texto, `changes` entrega longitud y huella. La operación y el documento todavía contienen datos privados.
+
+Enviá el lote al responsable. `audit/apply` exige `actor` y `approved: true`. Recalcula las propuestas sobre la revisión declarada. Cada hallazgo elegido debe pasar tras la simulación. Un hallazgo que desaparece o queda sin verificar bloquea la confirmación. También se rechazan problemas nuevos y propuestas simultáneas sobre el mismo objeto. Los problemas preexistentes que no forman parte del lote pueden seguir pendientes. Revisá la decisión final antes de publicar.
+
+Los cambios directos por `operations` requieren permiso de edición en el anfitrión. Las referencias autorizadas y las reglas se verifican en el flujo de auditoría. Exponé solo `preview` y las acciones de revisión concedidas cuando una persona o agente deba limitarse a propuestas verificadas. [Pruebas de sustitución, conflictos y deshacer](../conformance/corrections.py).
 
 ## Medir por contorno
 

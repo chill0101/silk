@@ -6,6 +6,12 @@ Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill
 
 [Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Campañas](docs/CAMPAÑAS.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
 
+## Comparar un cambio de logo y fondo
+
+En **Controles → Probar cambios de logo y fondo** elegí una variante y el encuadre. Compará el lote y abrí **Comparar píxeles**. El motor verifica los identificadores, las versiones y las huellas de los componentes permitidos. Al aplicar, los dos cambios se confirman en una sola revisión. [Cómo configurar las reglas](docs/CONTROLES.md#revisar-una-instancia-y-un-fondo) y [cómo guardar el historial](docs/PERMISOS.md#restaurar-un-proyecto).
+
+![Vista previa de dos correcciones](docs/images/corrections.png)
+
 ## Probar una corrección
 
 En Windows con Docker Desktop iniciado, ejecutá `Iniciar-Silhouette-Fridays.cmd`. En otras plataformas usá `docker compose up --build -d --wait --wait-timeout 90`. Abrí el [editor Python](http://127.0.0.1:8010/) o el [editor Rust](http://127.0.0.1:8001/).

@@ -58,7 +58,8 @@ def context(b):
         report = evaluate(b)
         report["findingCount"] = len(report["findings"])
         report["findings"] = report["findings"][offset:end]
-        report["proposals"] = report["proposals"][offset:end]
+        ids = {item["id"] for item in report["findings"]}
+        report["proposals"] = [p for p in report["proposals"] if p["findingId"] in ids]
         output["audit"] = report
         if end < report["findingCount"]:
             output["next"] = end

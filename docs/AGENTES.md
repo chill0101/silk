@@ -2,6 +2,10 @@
 
 La misma auditoría sirve al editor, a una tarea programada y a un agente. El proceso que conecta al agente administra credenciales, contexto y autorización. La biblioteca funciona sin proveedor de IA.
 
+## Elegir entre alternativas
+
+`agent/context` pagina por hallazgos y adjunta todas las propuestas correspondientes a esa página. Relacioná `proposal.findingId` con `finding.id`. Para simular, enviá el `id` de la propuesta concreta. Elegí como máximo una por objetivo. El [ejemplo de sustitución y encuadre](CONTROLES.md#revisar-una-instancia-y-un-fondo) incluye dos variantes verificadas y un ajuste del fondo. Usá `changes` para explicar qué propiedades cambiarían. Los permisos del anfitrión controlan quién puede confirmar.
+
 ## Conectar
 
 Configurá un servidor MCP por stdio con `silu-mcp --read-only` del entorno Python o el binario `mcp --read-only` de Rust. Usá rutas absolutas en tu cliente. No hace falta exponer puertos. Consultá `tools/list` para conocer lo permitido en esa sesión. `agent/tools` describe el catálogo general del motor.

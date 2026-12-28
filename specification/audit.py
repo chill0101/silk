@@ -71,7 +71,26 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
     precision = enum("box", "outline")
     area = variant("area", precision=precision, **bounds)
     area["anyOf"] = interval["anyOf"]
+    master = obj(
+        dict(
+            id=key,
+            version=rev,
+            fingerprint=dict(type="string", pattern="^[0-9a-f]{64}$"),
+        )
+    )
+    d["Operation"]["oneOf"].extend(
+        [
+            obj(dict(type=enum("swapComponent"), target=key, component=key)),
+            obj(dict(type=enum("fitFrame"), target=key)),
+        ]
+    )
     kinds = [
+        variant(
+            "officialInstance",
+            dict(allowed=arr(master, 1, 16)),
+            proposal=enum("swapComponent"),
+        ),
+        variant("frameBounds", proposal=enum("fitFrame")),
         area,
         variant(
             "contrast",
@@ -199,7 +218,10 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         dict(
             id=s,
             target=key,
-            type=enum("translate", "scale", "setText", "setStyle"),
+            type=enum(
+                "translate", "scale", "setText", "setStyle", "swapComponent", "fitFrame"
+            ),
+            findingId=s,
             baseRevision=rev,
             action=s,
             reason=dict(type="string", minLength=1, maxLength=2048),
@@ -230,6 +252,7 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
             before=ref("ControlRunResult"),
             after=ref("ControlRunResult"),
             operations=arr(ref("Operation")),
+            changes=arr(obj(dict(target=key, field=s, before={}, after={})), 0, 256),
             conflicts=arr(s),
             resolved=arr(s),
             pending=arr(s),

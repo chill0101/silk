@@ -149,6 +149,7 @@ pub(crate) fn evaluate(b: &V) -> Reply {
     let by_id: std::collections::HashMap<_, _> = rows.iter().map(|n| (s(&n["id"]), n)).collect();
     let mut findings = vec![];
     let mut proposals = vec![];
+    let mut resources = None;
     let mut states = json!({});
     let mut budget = 1500000usize;
     for r in a(&book["rules"]) {
@@ -352,6 +353,13 @@ pub(crate) fn evaluate(b: &V) -> Reply {
                     .ok_or_else(|| err("LIMIT", ""))?;
                 let mut result = |st: &str, v: V| emit(st, v, row, "");
                 match kind {
+                    "officialInstance" | "frameBounds" => {
+                        let (st, value) = resources
+                            .get_or_insert_with(|| crate::corrections::Resources::new(d))
+                            .test(r, row, &mut proposals);
+                        result(st, value);
+                        continue;
+                    }
                     "fontSize" | "fontWeight" | "leading" | "characters" | "boardWidth"
                     | "boardHeight" => {
                         let mut v = match kind {
@@ -720,6 +728,9 @@ pub(crate) fn evaluate(b: &V) -> Reply {
     } else {
         "approved"
     };
+    if proposals.len() > 10000 {
+        return Err(err("LIMIT", "/proposals"));
+    }
     crate::feedback::enrich(&mut findings, &mut proposals, &d["revision"]);
     Ok(
         json!({"record":{"engine":"0.4.0-dev","document":crate::identity::fingerprint(d.clone()),"rules":crate::identity::fingerprint(book.clone()),"semantics":crate::identity::fingerprint(b.get("semantics").cloned().unwrap_or_else(||json!({}))),"unit":d["unit"],"context":b.get("context").cloned().unwrap_or_else(||json!({}))},"revision":d["revision"],"ruleSet":book["id"],"decision":decision,"states":states,"findings":findings,"proposals":proposals,"coverage":{"applicable":applicable,"evaluated":evaluated,"passed":passed}}),
@@ -763,14 +774,30 @@ pub fn run(route: &str, b: &V) -> Reply {
     let after = evaluate(&next)?;
     let old = issues(&before);
     let new = issues(&after);
-    let conflicts: Vec<_> = new
+    let required: Vec<_> = chosen.iter().map(|p| p["findingId"].clone()).collect();
+    let passed: HashSet<_> = a(&after["findings"])
         .iter()
-        .filter(|v| !old.contains(v) || proposals.contains(v))
+        .filter(|f| f["status"] == "pass")
+        .map(|f| s(&f["id"]))
         .collect();
+    let mut conflicts: Vec<_> = new
+        .iter()
+        .filter(|v| !old.contains(v) || required.contains(v))
+        .cloned()
+        .collect();
+    for k in required {
+        if !passed.contains(s(&k)) && !conflicts.contains(&k) {
+            conflicts.push(k)
+        }
+    }
+    change["changes"] = crate::corrections::differences(&b["document"], &change["document"], &ops);
     if !conflicts.is_empty() && !preview {
         return Err(err("OPERATION", "/conflicts"));
     }
-    change["resolved"] = json!(old.iter().filter(|k| !new.contains(k)).collect::<Vec<_>>());
+    change["resolved"] = json!(old
+        .iter()
+        .filter(|k| passed.contains(s(k)))
+        .collect::<Vec<_>>());
     change["pending"] = json!(new);
     change["conflicts"] = json!(conflicts);
     change["operations"] = json!(ops);
