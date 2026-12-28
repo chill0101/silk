@@ -54,16 +54,61 @@ def walk(nodes, locked=False):
         yield from walk(n["content"].get("children", []), lock)
 
 
+def protected(d):
+    """Protect inherited lock geometry and definitions used by locked artwork."""
+    refs = set()
+    blocked = set()
+
+    def scan(items, parent=False):
+        any_locked = False
+        for n in items:
+            lock = parent or n["locked"]
+            c = n["content"]
+            below = scan(c.get("children", []), lock)
+            if below or lock:
+                blocked.add(n["id"])
+                any_locked = True
+                refs.update(n.get(k) for k in ("mask", "clipPath") if k in n)
+            if lock:
+                refs.update(c.get(k) for k in ("style", "component") if k in c)
+        return any_locked
+
+    for board in d["artboards"]:
+        scan(board["children"])
+    for coll in ("components", "resources"):
+        for part in d.get(coll, []):
+            scan(part.get("children", []), part["id"] in refs)
+    for style in d["styles"]:
+        if style["id"] in refs:
+            for paint in (style["fill"], style.get("stroke", {}).get("color")):
+                if paint and "ref" in paint:
+                    refs.add(paint["ref"])
+    return refs | blocked
+
+
 def edit(doc, batch):
     if batch["baseRevision"] != doc["revision"]:
         raise Fault("REVISION", "/baseRevision")
     doc = deepcopy(doc)
+    blocked = protected(doc)
     retired = set()
     changed = []
     for j, op in enumerate(batch["operations"]):
         ptr = f"/operations/{j}"
         action = op["type"]
         key = op.get("target", op.get("parent"))
+        if (
+            action
+            in (
+                "setFill",
+                "setStopColor",
+                "setMasterStyle",
+                "setTransform",
+                "setEffects",
+            )
+            and key in blocked
+        ):
+            raise Fault("LOCKED", ptr)
         if action in ("flowText", "setMasterStyle"):
             from .appearance import change_many
 

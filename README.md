@@ -1,125 +1,70 @@
-# Trazo · Motor de Diseño
+# Silhouette Fridays
 
-[Compatibilidad con Illustrator, efectos, tipografía y símbolos](ILLUSTRATOR.md) · [API](specification/openapi.json) · [MCP y composición](TRACK.md)
+Motor gráfico y editor embebible para crear, revisar y corregir diseños. El identificador técnico es `silu`. Python y Rust implementan el [contrato compartido](specification/openapi.json) y se pueden usar dentro de un programa sin levantar un servidor. El SDK web ejecuta Rust en un Worker mediante WebAssembly.
 
-## Silhouette Fridays
+Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill0101/trazo`. El nombre del repositorio se conserva para mantener los enlaces.
 
-[Plan de producto e implementación en 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Ejemplo de control de una tarjeta](docs/planning/tarjeta/front.svg)
+[Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Compilación y pruebas](docs/OPERACION.md)
 
-El plan describe la evolución prevista de Trazo. Las instrucciones de uso siguientes corresponden a la versión actual.
+## Probar una corrección
 
-## Usar el editor local
+En Windows con Docker Desktop iniciado, ejecutá `Iniciar-Silhouette-Fridays.cmd`. En otras plataformas usá `docker compose up --build -d`. Abrí el [editor Python](http://127.0.0.1:8010/) o el [editor Rust](http://127.0.0.1:8001/).
 
-Abrí Docker Desktop en modo Linux y ejecutá **Iniciar-Trazo.cmd** con doble clic. El lanzador inicia ambos motores y comprueba que respondan. Con los servicios activos podés entrar directamente al [editor Python](http://127.0.0.1:8010/) o al [editor Rust](http://127.0.0.1:8001/). Para cerrar los dos ejecutá `docker compose stop` desde esta carpeta. Docker vuelve a iniciarlos al arrancar si estaban en ejecución.
+1. En **Controles**, elegí **Abrir ejemplo de tarjeta**. La pieza [front.svg](docs/planning/tarjeta/front.svg) usa una marca ficticia y seis [reglas de demostración](docs/planning/tarjeta/rules.json). Los [roles confirmados](docs/planning/tarjeta/semantics.json) se guardan aparte.
+2. Elegí **Ver propuesta**. El margen derecho es 296 px y el inferior 276 px. La corrección desplaza la marca 264 px a la derecha y 252 hacia abajo y conserva el tamaño de 160 × 64 px.
+3. Revisá el antes y el después. **Aprobar y aplicar** vuelve a ejecutar todos los controles. Probá **Deshacer** y **Rehacer**.
+4. Probá **Insertar** para agregar una imagen, un logo o un fondo con máscara. En Propiedades podés reemplazar el contenido, ajustar el encuadre y comprobar si quedaron huecos.
 
-1. Probá el afiche Marea, creá un proyecto con Nuevo o abrí un AI, EPS de Illustrator, SVG, PDF o JSON. También podés soltar el archivo en la ventana. En AI, revisá Detalles o Avisos para saber si se leyó el contenido nativo o la vista PDF. El ejemplo propio `fixtures/advanced.ai` tiene dos mesas.
-2. Seleccioná un elemento en el lienzo o en Capas. Arrastralo o cambiá los valores en Propiedades. Para editar texto hacé doble clic y cambiá Contenido. Confirmá saliendo del campo. Elegí una capa para exportarla a SVG. Recursos permite insertar componentes y descargar imágenes incrustadas.
-3. Para reutilizar un diseño, seleccioná un grupo y elegí Crear componente. Extraé la Guía de marca, ajustá colores, fuentes y margen y aprobala. Probá Validar diseño y Crear variantes. La composición usa título, componente y bajada opcional. Podés abrir una variante y seguir editándola.
-4. Guardar o Ctrl S descarga el modelo JSON editable. La guía se descarga desde su panel y se importa con Abrir. Cada navegador y puerto conserva únicamente el último proyecto en IndexedDB. Guardá una copia antes de abrir otro. Deshacer y Rehacer funcionan durante la sesión.
-5. Exportar ofrece SVG, PNG, PDF y JSON. El PDF contiene la mesa visible rasterizada sobre blanco y una copia del proyecto completo, incluidos objetos ocultos. Para compartir una única mesa sin el modelo usá PNG. El editor no escribe el formato propietario AI.
+Para una instalación web sin API seguí la [guía web](docs/EDITOR.md). La [demo WASM](http://127.0.0.1:8030/) abre directamente la tarjeta cuando está en ejecución. Las versiones con Docker y el servidor estático de la demo se inician por separado.
 
-Los archivos se procesan en esta PC. Usá entradas de confianza. Conservá los originales y revisá las advertencias antes de publicar. El modelo editable aproxima algunas funciones de Illustrator. Consultá [alcance y límites](AI-NATIVO.md). La interfaz utiliza los mismos endpoints REST que un agente.
+![Simulación del cambio de posición](docs/images/card-preview.png)
 
-## Verificación
+## Integración rápida con Python
 
-Con ambos servicios activos, ejecutá desde la raíz del proyecto los siguientes comandos. Para la prueba opcional de interfaz necesitás Node, Playwright y Chrome.
+Desde la raíz, con Python 3.11 o posterior y uv.
 
 ```powershell
-uv sync --project python --locked
-$urls = @("http://127.0.0.1:8010","http://127.0.0.1:8001")
-foreach ($prueba in "regression","native_ai","advanced_ai","ate_ai","linked_ai","appearance","pdf_layers","interop") {
-    uv run --project python --locked python "conformance/$prueba.py" @urls
-}
-node conformance/studio.cjs
-node conformance/appearance.cjs
+uv sync --locked --project python --extra server
+uv run --project python --locked silu inspect fixtures/advanced.ai
+uv run --project python --locked silu audit docs/planning/tarjeta/front.svg --rules docs/planning/tarjeta/rules.json --semantics docs/planning/tarjeta/semantics.json
 ```
 
+El último comando devuelve código 2 porque la posición inicial falla. El informe JSON se escribe en la salida estándar. La misma interfaz existe en el binario Rust.
 
-## Lector AI avanzado
+```python
+from pathlib import Path
+import json
+from silu import Design, RuleSet
 
-[Guía de edición, símbolos, mesas y recursos](AI-NATIVO.md) · [Prueba de edición](conformance/advanced_ai.py)
-
-Desde esta carpeta ejecutá `docker compose up -d --build`. Los contratos están en [Python 8010](http://127.0.0.1:8010/openapi.json) y [Rust 8001](http://127.0.0.1:8001/openapi.json).
-
-## Etapas anteriores
-[Etapa 2.2 · SVG avanzado y modelo 0.2.0](ETAPA-2.2.md)
-
-[Especificación 0.1.0 y pruebas de conformidad](MODELO.md) · [Etapa 1 · instalación, API y pruebas](ETAPA-1.md)
-
-[Etapa 2 · lector SVG y separación de capas](ETAPA-2-SVG.md)
-
-[API 0.3 · instalación, campaña y límites](TRACK.md) · [Contrato REST](specification/openapi.json) · [Ejemplos](examples/campaign)
-
-Python y Rust ofrecen edición, composición, guías, REST y MCP. [Lectura nativa de Illustrator, capas y componentes](AI-NATIVO.md).
-
-## Plan de desarrollo · propuesta inicial
-
-El primer caso de uso será crear una campaña editable para dos formatos a partir de piezas de referencia. El sistema deberá poder explicar de dónde salió cada componente, qué reglas se aplicaron y qué información se perdió al importar o exportar.
-
-### Decisiones propuestas
-
-- Dos bibliotecas independientes. Una aplicación Python podrá importar el paquete sin instalar Rust. Una aplicación Rust podrá usar el crate sin instalar Python. Los dos motores podrán funcionar sin red, sin Illustrator y sin un modelo de IA.
-- Una especificación versionada y una batería común de pruebas. Cada función se diseña una vez y se implementa en ambos lenguajes. Python servirá para iterar primero. Rust se implementará dentro de la misma etapa, antes de ampliar el alcance.
-- Código propio para el modelo editable, operaciones, reglas, composición, extracción de componentes, inferencia de lineamientos, lectura y escritura del subconjunto de formatos admitido y diagnóstico de pérdidas. Usar dependencias acotadas para HTTP, XML, compresión, fuentes, rasterizado y códecs. Registrar licencias y versiones. Evitar que una biblioteca externa defina el modelo del producto.
-- El motor recibe datos estructurados. Un agente puede proponer decisiones creativas y llamar a las mismas operaciones que una aplicación. La validación de reglas explícitas debe ser reproducible sin consultar al agente.
-
-### Entregas y pruebas de aceptación
-
-| Etapa | Trabajo | Qué demuestra que está lista |
-|---|---|---|
-| 0 · Contrato y riesgo de Illustrator | Definir documento, operaciones, errores, OpenAPI, JSON Schema y ejemplos. Reunir archivos autorizados con capturas y jerarquía de referencia. Probar primero AI con PDF, sin PDF utilizable y con subcapas ocultas. | Cada caso distingue contenido recuperable, desconocido y descartado. Hay una decisión documentada sobre qué variantes AI se investigarán primero. |
-| 1 · Primera API utilizable | Implementar en ambos motores mesas, grupos, capas, rectángulos, trazados simples, texto, estilos y referencias a componentes. Crear desde un lienzo vacío, instanciar un logo, cambiar un título, validar margen y paleta, exportar SVG y JSON. Ofrecer adaptadores FastAPI y Axum. | El mismo pedido HTTP produce una pieza editable en ambos servicios. Una infracción identifica el objeto y la regla. Corregir y volver a validar deja el informe limpio. |
-| 2 · Importar y separar | Construir lector SVG por subconjuntos y lector del contenido PDF admitido en AI. Extraer objetos, recursos, transformaciones y capas comprobables. Exportar capas individuales con sus dependencias y vista PNG. | Al recomponer las capas admitidas se reproduce la referencia dentro de la tolerancia acordada. Si se desconoce la jerarquía, el informe lo indica. Nunca se inventan nombres de capas nativas. |
-| 3 · Componentes y edición | Detectar grupos repetidos, permitir selección manual, guardar componentes versionados con campos editables y propiedades protegidas. Implementar operaciones atómicas, historial y diferencias. | Extraer una tarjeta de producto, crear diez instancias, variar precios y actualizar el estilo compartido conservando cada precio. Una operación fallida deja intacto el documento. |
-| 4 · Guidelines y control | Medir paletas, tipografía, grillas, separación y zonas de protección. Proponer reglas con ejemplos, excepciones, frecuencia y procedencia. Permitir aprobar, editar y versionar por marca y formato. Generar guía visual y reglas JSON desde la misma versión. | Una excepción aislada queda como observación. Solo una regla aprobada puede bloquear la entrega. Se prueban piezas reservadas que no participaron de la inferencia. |
-| 5 · Diseño desde cero | Convertir un brief estructurado en jerarquía de contenido. Elegir componentes, distribuirlos con restricciones, medir texto, explorar variantes y ordenar las válidas. Mantener editables texto, geometría y vínculos a componentes. | Crear desde lienzos vacíos una pieza cuadrada y otra vertical con los mismos recursos, sin copiar una plantilla completa. Un título imposible de acomodar genera un conflicto explícito. |
-| 6 · Agentes y producción | Exponer operaciones por MCP y REST, añadir previsualización, simulación de cambios, control de revisiones, trabajos por lote y exportación PDF. Preparar imágenes Docker independientes y métricas por motor. | Un agente completa la campaña, inspecciona el resultado y corrige una infracción. Repetir una solicitud con la misma clave no duplica cambios. Una edición sobre una revisión vieja se rechaza. |
-
-### Compatibilidad con Illustrator
-
-Investigar en paralelo desde la etapa 0. El primer hito de API se puede publicar aunque la lectura nativa siga en investigación.
-
-1. Conservar el original y distinguir representación PDF, datos editables nativos y elementos reconstruidos. Comprobar que el contenido PDF sea realmente el diseño.
-2. Comparar cada versión de archivo con referencias de Illustrator. Medir por separado aspecto visual, jerarquía, texto editable, máscaras, efectos y color. Una previsualización correcta no prueba editabilidad.
-3. Implementar lectura nativa incremental según los resultados. Cuando algo quede fuera del alcance, devolver un diagnóstico por elemento y conservar el original. En modo estricto, detener una exportación que perdería contenido requerido.
-4. Entregar primero SVG y PDF interoperables. La escritura de AI nativo queda como hito independiente sujeto a pruebas de reapertura, edición y guardado en Illustrator. Postergar PSD y EPS hasta estabilizar el flujo principal.
-
-### Contrato para aplicaciones y agentes
-
-El paquete local y HTTP compartirán las mismas operaciones. La primera API podrá funcionar sin base de datos, recibiendo y devolviendo el documento completo. Las rutas son propuestas.
-
-| Ruta POST | Resultado |
-|---|---|
-| /v1/documents | Crea un documento editable a partir de mesas, recursos y operaciones iniciales. |
-| /v1/operations | Aplica cambios atómicos o los simula y devuelve las diferencias. |
-| /v1/validate | Devuelve estado, regla, gravedad, objeto, ubicación, valor observado y esperado. |
-| /v1/export | Devuelve el archivo, formato efectivo y advertencias de pérdida. |
-| /v1/import | Devuelve documento, procedencia y capacidades recuperadas. |
-| /v1/components/extract | Devuelve un componente reutilizable y sus dependencias. |
-| /v1/guidelines/infer | Propone lineamientos con evidencia y excepciones. |
-| /v1/compose | Genera alternativas editables con un informe de restricciones por alternativa. |
-
-Ejemplo de entrada futura para la etapa 5
-
-```json
-{
-  "brief": {"headline": "Colección de verano", "price": "$ 24.900"},
-  "guidelines": "marca-demo@3",
-  "components": ["logo@2", "precio@1", "producto@4"],
-  "artboards": [[1080, 1080], [1080, 1920]],
-  "unit": "px",
-  "variants_per_artboard": 3,
-  "seed": 42
-}
+folder = Path("docs/planning/tarjeta")
+design = Design.open(folder / "front.svg")
+rules = RuleSet.open(folder / "rules.json")
+roles = json.loads((folder / "semantics.json").read_bytes())
+report = rules.audit(design, semantics=roles)
+print(report.decision)
+ids = [p["id"] for p in report.proposals]
+preview = rules.review(design, ids, revision=design.revision, semantics=roles)
+print(preview.after.decision, preview.conflicts)
 ```
 
-### Criterios comunes de calidad
+## Rust
 
-- Comparar árboles normalizados, orden de dibujo, códigos de error e identificadores estables. Fijar unidades, redondeo, origen, matrices, espacios de color, fuentes y semillas. Comparar imágenes con tolerancia explícita por caso.
-- Para cada regla distinguir cumplimiento, incumplimiento y datos insuficientes. Un texto convertido a curvas no permite certificar la fuente original.
-- Desde la primera API limitar tamaño, tiempo, memoria y complejidad. Al importar, aislar el procesamiento, impedir scripts y recursos externos automáticos y limitar la descompresión. Separar recursos de distintas marcas.
-- Medir latencia, memoria y fidelidad con el mismo corpus en ambas implementaciones antes de asignar objetivos de rendimiento. Estimar calendario y costo tras las etapas 0 y 1.
+```powershell
+cargo build --manifest-path rust/Cargo.toml --locked --features server
+cargo run --manifest-path rust/Cargo.toml --bin silu -- inspect fixtures/advanced.ai
+cargo test --manifest-path rust/Cargo.toml --locked --features server
+```
 
-### Primer ejercicio de desarrollo
+Para incorporar la biblioteca a un programa usá una dependencia de ruta al directorio `rust`. Los ejemplos [Python](examples/sdk/python_demo.py) y [Rust](examples/sdk/rust/src/main.rs) operan sobre archivos en memoria.
 
-Crear una pieza de 1080 × 1080 px con un logo vectorial de prueba y un título. Exigir 48 px de margen. Colocar el logo a 24 px, detectar la infracción, moverlo a 48 px y exportar el resultado editable. Guardar pedido, respuesta, SVG y diagnóstico de referencia como primer caso compartido. Repetir por biblioteca local y HTTP en ambos lenguajes.
+## Qué se puede intercambiar
+
+- SVG y JSON editables. Un proyecto puede viajar como carpeta o ZIP estándar con mesas SVG, componentes, recursos, reglas y reportes JSON. No requiere una extensión propia.
+- AI, EPS de Illustrator y PDF se abren según el perfil disponible. El lector recupera capas y elementos cuando existen registros compatibles. Las estructuras propietarias tienen [límites documentados](ILLUSTRATOR.md). Revisá siempre las pérdidas y la procedencia.
+- PNG, JPG y WebP se importan como imágenes. Al exportar PDF se rasteriza una mesa sobre blanco. El modelo editable queda fuera salvo que se pida expresamente. El motor no escribe AI nativo.
+
+El servicio está configurado para uso local. Antes de conectar clientes externos, implementá permisos, autenticación y separación de datos en el anfitrión. La confirmación de una propuesta es un dato de la operación y por sí sola no autentica al actor.
+
+## Referencias
+
+[Modelo inicial](MODELO.md) · [Operaciones base](ETAPA-1.md) · [SVG](ETAPA-2-SVG.md) · [SVG avanzado](ETAPA-2.2.md) · [AI nativo](AI-NATIVO.md) · [Illustrator](ILLUSTRATOR.md) · [Flujos históricos](TRACK.md). Los documentos de etapas anteriores describen las versiones que les dieron origen. Para la versión 0.4, usá las guías en `docs/` y el contrato generado.

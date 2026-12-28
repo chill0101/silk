@@ -136,11 +136,22 @@ function commit(next,remember=true){
   for(const n of next.doc.artboards[next.index].children)if(n.content.children?.some(c=>c.content.type==='text'))expanded.add(n.id)
  }
  const changed=state?.doc!==next.doc
+ if(next.sel!==state?.sel||next.index!==state?.index)next={...next,selection:next.sel?[next.sel]:[]}
  state=next
  persist();refresh()
  if(changed)notify('change',state)
  $('audit').lastChild.textContent=state.rules?'Revisar diseño':'Controles'
- if(changed&&state.rules&&bridge?.policy==='warn')auditReport().then(r=>{if(next.doc===doc()&&r.decision!=='approved')toast('Hay controles pendientes')}).catch(error)
+ const badge=$('reviewStatus')
+ badge.hidden=!state.rules
+ if(state.rules){
+  badge.textContent='Revisar'
+  if(bridge?.policy!=='review')auditReport().then(r=>{
+   if(next.doc!==doc()||next.rules!==state.rules)return
+   const count=r.coverage.applicable-r.coverage.passed
+   badge.textContent=r.decision==='approved'?'Controles aprobados':count?count+(count===1?' control pendiente':' controles pendientes'):'Sin cobertura'
+   badge.dataset.decision=r.decision
+  }).catch(e=>{badge.textContent='Revisión incompleta';notify('error',{message:e.message})})
+ }
 }
 const project=(doc,name,inspection)=>commit({doc,name,inspection,index:0,sel:null})
 function travel(from,to){if(from.length){
@@ -176,7 +187,7 @@ function graphic(xml){
  const root=new DOMParser().parseFromString(xml,'image/svg+xml').documentElement
  if(root.localName!=='svg')throw Error('Vista SVG inválida')
  const tags=new Set('g defs filter feGaussianBlur feOffset feFlood feComposite feMerge feMergeNode rect path image text tspan use symbol clipPath mask linearGradient radialGradient stop ellipse circle line polygon polyline'.split(' '))
- const attrs=new Set('id display filter stdDeviation dx dy result in in2 operator flood-opacity flood-color color-interpolation-filters font-style letter-spacing direction font-variant-ligatures data-kind data-name width height viewBox preserveAspectRatio d x y x1 x2 y1 y2 rx ry r cx cy fx fy points transform opacity fill stroke fill-opacity stroke-opacity fill-rule stroke-width stroke-linejoin stroke-linecap stroke-dasharray font-family font-size font-weight text-anchor clip-path clip-rule mask maskUnits maskContentUnits clipPathUnits offset stop-opacity stop-color gradientUnits gradientTransform href'.split(' '))
+ const attrs=new Set('id display filter stdDeviation dx dy result in in2 operator flood-opacity flood-color color-interpolation-filters font-style letter-spacing direction font-variant-ligatures data-kind data-name width height viewBox preserveAspectRatio d x y x1 x2 y1 y2 rx ry r cx cy fx fy points transform opacity fill stroke fill-opacity stroke-opacity fill-rule stroke-width stroke-linejoin stroke-linecap stroke-dasharray font-family font-size font-weight text-anchor clip-path clip-rule mask mask-type maskUnits maskContentUnits clipPathUnits offset stop-opacity stop-color gradientUnits gradientTransform href'.split(' '))
  for(const el of [root,...root.querySelectorAll('*')]){
   if(el.namespaceURI!=='http://www.w3.org/2000/svg'||(el!==root&&!tags.has(el.localName))){el.remove();continue}
   for(const a of [...el.attributes]){
@@ -201,6 +212,13 @@ function graphic(xml){
 function highlight(){
  const el=$('art-'+state.sel),h=$('highlight')
  h.style.display='none'
+ $('paper').querySelectorAll('.alsoSelected').forEach(n=>n.remove())
+ for(const id of state.selection||[]){
+  const other=$('art-'+id)
+  if(!other||id===state.sel)continue
+  const a=other.getBoundingClientRect(),b=$('paper').getBoundingClientRect()
+  Object.assign(make('div',$('paper'),null,'alsoSelected').style,{left:a.x-b.x+'px',top:a.y-b.y+'px',width:a.width+'px',height:a.height+'px'})
+ }
  if(!el||!state.sel)return
  const a=el.getBoundingClientRect(),b=$('paper').getBoundingClientRect()
  if(a.width||a.height)Object.assign(h.style,{display:'block',left:a.x-b.x+'px',top:a.y-b.y+'px',width:a.width+'px',height:a.height+'px'})
@@ -208,6 +226,8 @@ function highlight(){
 function resize(){
  if(!state)return
  const w=$('workspace'),a=board(),z=zoom||Math.max(.001,Math.min((w.clientWidth-74)/a.width,(w.clientHeight-80)/a.height))
+ $('paper').classList.toggle('gridded',!!state.grid)
+ $('paper').style.setProperty('--step',Math.max(3,z*(state.grid?.step||8))+'px')
  $('fit').textContent=Math.round(100*z)+' %'
  Object.assign($('paper').style,{width:z*a.width+'px',height:z*a.height+'px'})
  highlight()
@@ -235,9 +255,15 @@ function switchBoard(index){commit({...state,index,sel:null},false)}
 $('boards').onchange=e=>switchBoard(+e.target.value)
 click('prev',()=>switchBoard(state.index-1));click('next',()=>switchBoard(state.index+1))
 const names={layer:'Capa',group:'Grupo',text:'Texto',path:'Trazado',rect:'Rectángulo',image:'Imagen',instance:'Instancia'}
-function choose(id){
- notify("selection",{id})
- state={...state,sel:id};resources=false
+function choose(id,extend=false){
+ let selection=id?[id]:[]
+ if(extend&&id){
+  const old=state.selection??(state.sel?[state.sel]:[])
+  selection=old.includes(id)?old.filter(x=>x!==id):[...old,id]
+  id=selection.at(-1)||null
+ }
+ notify("selection",{id,selection})
+ state={...state,sel:id,selection};resources=false
  for(const parent of selected()?.parents||[])expanded.add(parent)
  panels();highlight()
  $('library').querySelector('.active')?.scrollIntoView({block:'nearest'})
@@ -275,9 +301,9 @@ function library(){
  function branch(list,level=0,inherited=false){
   for(const n of [...list].reverse()){
    const c=n.content,open=expanded.has(n.id)
-   const r=make('div',p,null,'tree'+(n.id===state.sel?' active':'')+(n.visible?'':' dim'))
+   const r=make('div',p,null,'tree'+((n.id===state.sel||state.selection?.includes(n.id))?' active':'')+(n.visible?'':' dim'))
    r.style.paddingLeft=Math.min(60,level*13)+'px'
-   r.onclick=()=>choose(n.id)
+   r.onclick=e=>choose(n.id,e.shiftKey)
    if(c.children)btn(r,'',()=>{open?expanded.delete(n.id):expanded.add(n.id);library()},'',open?'unfold':'right').title='Desplegar'
    else make('span',r).style.width='21px'
    icon(make('span',r),({layer:'stack',group:'folder',rect:'square'})[c.type]||c.type)
@@ -431,11 +457,16 @@ function properties(){
   field(r,'Ancho',t.width,v=>fn('width',v),'number')
   field(r,'Alto',t.height,v=>fn('height',v),'number')
  }
+ if(state.selection?.length>1)return multiPanel(section)
  if(item&&!item.locked){
   const p=section('Contenido')
   if(item.n.frame){
    btn(p,'Reemplazar archivo',()=>pickFile(f=>insertFile(f,'replace',item.n.id)),'primary wide')
    btn(p,'Ajustar máscara',()=>framePanel(item.n))
+   btn(p,'Verificar cobertura',async()=>{
+    const r=await api('frames/coverage',{document:doc(),target:item.n.id})
+    toast(r.status==='unknown'?'No se pudo comprobar la cobertura':r.status==='gap'?r.gaps+' píxeles sin cubrir de '+r.pixels:'Sin huecos en la muestra de '+r.width+' × '+r.height)
+   })
   }else btn(p,'Crear máscara',()=>framePanel(item.n))
   btn(p,'Crear control',()=>rulePanel(item.n))
  }
@@ -448,7 +479,7 @@ function properties(){
   palette(p,async v=>{await navigator.clipboard.writeText(v);toast('Copiado '+v)})
   p=section('Contenido')
   const all=[...tree().values()].map(x=>x.n.content.type)
-  for(const [label,total] of [['Capas',all.filter(x=>x==='layer').length],['Textos',all.filter(x=>x==='text').length],['Componentes',doc().components.length],['Imágenes',doc().assets.filter(x=>x.kind==='image').length]]){
+  for(const [label,total] of [['Capas y grupos',all.filter(x=>['layer','group'].includes(x)).length],['Textos',all.filter(x=>x==='text').length],['Componentes',doc().components.length],['Imágenes',doc().assets.filter(x=>x.kind==='image').length]]){
    const r=row(p);make('span',r,label,'small');make('b',r,total).style.textAlign='right'
   }
   btn(p,'Ver recursos',()=>$('assets').click())
@@ -583,9 +614,14 @@ canvas.onpointerdown=e=>{
  const m=tree()
  let el=e.target.closest('[data-oid]')
  while(el&&!m.has(el.dataset.oid))el=el.parentElement?.closest('[data-oid]')
- choose(el?.dataset.oid||null)
+ if(el&&bridge?.mode==='simple'){
+  const outer=m.get(el.dataset.oid).parents.find(id=>m.get(id).n.frame)
+  if(outer)el=$('art-'+outer)
+ }
+ choose(el?.dataset.oid||null,e.shiftKey)
+ if(e.shiftKey||bridge?.mode==='review'||bridge?.permissions?.edit===false)return
  const item=selected()
- if(!item||item.locked)return
+ if(!item||item.locked||[...nodes([item.n]).values()].some(x=>x.locked))return
  const matrix=el.parentNode.getScreenCTM().inverse()
  drag={el,id:item.n.id,base:state,matrix,start:new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix),t:[...item.n.transform]}
  canvas.setPointerCapture(e.pointerId)
@@ -595,12 +631,13 @@ canvas.onpointermove=e=>{
  const {matrix,start,t,el}=drag,pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix)
  const next=[...t]
  next[4]+=pt.x-start.x;next[5]+=pt.y-start.y
+ if(state.grid?.snap)for(const i of [4,5])next[i]=Math.round(next[i]/state.grid.step)*state.grid.step
  drag.next=next;el.setAttribute('transform','matrix('+next.join(' ')+')');highlight()
 }
 canvas.onpointercancel=()=>{drag=null;refresh()}
 canvas.onpointerup=act(async()=>{
  const hit=drag;drag=null
- if(hit?.next&&state===hit.base)await update(hit.id,n=>n.transform=hit.next)
+ if(hit?.next&&state===hit.base)try{await update(hit.id,n=>n.transform=hit.next)}catch(e){refresh();throw e}
 })
 canvas.ondblclick=()=>$('copy')?.select()
 
@@ -996,14 +1033,21 @@ async function proposalPanel(item){
  notify('proposal',preview)
  const p=modal('Propuesta de cambio')
  const sheet=preview.before.findings.find(x=>x.id===item.id).artboard
+ const original=preview.before.findings.find(v=>v.id===item.id)
+ const revised=preview.after.findings.find(v=>v.id===item.id)
+ const names={left:'izquierdo',right:'derecho',top:'superior',bottom:'inferior'}
+ const labels=Object.keys(names).filter(k=>original.expected[k])
+ if(labels.length)make('p',p,'El elemento está fuera de los márgenes permitidos. Revisá la ubicación antes de aplicar el cambio.')
  const area=make('div',p,null,'proofs')
  for(const [title,d] of [['Antes',base],['Después',preview.document]]){
   const box=make('div',area);make('h4',box,title)
   const svg=graphic((await exportData(d,'svg',sheet)).data)
   box.append(svg)
+  const check=title==='Antes'?original:revised
+  for(const k of labels)make('p',box,'Margen '+names[k]+' · '+measureText(check?.observed?.[k]??null)+' '+original.units,'proofValue')
  }
- make('p',p,'Mover '+item.target+' · X '+measureText(item.delta[0])+' · Y '+measureText(item.delta[1])+' '+doc().unit)
- make('b',p,verdict[preview.after.decision])
+ make('p',p,!item.delta?'Modificar '+item.target+' · '+item.type:'Mover '+item.target+' · X '+measureText(item.delta[0])+' · Y '+measureText(item.delta[1])+' '+doc().unit)
+ make('b',p,'Resultado de la simulación · '+verdict[preview.after.decision])
  if(preview.conflicts.length)make('p',p,'En conflicto con '+preview.conflicts.join(', '),'error')
  else btn(p,'Aprobar y aplicar',async()=>{
   deny('approve');deny('edit')
@@ -1015,6 +1059,66 @@ async function proposalPanel(item){
  btn(p,'Volver sin aplicar',reviewPanel)
 }
 click('audit',reviewPanel)
+click('reviewStatus',reviewPanel)
+function multiPanel(section){
+ const ids=state.selection
+ const p=section(ids.length+' objetos')
+ const chosen=ids.map(id=>tree().get(id))
+ if(chosen.some(x=>!x||x.locked||[...nodes([x.n]).values()].some(y=>y.locked))){
+  make('p',p,'Hay objetos protegidos dentro de la selección.');return
+ }
+ if(chosen.some(x=>x.parents.some(id=>ids.includes(id)))){
+  make('p',p,'Elegí el grupo o sus elementos internos.');return
+ }
+ const line=row(p)
+ for(const [title,axis] of [['Izq.',0],['Centro',1],['Der.',2]])btn(line,title,()=>alignMany(ids,axis,false),'secondary')
+ const vertical=row(p)
+ for(const [title,axis] of [['Arriba',0],['Medio',1],['Abajo',2]])btn(vertical,title,()=>alignMany(ids,axis,true),'secondary')
+ if(chosen.every(x=>x.list===chosen[0].list)){
+  btn(p,'Agrupar selección',()=>{
+   const id=uid()
+   return edit((d,a,m)=>{
+    const list=m.get(ids[0]).list,children=list.filter(n=>ids.includes(n.id))
+    const at=list.indexOf(children[0])
+    for(const kid of children)list.splice(list.indexOf(kid),1)
+    list.splice(at,0,{id,name:'Grupo',transform:[1,0,0,1,0,0],opacity:1,visible:true,locked:false,content:{type:'group',children}})
+   },{sel:id,selection:[]})
+  },'primary wide')
+ }else make('p',p,'Para agrupar, elegí elementos de la misma capa.')
+ btn(p,'Limpiar selección',()=>choose(null))
+}
+async function alignMany(ids,axis,vertical){
+ const base=doc(),result=await api('geometry/measure',{document:base})
+ const all=new Map(result.objects.map(n=>[n.id,n]))
+ const keys=ids.map(id=>all.get(id)),i=vertical?1:0
+ if(keys.some(n=>!n?.geometry))throw Error('Faltan medidas verificables para alinear.')
+ const lo=Math.min(...keys.map(n=>n.geometry[i])),hi=Math.max(...keys.map(n=>n.geometry[i]+n.geometry[i+2]))
+ if(base!==doc())throw Error('Cambió el documento.')
+ await edit((d,board,m)=>{
+  for(const n of keys){
+   const [a,b,c,f]=n.parent,det=a*f-b*c
+   if(Math.abs(det)<1e-6)throw Error('No se puede invertir la transformación.')
+   const delta=lo+(hi-lo-n.geometry[i+2])*axis/2-n.geometry[i]
+   const t=m.get(n.id).n.transform
+   t[4]+=delta*(vertical?-c:f)/det;t[5]+=delta*(vertical?a:-b)/det
+  }
+ })
+}
+function gridSettings(){
+ const p=modal('Guías y ajuste')
+ const fieldSize=field(p,'Separación de la grilla en '+doc().unit,state.grid?.step||8,null,'number')
+ const snap=choice(p,'Al mover',[['yes','Ajustar a la grilla'],['no','Desplazamiento libre']])
+ snap.value=state.grid?.snap===false?'no':'yes'
+ btn(p,'Mostrar grilla',()=>{
+  const step=fieldSize.valueAsNumber
+  if(!Number.isFinite(step)||step<=0)throw Error('Ingresá una distancia positiva.')
+  commit({...state,grid:{step,snap:snap.value==='yes'}});dismiss()
+ },'primary wide')
+ btn(p,'Desactivar',()=>{commit({...state,grid:null});dismiss()})
+}
+click('gridSettings',gridSettings)
+
+
 if(embedded){
  window.mountSilu=async options=>{
   if(bridge)throw Error('Ya iniciado')

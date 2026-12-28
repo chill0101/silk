@@ -74,9 +74,9 @@ def namespace(document: Data, prefix: str) -> Data:
     def remap(v, k=""):
         if isinstance(v, dict):
             return {
-                (ids.get(name, name) if k in ("values", "overrides") else name): remap(
-                    item, name
-                )
+                (ids.get(name, name) if k in ("values", "overrides") else name): item
+                if k == "values"
+                else remap(item, name)
                 for name, item in sorted(v.items())
             }
         if isinstance(v, list):

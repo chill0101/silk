@@ -49,6 +49,7 @@ try{
  return {after:after.decision,zip:zip.length,png:blob.data.length}
  }finally{sdk.dispose()}
  }))
+ if(process.argv.includes('--parity'))await (await import('./parity.mjs')).default(page)
  if(process.argv.includes('--editor'))await (await import('./editor-test.mjs')).default(page,base)
  if(errors.length)throw Error(errors.join(';'))
 }finally{await browser?.close();server.close()}

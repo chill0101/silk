@@ -172,7 +172,12 @@ impl Index<'_> {
             }
         }
         let bind = self.bindings.get(key).copied().unwrap_or(&V::Null);
-        let row = json!({"id":key,"name":n["name"],"type":kind,"artboard":board["id"],"size":[board["width"],board["height"]],"layer":layer,"ancestors":state.ancestors,"box":bbox,"geometry":geom,"angle":m[1].atan2(m[0]).to_degrees(),"transform":n["transform"],"matrix":m,"parent":state.parent,"locked":locked,"opacity":opacity,"visible":painted,"uncertain":clipped||bbox.is_null(),"colors":colors,"family":c["family"],"role":bind["role"],"component":bind.get("component").unwrap_or(&c["component"]),"variant":bind["variant"],"verification":bind["verification"],"evidence":bind["evidence"]});
+        let color_spaces: Vec<_> = [&style["fill"], &stroke["color"]]
+            .into_iter()
+            .filter(|v| !v.is_null())
+            .map(|v| &v["type"])
+            .collect();
+        let row = json!({"id":key,"name":n["name"],"type":kind,"artboard":board["id"],"size":[board["width"],board["height"]],"layer":layer,"ancestors":state.ancestors,"box":bbox,"geometry":geom,"angle":m[1].atan2(m[0]).to_degrees(),"transform":n["transform"],"matrix":m,"parent":state.parent,"locked":locked,"opacity":opacity,"visible":painted,"uncertain":clipped||bbox.is_null(),"colors":colors,"solidFill":!style["fill"].is_null()&&style["fillOpacity"].as_f64().unwrap_or(1.)==1.&&opacity==1.&& !clipped,"family":c["family"],"fontSize":c["fontSize"],"fontWeight":c["typography"]["weight"],"leading":c["typography"]["leading"],"overflow":c["overflow"],"characters":c["value"].as_str().map(|v|v.chars().count()),"colorSpaces":color_spaces,"role":bind["role"],"component":bind.get("component").unwrap_or(&c["component"]),"variant":bind["variant"],"verification":bind["verification"],"evidence":bind["evidence"]});
         if state.record {
             self.rows.push(row.clone());
         }
@@ -209,5 +214,6 @@ pub fn measure(b: &V) -> Result<Vec<V>, V> {
             idx.visit(n, board, &root)?;
         }
     }
+    crate::identity::annotate(d, &mut idx.rows, &idx.bindings);
     Ok(idx.rows)
 }

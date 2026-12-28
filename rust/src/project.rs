@@ -88,7 +88,9 @@ pub fn namespace(d: &mut V, prefix: &str) {
         match v {
             V::Object(o) => {
                 for (k, mut value) in std::mem::take(o) {
-                    remap(&mut value, &k, ids, prefix);
+                    if key != "values" {
+                        remap(&mut value, &k, ids, prefix);
+                    }
                     let k = if matches!(key, "overrides" | "values") {
                         ids.get(&k).cloned().unwrap_or(k)
                     } else {

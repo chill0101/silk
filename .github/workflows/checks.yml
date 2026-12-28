@@ -1,0 +1,36 @@
+name: Core and browser checks
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.25"
+      - run: uv python install 3.12
+      - run: ./tools/check.ps1
+        shell: pwsh
+        env:
+          UV_PYTHON: "3.12"
+      - run: git diff --exit-code -- specification python/src/silu/specification rust/specification
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - run: ./tools/build-web.ps1
+        shell: pwsh
+      - run: npx playwright install chromium --with-deps
+        working-directory: web
+      - run: node scripts/test.mjs --editor
+        working-directory: web

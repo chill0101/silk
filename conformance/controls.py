@@ -68,6 +68,63 @@ with subprocess.Popen(
     try:
         rows = run("geometry/measure", {"document": design.document})["objects"]
         assert rows[-1]["box"] == expected["before"]["box"]
+        official = dict(
+            id="demo", version=1, role="network", fingerprint=rows[-1]["fingerprint"]
+        )
+        for width, verified in [(2, "confirmed"), (3, "candidate")]:
+            artwork = design.document
+            mark = artwork["artboards"][0]["children"][-1]
+            mark.update(name="renamed", transform=[width, 0, 0, 2, 500, 300])
+            identified = run(
+                "components/identify", dict(document=artwork, library=[official])
+            )
+            assert identified["semantics"]["bindings"][0]["verification"] == verified
+        extra = dict(
+            version="draft-1",
+            id="controls",
+            rules=[
+                dict(
+                    id="contrast",
+                    check="contrast",
+                    reference="approved background",
+                    selector=dict(type="text"),
+                    background="#000000",
+                    minimum=7,
+                ),
+                dict(
+                    id="palette",
+                    check="palette",
+                    selector=dict(type="text"),
+                    allowed=["#FEFEFE"],
+                    maxChannelDelta=1,
+                ),
+                dict(
+                    id="copy",
+                    check="requiredText",
+                    selector=dict(type="text"),
+                    value="FRIDAYS",
+                    fix=dict(type="setText", value="FRIDAYS"),
+                ),
+                dict(
+                    id="scale",
+                    check="width",
+                    selector=dict(id="group42"),
+                    exact=180,
+                    fix=dict(type="scale"),
+                ),
+            ],
+        )
+        resp = run("audit/run", dict(document=design.document, rules=extra))
+        assert resp["states"] == dict(
+            contrast="pass", palette="pass", copy="fail", scale="fail"
+        )
+        previewOps = dict(
+            document=design.document,
+            rules=extra,
+            proposals=[q["id"] for q in resp["proposals"]],
+            baseRevision=design.revision,
+        )
+        assert run("audit/preview", previewOps)["after"]["decision"] == "approved"
         before = run("audit/run", args)
         update = dict(
             **args, baseRevision=design.revision, proposals=["position/group42"]
@@ -184,6 +241,28 @@ with subprocess.Popen(
         print(
             "Controls OK • Python + Rust MCP • preview, approval, conflict, undo and 11 variants"
         )
+        guarded = design.document
+        mark = guarded["artboards"][0]["children"][-1]
+        child = mark["content"]["children"][0]
+        child["locked"] = True
+        for op in (
+            dict(
+                type="setFill",
+                target=child["content"]["style"],
+                color=dict(type="srgb", channels=[0, 0, 0]),
+            ),
+            dict(type="setTransform", target=mark["id"], transform=[1, 0, 0, 1, 0, 0]),
+        ):
+            run(
+                "operations",
+                dict(
+                    document=guarded,
+                    operations=[op],
+                    dryRun=False,
+                    baseRevision=guarded["revision"],
+                ),
+                "LOCKED",
+            )
         original = design.document
         original["artboards"][0]["children"][2]["locked"] = True
         bg = Design.from_bytes(
@@ -203,6 +282,55 @@ with subprocess.Popen(
         placed = run("elements/insert", add)
         assert placed["coverage"]["bounds"]
         doc = placed["document"]
+        assert (
+            run("frames/coverage", dict(document=doc, target="photo", width=214))[
+                "status"
+            ]
+            == "covered"
+        )
+        transparent = Design.from_bytes(
+            b'<svg width="856" height="540"><rect width="120" height="540" fill="red"/></svg>',
+            "svg",
+        )
+        partial = run("elements/insert", dict(add, source=transparent.document))
+        assert (
+            run(
+                "frames/coverage",
+                dict(document=partial["document"], target="photo", width=214),
+            )["status"]
+            == "gap"
+        )
+        slot_opts = dict(
+            document=doc,
+            baseRevision=doc["revision"],
+            dryRun=False,
+            slots=[
+                dict(
+                    id="background",
+                    target="photo",
+                    type="background",
+                    actions=["replace"],
+                    accept=["vector"],
+                )
+            ],
+        )
+        item = dict(action="replace", slot="background", source=bg.document)
+        assert (
+            run("templates/apply", dict(slot_opts, changes=[item]))["document"][
+                "revision"
+            ]
+            == doc["revision"] + 1
+        )
+        run(
+            "templates/apply",
+            dict(slot_opts, changes=[dict(item, slot="chip")]),
+            "LOCKED",
+        )
+        run(
+            "templates/apply",
+            dict(slot_opts, changes=[dict(item, action="setText")]),
+            "LOCKED",
+        )
         mask = doc["artboards"][0]["children"][0]["clipPath"]
         assert (
             mask

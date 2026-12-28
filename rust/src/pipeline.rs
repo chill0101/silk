@@ -602,7 +602,7 @@ pub fn dispatch(route: &str, b: &V) -> Reply {
 }
 static VALIDATORS: LazyLock<Mutex<HashMap<String, jsonschema::Validator>>> =
     LazyLock::new(Default::default);
-fn run(route: &str, b: &V) -> Reply {
+pub(crate) fn run(route: &str, b: &V) -> Reply {
     if matches!(route, "documents" | "operations" | "validate") {
         return core(route, b);
     }
@@ -632,7 +632,17 @@ fn run(route: &str, b: &V) -> Reply {
     }
     match route {
         "audit/run" | "audit/preview" | "audit/apply" => crate::audit::run(route, b),
+        "frames/coverage" => crate::frames::coverage(b),
         "elements/insert" | "frames/replace" | "frames/adjust" => crate::frames::change(route, b),
+        "guidelines/resolve" => crate::workflows::resolve(b),
+        "guidelines/evidence" => crate::workflows::evidence(b),
+        "templates/apply" => crate::template::apply_slots(b),
+        "campaign/csv" => crate::workflows::csv_rows(b),
+        "campaign/run" => crate::workflows::campaign(b),
+        "agent/context" => crate::agent::context(b),
+        "agent/tools" => Ok(crate::agent::registry()),
+        "rules/compile" => crate::policy::compile_tokens(b),
+        "components/identify" => crate::identity::identify(b),
         "geometry/measure" => Ok(json!({"objects":crate::measure::measure(b)?})),
         "metrics" => {
             let m = METRICS.lock().unwrap();

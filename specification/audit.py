@@ -30,6 +30,17 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         selector=selector,
         severity=enum("error", "warning", "info"),
         reference=s,
+        fix={
+            "oneOf": [
+                obj(
+                    dict(
+                        type=enum("setText"), value=dict(type="string", maxLength=4096)
+                    )
+                ),
+                obj(dict(type=enum("setStyle"), style=key)),
+                obj(dict(type=enum("scale"))),
+            ]
+        },
         when=selector,
         dependsOn=arr(key, 1, 32),
         tolerance=num | {"minimum": 0},
@@ -49,14 +60,42 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         return obj(dict(check=enum(*names.split()), **required), **opts)
 
     edges = {x: interval for x in ("top", "right", "bottom", "left")}
-    numeric = variant("count width height aspectRatio angle opacity area", **bounds)
+    numeric = variant(
+        "count width height aspectRatio angle opacity area fontSize fontWeight leading characters boardWidth boardHeight",
+        **bounds,
+    )
     numeric["anyOf"] = interval["anyOf"]
     edge = variant("edgeDistances", proposal=enum("translate"), **edges)
     edge["anyOf"] = [{"required": [x]} for x in edges]
+    hexcolor = dict(type="string", pattern="^#[0-9a-fA-F]{6}$")
     kinds = [
+        variant(
+            "contrast",
+            dict(
+                background=hexcolor,
+                minimum=num | {"minimum": 1, "maximum": 21},
+                reference=s,
+            ),
+        ),
+        variant("effectiveDpi bleed", dict(minimum=num | {"minimum": 0})),
+        variant(
+            "palette",
+            dict(allowed=arr(hexcolor, 1, 128)),
+            maxChannelDelta=dict(type="integer", minimum=0, maximum=255),
+        ),
         numeric,
         edge,
-        variant("fullyVisible insideArtboard"),
+        variant("fullyVisible insideArtboard noOverflow"),
+        variant("requiredText", dict(value=s)),
+        variant(
+            "textPattern", dict(pattern=dict(type="string", minLength=1, maxLength=120))
+        ),
+        variant(
+            "grid",
+            dict(step=num | {"exclusiveMinimum": 0}),
+            axis=enum("x", "y", "both"),
+        ),
+        variant("colorSpace", dict(allowed=arr(s, 1, 16))),
         variant("approvedComponent", dict(allowed=arr(s, 1, 1000))),
         variant("minDistance", dict(other=selector, minimum=num | {"minimum": 0})),
         variant(
@@ -65,7 +104,7 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
             axis=enum("left", "right", "top", "bottom", "centerX", "centerY"),
         ),
         variant("outsideZone", dict(zone=arr(num, 4, 4))),
-        variant("palette fontFamily", dict(allowed=arr(s, 1, 128))),
+        variant("fontFamily", dict(allowed=arr(s, 1, 128))),
         variant("all any", dict(children=arr(key, 1, 64))),
         variant("not", dict(child=key)),
     ]
@@ -85,6 +124,7 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         component=s,
         variant=s,
         evidence=s,
+        fingerprint=dict(type="string", pattern="^[0-9a-f]{64}$"),
         author=s,
         confidence={"type": "number", "minimum": 0, "maximum": 1},
     )
@@ -94,12 +134,89 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         artboard=s,
         source=s,
     )
-    opt = dict(semantics=ref("Semantics"), context=obj({}, brand=s, format=s, date=s))
+    opt = dict(
+        semantics=ref("Semantics"),
+        context=obj(
+            {},
+            brand=s,
+            format=s,
+            date=s,
+            pixelsPerInch=dict(type="number", exclusiveMinimum=0, maximum=100000),
+        ),
+    )
     result = {"type": "object"}
     design = dict(document=ref("Document"))
+    official = obj(
+        dict(
+            id=key,
+            role=s,
+            version=rev,
+            fingerprint=dict(type="string", pattern="^[0-9a-f]{64}$"),
+        ),
+        variant=s,
+    )
+    route(
+        "components/identify",
+        "Identify",
+        obj(dict(document=ref("Document"), library=arr(official, 1, 256))),
+        result,
+    )
     route("geometry/measure", "Measure", obj(design, **opt), result)
     audit = dict(**design, rules=ref("RuleSet"))
-    route("audit/run", "ControlRun", obj(audit, **opt), result)
+    d["AuditFinding"] = obj(
+        dict(
+            id=s,
+            rule=key,
+            status=enum("pass", "fail", "unknown", "not_applicable"),
+            severity=common["severity"],
+            target={"oneOf": [key, {"type": "null"}]},
+            artboard={"oneOf": [s, {"type": "null"}]},
+            box={"oneOf": [arr(num, 4, 4), {"type": "null"}]},
+            observed={},
+            expected=ref("Control"),
+            units=common["units"],
+            evidence={"oneOf": [s, {"type": "null"}]},
+            reason=s,
+        )
+    )
+    d["Proposal"] = obj(
+        dict(
+            id=s,
+            target=key,
+            type=enum("translate", "scale", "setText", "setStyle"),
+            requiresApproval=flag,
+            operations=arr(ref("Operation"), 1, 64),
+        ),
+        space=s,
+        delta=arr(num, 2, 2),
+    )
+    report = obj(
+        dict(
+            revision=rev,
+            ruleSet=key,
+            decision=enum("approved", "review", "blocked"),
+            states={"type": "object", "additionalProperties": s},
+            findings=arr(ref("AuditFinding"), 0, 100000),
+            proposals=arr(ref("Proposal"), 0, 100000),
+            coverage=obj(dict(applicable=rev, evaluated=rev, passed=rev)),
+            record=result,
+        )
+    )
+    route("audit/run", "ControlRun", obj(audit, **opt), report)
+    result = obj(
+        dict(
+            document=ref("Document"),
+            changed=arr(key),
+            simulated=flag,
+            before=ref("ControlRunResult"),
+            after=ref("ControlRunResult"),
+            operations=arr(ref("Operation")),
+            conflicts=arr(s),
+            resolved=arr(s),
+            pending=arr(s),
+            actor={"oneOf": [s, {"type": "null"}]},
+        )
+    )
     proposal = dict(**audit, baseRevision=rev, proposals=arr(s, 1, 64))
     route("audit/preview", "Simulate", obj(proposal, **opt), result)
     route(

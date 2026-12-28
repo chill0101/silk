@@ -50,7 +50,10 @@ def suite(urls, advanced=False):
             status, result = post(url, route, payload)
             assert status == expected[0], (count, status, str(result)[:200])
             check(schema).validate(result)
-            compare(expected[1], result, str(count))
+            if route=="export" and code=="OK" and payload["format"]=="json":
+                compare(dict(expected[1],data=json.loads(expected[1]["data"])),dict(result,data=json.loads(result["data"])),str(count))
+            else:
+                compare(expected[1], result, str(count))
         return expected[1]
 
     def load(raw, strict=True, code="OK"):
@@ -109,7 +112,11 @@ def suite(urls, advanced=False):
     assert 'id="ray"' in art and "<text " not in art
     assert 'id="ray"' not in labels and ">COSTA<" in labels
     separate(doc, "headline", "REFERENCE")
-    separate(doc, "type", "OPERATION", "json")
+    extracted=json.loads(separate(doc, "type", fmt="json"))
+    assert [n["id"] for n in extracted["artboards"][0]["children"]]==["type"]
+    assert len(extracted["artboards"])==1
+    check("Document").validate(extracted)
+    separate(doc,"headline","REFERENCE","json")
     if "--record" in sys.argv:
         (root / "examples/costa-art.svg").write_text(art, encoding="utf8")
         (root / "examples/costa-type.svg").write_text(labels, encoding="utf8")

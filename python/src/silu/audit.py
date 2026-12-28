@@ -112,8 +112,15 @@ def evaluate(b):
     book = b["rules"]
     sem = b.get("semantics", {})
     ctx = b.get("context", {})
+    from .pipeline import nodes
+
+    texts = {
+        n["id"]: n["content"]["value"]
+        for n in nodes(d)
+        if n["content"]["type"] == "text"
+    }
     rows = measure(b)
-    ids = {row["id"] for row in rows}
+    ids = {row["id"] for row in rows if row["verification"] == "confirmed"}
     complete = (
         not d["losses"]
         and sem.get("inventory", "complete") == "complete"
@@ -141,6 +148,9 @@ def evaluate(b):
             for k, v in sel.items()
         )
 
+    from .identity import digest
+
+    by_id = {row["id"]: row for row in rows}
     findings = []
     proposals = []
     states = {}
@@ -164,6 +174,8 @@ def evaluate(b):
 
         def emit(status, observed=None, row=None, reason=None):
             target = row["id"] if row else None
+            if len(findings) >= 10000:
+                raise Fault("LIMIT", "/findings")
             findings.append(
                 dict(
                     id=rid + ("/" + target if target else ""),
@@ -194,12 +206,29 @@ def evaluate(b):
             "area",
             "opacity",
             "count",
+            "fontSize",
+            "fontWeight",
+            "leading",
+            "characters",
+            "boardWidth",
+            "boardHeight",
         ):
             test(0, r, tol, inc)
         if kind == "edgeDistances":
             for k in EDGES:
                 if k in r:
                     test(0, r[k], tol, inc)
+        if kind == "textPattern":
+            import regex
+
+            if any(ch in r["pattern"] for ch in "()|") or regex.search(
+                r"\\[1-9]|[+*?}][+?]", r["pattern"]
+            ):
+                raise Fault("SHAPE", "/rules/pattern")
+            try:
+                pattern = regex.compile(r["pattern"])
+            except regex.error as e:
+                raise Fault("SHAPE", "/rules/pattern") from e
         exc = r.get("exception")
         try:
             exempt = (
@@ -265,6 +294,44 @@ def evaluate(b):
                         row,
                     )
 
+                if kind in (
+                    "fontWeight",
+                    "characters",
+                    "fontSize",
+                    "leading",
+                    "boardWidth",
+                    "boardHeight",
+                ):
+                    v = (
+                        row["size"][0 if kind == "boardWidth" else 1]
+                        if kind.startswith("board")
+                        else row[kind]
+                    )
+                    if v is not None and kind not in ("fontWeight", "characters"):
+                        v = v * PX[d["unit"]] / PX[units] if units != "%" else None
+                    result(test(v, r, tol, inc) if v is not None else None, v)
+                    continue
+                if kind == "colorSpace":
+                    v = row["colorSpaces"]
+                    result(all(k in r["allowed"] for k in v) if v else None, v)
+                    continue
+                if kind == "noOverflow":
+                    v = row["overflow"]
+                    result(not v if v is not None else None, v)
+                    continue
+                if kind in ("requiredText", "textPattern"):
+                    text = texts.get(row["id"])
+                    ok = None
+                    if text is not None:
+                        if kind == "requiredText":
+                            ok = r["value"] in text
+                        else:
+                            try:
+                                ok = pattern.search(text, timeout=0.025) is not None
+                            except TimeoutError:
+                                raise Fault("LIMIT", "/rules/pattern")
+                    result(ok, ok)
+                    continue
                 if kind == "approvedComponent":
                     v = row["component"]
                     result(
@@ -278,10 +345,37 @@ def evaluate(b):
                     v = row["family"]
                     result(v in r["allowed"] if v else None, v)
                     continue
+                if kind == "contrast":
+                    colors = row["colors"]
+                    if not row["solidFill"] or not colors or not colors[0]:
+                        result(None, None)
+                    else:
+                        u, v = sorted(
+                            (luminance(colors[0]), luminance(r["background"]))
+                        )
+                        ratio = (v + 0.05) / (u + 0.05)
+                        result(ratio + EPS >= r["minimum"], ratio)
+                    continue
+                if kind == "effectiveDpi":
+                    value = effective_dpi(d, row, ctx)
+                    result(
+                        value + EPS >= r["minimum"] if value is not None else None,
+                        value,
+                    )
+                    continue
                 if kind == "palette":
                     colors = row["colors"]
                     result(
-                        all(v in r["allowed"] for v in colors)
+                        all(
+                            any(
+                                max(
+                                    abs(i - j) for i, j in zip(channels(v), channels(k))
+                                )
+                                <= r.get("maxChannelDelta", 0)
+                                for k in r["allowed"]
+                            )
+                            for v in colors
+                        )
                         if colors and None not in colors
                         else None,
                         colors,
@@ -311,7 +405,26 @@ def evaluate(b):
                     right=(W - x - w) / sx,
                     bottom=(H - y - h) / sy,
                 )
-                if kind == "edgeDistances":
+                if kind == "bleed":
+                    v = -max(gaps.values())
+                    result(
+                        v + tol + EPS >= r["minimum"]
+                        if row["type"] == "rect"
+                        and row["solidFill"]
+                        and abs(row["angle"]) < EPS
+                        else None,
+                        v,
+                    )
+                elif kind == "grid":
+                    step = r["step"]
+                    offsets = [v % step for v in (x / sx, y / sy)]
+                    delta = max(
+                        min(v, step - v)
+                        for v, k in zip(offsets, ("x", "y"))
+                        if r.get("axis", "both") in ("both", k)
+                    )
+                    result(delta <= tol + EPS, delta)
+                elif kind == "edgeDistances":
                     ok = all(test(gaps[k], r[k], tol, inc) for k in EDGES if k in r)
                     result(ok, gaps)
                     if not ok and (p := proposal(row, r, gaps, (sx, sy))):
@@ -391,6 +504,50 @@ def evaluate(b):
                         area=w * h / (sx * sy),
                     )[kind]
                     result(test(v, r, tol, inc) if v is not None else None, v)
+        if "fix" in r:
+            for finding in findings[start:]:
+                target = finding["target"]
+                row = by_id.get(target)
+                if not row or row["locked"] or finding["status"] != "fail":
+                    continue
+                fix = r["fix"]
+                op = dict(fix, target=target)
+                if fix["type"] == "scale":
+                    value = finding["observed"]
+                    if kind not in ("width", "height") or not value:
+                        continue
+                    desired = r.get(
+                        "preferred",
+                        r.get(
+                            "exact",
+                            max(r.get("min", 0), min(r.get("max", math.inf), value)),
+                        ),
+                    )
+                    if desired <= 0:
+                        continue
+                    t = row["transform"]
+                    op = dict(
+                        type="setTransform",
+                        target=target,
+                        transform=[x * desired / value for x in t[:4]] + t[4:],
+                    )
+                elif fix["type"] == "setText" and row["type"] != "text":
+                    continue
+                elif fix["type"] == "setStyle" and (
+                    row["type"] not in ("text", "rect", "path")
+                    or not any(q["id"] == fix["style"] for q in d["styles"])
+                ):
+                    continue
+                if not any(p["id"] == finding["id"] for p in proposals):
+                    proposals.append(
+                        dict(
+                            id=finding["id"],
+                            type=fix["type"],
+                            target=target,
+                            requiresApproval=True,
+                            operations=[op],
+                        )
+                    )
         statuses = {f["status"] for f in findings[start:]}
         states[rid] = next(
             k for k in ("fail", "unknown", "pass", "not_applicable") if k in statuses
@@ -407,6 +564,14 @@ def evaluate(b):
         else "approved"
     )
     return dict(
+        record=dict(
+            engine="0.4.0-dev",
+            document=digest(d),
+            rules=digest(book),
+            semantics=digest(sem),
+            unit=d["unit"],
+            context=ctx,
+        ),
         revision=d["revision"],
         ruleSet=book["id"],
         decision=decision,
@@ -460,3 +625,47 @@ def run_audit(route, b, core):
         pending=new,
         actor=b.get("actor"),
     )
+
+
+def channels(color):
+    return [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+
+
+def luminance(color):
+    def linear(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    return sum(
+        weight * linear(value / 255)
+        for weight, value in zip((0.2126, 0.7152, 0.0722), channels(color))
+    )
+
+
+def effective_dpi(d, row, ctx):
+    if row["type"] != "image":
+        return None
+    import base64
+    import io
+
+    from PIL import Image
+
+    from .pipeline import nodes
+
+    c = next(n["content"] for n in nodes(d) if n["id"] == row["id"])
+    data = next(item.get("data") for item in d["assets"] if item["id"] == c["asset"])
+    if not data:
+        return None
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(data.split(",")[1]))) as image:
+            w, h = image.size
+    except (ValueError, OSError, Image.DecompressionBombError):
+        return None
+    ppi = ctx.get("pixelsPerInch") if d["unit"] == "px" else 96 / PX[d["unit"]]
+    a, b, cx, dy, *_ = row["matrix"]
+    if not ppi or abs(a * cx + b * dy) > EPS:
+        return None
+    x = math.hypot(a, b) * c["width"]
+    y = math.hypot(cx, dy) * c["height"]
+    if min(x, y) <= EPS:
+        return None
+    return min(w / x, h / y) * ppi

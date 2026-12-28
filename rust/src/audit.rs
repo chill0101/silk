@@ -96,7 +96,7 @@ fn matches(row: &V, q: &V, ctx: &V, alias: &V) -> bool {
         })
     })
 }
-fn valid_date(x: &str) -> bool {
+pub(crate) fn valid_date(x: &str) -> bool {
     if x.len() != 10 || !x.is_ascii() || &x[4..5] != "-" || &x[7..8] != "-" {
         return false;
     }
@@ -123,13 +123,21 @@ fn status(value: bool) -> &'static str {
         "fail"
     }
 }
-fn evaluate(b: &V) -> Reply {
+pub(crate) fn evaluate(b: &V) -> Reply {
     let d = &b["document"];
     let book = &b["rules"];
     let sem = &b["semantics"];
     let ctx = &b["context"];
+    let texts: std::collections::HashMap<_, _> = crate::pipeline::nodes(d)
+        .into_iter()
+        .filter_map(|n| n["content"]["value"].as_str().map(|v| (s(&n["id"]), v)))
+        .collect();
     let rows = measure(b)?;
-    let ids: HashSet<_> = rows.iter().map(|n| s(&n["id"])).collect();
+    let ids: HashSet<_> = rows
+        .iter()
+        .filter(|r| r["verification"] == "confirmed")
+        .map(|n| s(&n["id"]))
+        .collect();
     let complete = a(&d["losses"]).is_empty()
         && sem["inventory"].as_str().unwrap_or("complete") == "complete"
         && !rows.iter().any(|x| x["type"] == "opaque");
@@ -145,6 +153,7 @@ fn evaluate(b: &V) -> Reply {
     } else {
         &V::Null
     };
+    let by_id: std::collections::HashMap<_, _> = rows.iter().map(|n| (s(&n["id"]), n)).collect();
     let mut findings = vec![];
     let mut proposals = vec![];
     let mut states = json!({});
@@ -167,6 +176,9 @@ fn evaluate(b: &V) -> Reply {
         });
         let reliable = if semantic { known } else { complete };
         let start = findings.len();
+        if findings.len() + rows.len().max(1) > 10000 {
+            return Err(err("LIMIT", "/findings"));
+        }
         let mut emit = |st: &str, observed: V, row: &V, why: &str| {
             let id = if row.is_null() {
                 rid.to_string()
@@ -191,7 +203,19 @@ fn evaluate(b: &V) -> Reply {
         }
         if matches!(
             kind,
-            "width" | "height" | "area" | "angle" | "opacity" | "count" | "aspectRatio"
+            "width"
+                | "height"
+                | "area"
+                | "angle"
+                | "opacity"
+                | "count"
+                | "aspectRatio"
+                | "fontSize"
+                | "fontWeight"
+                | "leading"
+                | "characters"
+                | "boardWidth"
+                | "boardHeight"
         ) {
             test(0., r, tol, inc)?;
         }
@@ -202,6 +226,23 @@ fn evaluate(b: &V) -> Reply {
                 }
             }
         }
+        let pattern = if let Some(p) = r["pattern"].as_str() {
+            if p.contains(['(', ')', '|'])
+                || regex::Regex::new(r"\\[1-9]|[+*?}][+?]")
+                    .unwrap()
+                    .is_match(p)
+            {
+                return Err(err("SHAPE", "/rules/pattern"));
+            }
+            Some(
+                regex::RegexBuilder::new(p)
+                    .size_limit(1048576)
+                    .build()
+                    .map_err(|_| err("SHAPE", "/rules/pattern"))?,
+            )
+        } else {
+            None
+        };
         let mut exempt = false;
         if let (Some(date), Some(until)) = (ctx["date"].as_str(), r["exception"]["until"].as_str())
         {
@@ -290,6 +331,60 @@ fn evaluate(b: &V) -> Reply {
                     .ok_or_else(|| err("LIMIT", ""))?;
                 let mut result = |st: &str, v: V| emit(st, v, row, "");
                 match kind {
+                    "fontSize" | "fontWeight" | "leading" | "characters" | "boardWidth"
+                    | "boardHeight" => {
+                        let mut v = match kind {
+                            "boardWidth" => row["size"][0].as_f64(),
+                            "boardHeight" => row["size"][1].as_f64(),
+                            _ => row[kind].as_f64(),
+                        };
+                        if !matches!(kind, "fontWeight" | "characters") {
+                            v = if units == "%" {
+                                None
+                            } else {
+                                v.map(|x| x * px(s(&d["unit"])) / px(units))
+                            }
+                        }
+                        if let Some(x) = v {
+                            result(status(test(x, r, tol, inc)?), json!(x))
+                        } else {
+                            result("unknown", V::Null)
+                        }
+                        continue;
+                    }
+                    "noOverflow" => {
+                        result(
+                            row["overflow"]
+                                .as_bool()
+                                .map(|v| status(!v))
+                                .unwrap_or("unknown"),
+                            row["overflow"].clone(),
+                        );
+                        continue;
+                    }
+                    "colorSpace" => {
+                        let values = a(&row["colorSpaces"]);
+                        result(
+                            if values.is_empty() {
+                                "unknown"
+                            } else {
+                                status(values.iter().all(|v| a(&r["allowed"]).contains(v)))
+                            },
+                            json!(values),
+                        );
+                        continue;
+                    }
+                    "requiredText" | "textPattern" => {
+                        let ok = texts.get(s(&row["id"])).map(|v| {
+                            if let Some(regex) = &pattern {
+                                regex.is_match(v)
+                            } else {
+                                v.contains(s(&r["value"]))
+                            }
+                        });
+                        result(ok.map(status).unwrap_or("unknown"), json!(ok));
+                        continue;
+                    }
                     "approvedComponent" | "fontFamily" => {
                         let v = &row[if kind == "fontFamily" {
                             "family"
@@ -309,13 +404,39 @@ fn evaluate(b: &V) -> Reply {
                         );
                         continue;
                     }
+                    "contrast" => {
+                        if row["solidFill"] != true || row["colors"][0].is_null() {
+                            result("unknown", V::Null)
+                        } else {
+                            let x = luminance(s(&row["colors"][0]));
+                            let y = luminance(s(&r["background"]));
+                            let ratio = (x.max(y) + 0.05) / (x.min(y) + 0.05);
+                            result(status(ratio + EPS >= f(&r["minimum"])), json!(ratio))
+                        }
+                        continue;
+                    }
+                    "effectiveDpi" => {
+                        if let Some(value) = effective_dpi(d, row, ctx) {
+                            result(status(value + EPS >= f(&r["minimum"])), json!(value))
+                        } else {
+                            result("unknown", V::Null)
+                        }
+                        continue;
+                    }
                     "palette" => {
                         let colors = a(&row["colors"]);
                         result(
                             if colors.is_empty() || colors.contains(&V::Null) {
                                 "unknown"
                             } else {
-                                status(colors.iter().all(|v| a(&r["allowed"]).contains(v)))
+                                status(colors.iter().all(|v| {
+                                    a(&r["allowed"]).iter().any(|k| {
+                                        channels(s(v)).iter().zip(channels(s(k))).all(|(i, j)| {
+                                            i.abs_diff(j)
+                                                <= r["maxChannelDelta"].as_f64().unwrap_or(0.) as u8
+                                        })
+                                    })
+                                }))
                             },
                             json!(colors),
                         );
@@ -352,6 +473,37 @@ fn evaluate(b: &V) -> Reply {
                 let gaps = json!({"left":x/sx,"top":y/sy,"right":(bw-x-w)/sx,"bottom":(bh-y-h)/sy});
                 let local = [x / sx, y / sy, w / sx, h / sy];
                 match kind {
+                    "bleed" => {
+                        let v = -EDGES
+                            .iter()
+                            .map(|k| f(&gaps[*k]))
+                            .fold(f64::NEG_INFINITY, f64::max);
+                        result(
+                            if row["type"] == "rect"
+                                && row["solidFill"] == true
+                                && f(&row["angle"]).abs() < EPS
+                            {
+                                status(v + tol + EPS >= f(&r["minimum"]))
+                            } else {
+                                "unknown"
+                            },
+                            json!(v),
+                        )
+                    }
+                    "grid" => {
+                        let step = f(&r["step"]);
+                        let delta = [(x / sx, "x"), (y / sy, "y")]
+                            .into_iter()
+                            .filter(|(_, k)| {
+                                r["axis"].is_null() || r["axis"] == "both" || r["axis"] == *k
+                            })
+                            .map(|(v, _)| {
+                                let t = v.rem_euclid(step);
+                                t.min(step - t)
+                            })
+                            .fold(0., f64::max);
+                        result(status(delta <= tol + EPS), json!(delta))
+                    }
                     "edgeDistances" => {
                         let mut ok = true;
                         for k in EDGES {
@@ -452,6 +604,57 @@ fn evaluate(b: &V) -> Reply {
                 }
             }
         }
+        if let Some(fix) = r.get("fix") {
+            for finding in &findings[start..] {
+                let Some(target) = finding["target"].as_str() else {
+                    continue;
+                };
+                let row = by_id[target];
+                if row["locked"] == true || finding["status"] != "fail" {
+                    continue;
+                }
+                let mut op = fix.clone();
+                op["target"] = json!(target);
+                match s(&fix["type"]) {
+                    "scale" => {
+                        if !matches!(kind, "width" | "height") {
+                            continue;
+                        }
+                        let value = f(&finding["observed"]);
+                        if value <= 0. {
+                            continue;
+                        }
+                        let desired = r["preferred"]
+                            .as_f64()
+                            .or(r["exact"].as_f64())
+                            .unwrap_or_else(|| {
+                                value
+                                    .max(r["min"].as_f64().unwrap_or(0.))
+                                    .min(r["max"].as_f64().unwrap_or(f64::INFINITY))
+                            });
+                        if desired <= 0. {
+                            continue;
+                        }
+                        let mut t = row["transform"].clone();
+                        for i in 0..4 {
+                            t[i] = json!(f(&t[i]) * desired / value)
+                        }
+                        op = json!({"type":"setTransform","target":target,"transform":t});
+                    }
+                    "setText" if row["type"] != "text" => continue,
+                    "setStyle"
+                        if !matches!(s(&row["type"]), "text" | "rect" | "path")
+                            || !a(&d["styles"]).iter().any(|q| q["id"] == fix["style"]) =>
+                    {
+                        continue
+                    }
+                    _ => {}
+                }
+                if !proposals.iter().any(|p| p["id"] == finding["id"]) {
+                    proposals.push(json!({"id":finding["id"],"type":fix["type"],"target":target,"requiresApproval":true,"operations":[op]}))
+                }
+            }
+        }
         let st = ["fail", "unknown", "pass", "not_applicable"]
             .into_iter()
             .find(|k| findings[start..].iter().any(|v| v["status"] == *k))
@@ -476,7 +679,7 @@ fn evaluate(b: &V) -> Reply {
         "approved"
     };
     Ok(
-        json!({"revision":d["revision"],"ruleSet":book["id"],"decision":decision,"states":states,"findings":findings,"proposals":proposals,"coverage":{"applicable":applicable,"evaluated":evaluated,"passed":passed}}),
+        json!({"record":{"engine":"0.4.0-dev","document":crate::identity::fingerprint(d.clone()),"rules":crate::identity::fingerprint(book.clone()),"semantics":crate::identity::fingerprint(b.get("semantics").cloned().unwrap_or_else(||json!({}))),"unit":d["unit"],"context":b.get("context").cloned().unwrap_or_else(||json!({}))},"revision":d["revision"],"ruleSet":book["id"],"decision":decision,"states":states,"findings":findings,"proposals":proposals,"coverage":{"applicable":applicable,"evaluated":evaluated,"passed":passed}}),
     )
 }
 fn issues(report: &V) -> Vec<V> {
@@ -548,4 +751,53 @@ pub fn load_rules(data: &[u8], format: &str) -> crate::sdk::Result<V> {
         return Err(err("SHAPE", "/rules").into());
     }
     Ok(rules)
+}
+
+fn channels(color: &str) -> [u8; 3] {
+    std::array::from_fn(|i| u8::from_str_radix(&color[1 + i * 2..3 + i * 2], 16).unwrap())
+}
+fn luminance(color: &str) -> f64 {
+    channels(color)
+        .into_iter()
+        .zip([0.2126, 0.7152, 0.0722])
+        .map(|(value, weight)| {
+            let c = value as f64 / 255.;
+            weight
+                * if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+        })
+        .sum()
+}
+fn effective_dpi(d: &V, row: &V, ctx: &V) -> Option<f64> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    if row["type"] != "image" {
+        return None;
+    }
+    let c = &crate::pipeline::nodes(d)
+        .into_iter()
+        .find(|n| n["id"] == row["id"])?["content"];
+    let data = a(&d["assets"]).iter().find(|v| v["id"] == c["asset"])?["data"].as_str()?;
+    let bytes = STANDARD.decode(data.split_once(',')?.1).ok()?;
+    let (w, h) = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .into_dimensions()
+        .ok()?;
+    let ppi = if d["unit"] == "px" {
+        ctx["pixelsPerInch"].as_f64()?
+    } else {
+        96. / px(s(&d["unit"]))
+    };
+    let [x, y, cx, dy] = std::array::from_fn(|i| f(&row["matrix"][i]));
+    if (x * cx + y * dy).abs() > EPS {
+        return None;
+    }
+    let (dx, dy) = (x.hypot(y) * f(&c["width"]), cx.hypot(dy) * f(&c["height"]));
+    if dx.min(dy) <= EPS {
+        return None;
+    }
+    Some((w as f64 / dx).min(h as f64 / dy) * ppi)
 }

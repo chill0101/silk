@@ -47,11 +47,59 @@ pub(crate) fn locate(
     }
     None
 }
+fn protected(d: &V) -> HashSet<String> {
+    fn visit(items: &V, parent: bool, out: &mut HashSet<String>) -> bool {
+        let mut any = false;
+        for n in a(items) {
+            let locked = parent || n["locked"] == true;
+            let c = &n["content"];
+            let below = visit(&c["children"], locked, out);
+            if below || locked {
+                any = true;
+                out.insert(s(&n["id"]).to_owned());
+                for k in ["mask", "clipPath"] {
+                    if let Some(key) = n[k].as_str() {
+                        out.insert(key.into());
+                    }
+                }
+            }
+            if locked {
+                for k in ["style", "component"] {
+                    if let Some(key) = c[k].as_str() {
+                        out.insert(key.into());
+                    }
+                }
+            }
+        }
+        any
+    }
+    let mut out = HashSet::new();
+    for board in a(&d["artboards"]) {
+        visit(&board["children"], false, &mut out);
+    }
+    for collection in ["components", "resources"] {
+        for part in a(&d[collection]) {
+            visit(&part["children"], out.contains(s(&part["id"])), &mut out);
+        }
+    }
+    for style in a(&d["styles"]) {
+        if out.contains(s(&style["id"])) {
+            for paint in [&style["fill"], &style["stroke"]["color"]] {
+                if let Some(key) = paint["ref"].as_str() {
+                    out.insert(key.into());
+                }
+            }
+        }
+    }
+    out
+}
+
 fn edit(b: &V) -> Reply {
     let mut d = b["document"].clone();
     if f(&b["baseRevision"]) != f(&d["revision"]) {
         return Err(err("REVISION", "/baseRevision"));
     }
+    let blocked = protected(&d);
     let mut retired = HashSet::new();
     let mut changed = Vec::new();
     for (j, op) in a(&b["operations"]).iter().enumerate() {
@@ -63,6 +111,13 @@ fn edit(b: &V) -> Reply {
         } else {
             &op["target"]
         });
+        if matches!(
+            kind,
+            "setFill" | "setStopColor" | "setMasterStyle" | "setTransform" | "setEffects"
+        ) && blocked.contains(id)
+        {
+            return Err(fail("LOCKED"));
+        }
         if matches!(kind, "flowText" | "setMasterStyle") {
             for key in crate::appearance::change_many(&mut d, op)? {
                 if !changed.contains(&key) {

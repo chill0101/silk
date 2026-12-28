@@ -1,0 +1,32 @@
+# Estado de la versión 0.4 de desarrollo
+
+Esta matriz distingue recorridos probados y límites de uso. El [plan completo](planning/SILHOUETTE-FRIDAYS.md) conserva los criterios originales. Los nombres ejecutables y contratos vigentes están en las guías de esta versión.
+
+| Etapa | Implementación y evidencia | Alcance |
+|---|---|---|
+| 1. Núcleo | [Ejemplos](../examples/sdk) de Python y Rust, instalación de wheel y crate, capas, texto y revisiones | Bibliotecas locales independientes |
+| 2. Formatos | [ZIP cruzado](../conformance/portable_project.py), [raster, recorte y PDF público](../conformance/raster.py) | AI parcial, PDF rasterizado |
+| 3. Identidad | [Medición y asociaciones](../conformance/controls.py), roles y huellas de componentes | La forma visual por sí sola no acredita la marca |
+| 4. Auditoría | [Guías y reglas](CONTROLES.md), seis reglas de tarjeta, variantes y ejemplo YAML de packaging | Controles determinísticos dentro del perfil medible |
+| 5. Correcciones | [Prueba HTTP](../conformance/http_review.py) de vista previa, conflictos, aprobación y nueva auditoría | El anfitrión conserva el historial duradero |
+| 6. Edición | [Controles](../conformance/controls.py) de encuadre, sustitución, plantillas y protección | La cobertura de transparencia se muestrea |
+| 7. Manuales | [Combinación y conflictos](../conformance/workflows.py), tokens y evidencia | El OCR y la confirmación editorial dependen del anfitrión |
+| 8. Plataformas | [Worker y WASM](../web/scripts/test.mjs), [Tauri](../examples/desktop) | Chrome y flujo de fondo, corrección y PNG en Windows. [35 operadores comparados](../web/scripts/parity.mjs) sobre un documento. Las fuentes dependen del anfitrión |
+| 9. Editor | [Dos instancias](../web/scripts/editor-test.mjs), permisos, revisión e historial | Interfaz en español, integración React y Vue de ejemplo |
+| 10. Agentes | [Dos revisores restringidos y CLI](../conformance/agent_review.py), REST y MCP | El agente externo elige modelo y política de datos |
+| 11. Lotes | [Veinte resultados editables](../conformance/workflows.py) y filas inválidas aisladas | Variantes por plantilla y composición con parámetros |
+| 12. Entrega | [Compilación y pruebas](OPERACION.md), paquetes privados, flujo manual de CI | Sin publicación en registros, firma de ejecutables ni certificación multiplataforma |
+
+## Interpretación de la evidencia
+
+En la tarjeta ficticia el grupo `group42` ocupa inicialmente [400, 200, 160, 64] px. La nueva posición es [664, 452] px. Se conservan tamaño e identidad y pasan los seis controles. La guía ilustra una política de ejemplo. Para evaluar una tarjeta real hacen falta el componente aprobado, las medidas oficiales aplicables y su versión.
+
+![Vista previa de la corrección en Chrome](images/card-preview.png)
+
+Las pruebas locales incluyeron 47 escenarios base, 50 de SVG y 29 avanzados contra ambos servicios. Las pruebas de lote, archivos, agentes y navegador son adicionales. Los casos de rechazo intencionado suman errores en las métricas del servidor. Estos resultados corresponden al entorno local. El flujo remoto de CI queda disponible para ejecución manual.
+
+## Límites de fidelidad
+
+El lector recupera registros compatibles de AI, incluidas muestras con textos enlazados, símbolos y apariencia. No garantiza equivalencia con Illustrator en composiciones tipográficas, efectos propietarios ni archivos sin datos interpretables. Conservá el original. La impresión profesional requiere validar perfiles, separaciones y fuentes en un flujo de preimpresión independiente.
+
+Las medidas entre objetos usan cajas alineadas a los ejes. Ante trazos, máscaras o solapamientos complejos pueden resultar conservadoras. Revisá el objeto real antes de tomar una decisión de impresión. No hay reconocimiento visual universal ni garantía de descubrir todos los errores posibles de un manual. Cada aprobación queda limitada a reglas aplicables, evidencia y versión.

@@ -1,5 +1,7 @@
 # Silhouette Fridays · Plan de producto e implementación
 
+> Versión 0.4 en desarrollo. Consultá el [estado por etapa](../ESTADO.md), los [SDK vigentes](../SDK.md) y [los comandos de verificación](../OPERACION.md). Los ejemplos de interfaz de este plan son propuestas de diseño.
+
 **Marca:** Silhouette Fridays
 
 **Identificador técnico propuesto:** `silu`

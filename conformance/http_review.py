@@ -1,0 +1,46 @@
+"""Exercise real HTTP adapters. Record warm-loop latency separately for each host."""
+import json,sys,time,statistics
+from pathlib import Path
+from urllib.request import Request,urlopen
+from urllib.error import HTTPError
+
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/"python/src"))
+from silu.engine import check
+sample=json.loads((root/"studio/card.json").read_bytes())
+def post(route,body,expected=200):
+    request=Request(url+"/v1/"+route,data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
+    try:
+        with urlopen(request,timeout=60) as result:status,data=result.status,json.load(result)
+    except HTTPError as e:status,data=e.code,json.load(e)
+    assert status==expected,(status,str(data)[:200])
+    if status==200:
+        ref=paths["/v1/"+route]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+        check(ref.split("/")[-1]).validate(data)
+    return data
+
+records=[]
+for url in sys.argv[1:] or ("http://127.0.0.1:8010","http://127.0.0.1:8001"):
+    paths=json.load(urlopen(url+"/openapi.json"))["paths"]
+    assert len(post("agent/tools",{})["tools"])==len(paths)
+    doc=post("import",dict(format="svg",data=sample["svg"],strict=True))["document"]
+    args=dict(document=doc,rules=sample["rules"],semantics=sample["semantics"])
+    report=post("audit/run",args)
+    assert report["decision"]=="blocked"
+    params=dict(args,baseRevision=doc["revision"],proposals=[report["proposals"][0]["id"]])
+    preview=post("audit/preview",params)
+    assert preview["after"]["decision"]=="approved"
+    change=post("audit/apply",dict(params,actor="qa",approved=True))
+    assert change["after"]["record"]["document"]==post("audit/run",dict(args,document=change["document"]))["record"]["document"]
+    post("audit/apply",dict(params,actor="qa",approved=True,document=change["document"]),409)
+    post("audit/apply",dict(params,actor="qa",approved=False),422)
+    diff=post("compare",dict(before=doc,after=change["document"],artboard=doc["artboards"][0]["id"],width=428))
+    assert diff["changedPixels"]>0
+    records.append((report["record"],change["after"]["record"]))
+    timings=[]
+    for _ in range(10):
+        start=time.perf_counter()
+        assert post("audit/run",args)==report
+        timings.append((time.perf_counter()-start)*1000)
+    print(url,len(paths),"routes",diff["changedPixels"],"modified pixels, median roundtrip + response validation",round(statistics.median(timings),2),"ms")
+assert all(x==records[0] for x in records)

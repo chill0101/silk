@@ -3,5 +3,6 @@
 *.ai binary
 *.pdf binary
 *.png binary
+*.ico binary
 *.jpg binary
 *.svg -text -diff

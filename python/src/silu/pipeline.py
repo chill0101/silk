@@ -458,10 +458,42 @@ def run(route, b, core):
     d = b.get("document")
     if d:
         valid(d, "/document")
+    if route == "templates/apply":
+        from .template import apply_slots
+
+        return apply_slots(b)
+    if route == "campaign/csv":
+        from .workflows import csv_rows
+
+        return csv_rows(b)
+    if route == "frames/coverage":
+        from .frames import coverage
+
+        return coverage(b)
     if route in ("elements/insert", "frames/adjust", "frames/replace"):
         from .frames import change
 
         return change(route, b)
+    if route in ("guidelines/resolve", "guidelines/evidence", "campaign/run"):
+        from .workflows import campaign, evidence, resolve
+
+        return {
+            "guidelines/resolve": resolve,
+            "guidelines/evidence": evidence,
+            "campaign/run": campaign,
+        }[route](b)
+    if route in ("agent/context", "agent/tools"):
+        from .agents import context, registry
+
+        return registry() if route == "agent/tools" else context(b)
+    if route == "rules/compile":
+        from .policy import compile_tokens
+
+        return compile_tokens(b)
+    if route == "components/identify":
+        from .identity import identify
+
+        return identify(b)
     if route == "geometry/measure":
         from .measure import measure
 

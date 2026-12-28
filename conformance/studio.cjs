@@ -1,5 +1,5 @@
 require('node:fs').mkdirSync('work',{recursive:true})
-const {chromium}=require('playwright')
+const {chromium}=require('../web/node_modules/playwright')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{

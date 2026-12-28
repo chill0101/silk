@@ -54,4 +54,9 @@ def extend(d, ref, obj, arr, enum, key, s, flag, positive, rev, matrix, rgb):
     install(d,route,ref,obj,arr,enum,key,s,flag,rev)
     import frames
     frames.install(d,route,ref,obj,arr,enum,key,s,flag,rev,positive)
+    note=obj(dict(kind=enum("observation","hypothesis","question"),author=s,evidence=s,text=s),target=key,confidence=dict(type="number",minimum=0,maximum=1))
+    route("agent/context","AgentContext",obj(dict(document=doc),rules=ref("RuleSet"),semantics=ref("Semantics"),context=d["ControlRun"]["properties"]["context"],offset=rev,limit=dict(type="integer",minimum=1,maximum=100),notes=arr(note,0,64),manual=arr(s,0,32)),{"type":"object"})
+    route("agent/tools","ToolRegistry",obj({}),{"type":"object"})
+    import workflows
+    workflows.install(d,route,ref,obj,arr,enum,key,s,flag,rev)
     return routes

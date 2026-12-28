@@ -23,3 +23,5 @@ writeFileSync("dist/studio/index.html",readFileSync("../studio/index.html","utf8
 const card="../docs/planning/tarjeta/"
 writeFileSync("dist/example.js","export default "+JSON.stringify({svg:readFileSync(card+"front.svg","utf8"),rules:read(card+"rules.json"),semantics:read(card+"semantics.json")}))
 if(!existsSync("dist/wasm/silu_bg.wasm"))throw Error("Build the local WASM module first")
+copyFileSync("demo/desktop.html","dist/index.html")
+copyFileSync("demo/desktop.js","dist/desktop.js")

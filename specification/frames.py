@@ -27,6 +27,15 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev, positive):
     source = dict(source=ref("Document"))
     result = {"type": "object"}
     route(
+        "frames/coverage",
+        "Coverage",
+        obj(
+            dict(document=ref("Document"), target=key),
+            width=dict(type="integer", minimum=16, maximum=2048),
+        ),
+        result,
+    )
+    route(
         "elements/insert",
         "InsertDesign",
         obj(

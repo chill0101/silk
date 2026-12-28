@@ -141,7 +141,19 @@ def measure(b):
             visible=painted,
             uncertain=clipped or box is None,
             colors=colors,
+            solidFill=bool(style.get("fill"))
+            and style.get("fillOpacity", 1) == 1
+            and opacity == 1
+            and not clipped,
             family=c.get("family"),
+            fontSize=c.get("fontSize"),
+            fontWeight=c.get("typography", {}).get("weight"),
+            leading=c.get("typography", {}).get("leading"),
+            overflow=c.get("overflow"),
+            characters=len(c["value"]) if kind == "text" else None,
+            colorSpaces=[
+                v["type"] for v in (style.get("fill"), stroke.get("color")) if v
+            ],
             role=bind.get("role"),
             component=bind.get("component", c.get("component")),
             variant=bind.get("variant"),
@@ -155,4 +167,7 @@ def measure(b):
     for board in d["artboards"]:
         for n in board["children"]:
             visit(n, IDENTITY, 1, False, False, None, [])
+    from .identity import annotate
+
+    annotate(d, rows, bindings)
     return rows

@@ -3,6 +3,9 @@ default-run = "silu"
 name = "silu"
 version = "0.4.0-dev"
 edition = "2021"
+publish = false
+description = "Silhouette Fridays native design, import and review engine"
+include = ["src/**", "specification/**", "Cargo.toml", "Cargo.lock"]
 [lib]
 crate-type = ["rlib","cdylib"]
 
@@ -24,6 +27,7 @@ path = "src/bin/server.rs"
 required-features = ["server"]
 
 [dependencies]
+csv="1.3"
 jsonschema = { version = "0.33", default-features = false }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 axum = {version="0.8", optional=true}

@@ -2,7 +2,9 @@
 use crate::{engine::err, execute, validate};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
-use std::{fmt, path::Path};
+use std::fmt;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Error(pub Value);
@@ -60,6 +62,7 @@ impl Format {
             },
         )
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn from_path(path: &Path) -> Result<Self> {
         Self::parse(path.extension().and_then(|v| v.to_str()).unwrap_or(""))
     }
@@ -160,6 +163,17 @@ impl Design {
         }
         items.retain(|n| n["content"]["type"] == "layer");
         items
+    }
+    pub fn assets(&self) -> Vec<crate::Asset> {
+        crate::engine::a(&self.document["assets"])
+            .iter()
+            .map(|v| crate::Asset {
+                id: v["id"].as_str().unwrap().into(),
+                kind: v["kind"].as_str().unwrap().into(),
+                sha256: v["sha256"].as_str().unwrap().into(),
+                data: v["data"].as_str().map(String::from),
+            })
+            .collect()
     }
     pub fn measure(&self, semantics: &Value) -> Result<Value> {
         let mut req = json!({"document":self.document});

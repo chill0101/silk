@@ -148,6 +148,12 @@ class Design:
             if n["content"]["type"] == "layer"
         ]
 
+    @property
+    def assets(self):
+        from .policy import Asset
+
+        return [Asset(**v) for v in self._doc["assets"]]
+
     def measure(self, **options: Any) -> list[Data]:
         return execute("geometry/measure", {**options, "document": self._doc})[
             "objects"

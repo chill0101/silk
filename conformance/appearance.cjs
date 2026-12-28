@@ -1,4 +1,4 @@
-const {chromium}=require("playwright")
+const {chromium}=require('../web/node_modules/playwright')
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})

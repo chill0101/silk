@@ -121,7 +121,17 @@ pub fn change(route: &str, b: &V) -> Reply {
     if d.get("resources").is_none() {
         d["resources"] = json!([])
     }
-    let prefix = format!("placed{rev}_");
+    let raw = d.to_string();
+    let used: std::collections::HashSet<_> = regex::Regex::new(r#""id":"placed([0-9]+)_"#)
+        .unwrap()
+        .captures_iter(&raw)
+        .filter_map(|v| v[1].parse::<u64>().ok())
+        .collect();
+    let mut i = rev;
+    while used.contains(&i) {
+        i += 1;
+    }
+    let prefix = format!("placed{i}_");
     let mut path = String::new();
     let mut target;
     if route == "elements/insert" {
@@ -246,5 +256,66 @@ pub fn change(route: &str, b: &V) -> Reply {
     valid(&d)?;
     Ok(
         json!({"document":d,"changed":[id],"simulated":false,"coverage":{"bounds":covered,"alpha":if covered{"unknown"}else{"gap"}}}),
+    )
+}
+
+pub fn coverage(b: &V) -> Reply {
+    let mut d = b["document"].clone();
+    let mut target = crate::pipeline::nodes(&d)
+        .into_iter()
+        .find(|x| x["id"] == b["target"])
+        .ok_or_else(|| err("REFERENCE", ""))?
+        .clone();
+    if target["frame"].is_null() || target["content"]["type"] != "group" {
+        return Err(err("OPERATION", "/target"));
+    }
+    let frame = target["frame"].clone();
+    target["transform"] = json!([1, 0, 0, 1, 0, 0]);
+    let mut sheet = d["artboards"][0].clone();
+    sheet["width"] = frame["width"].clone();
+    sheet["height"] = frame["height"].clone();
+    sheet["children"] = json!([target]);
+    d["artboards"] = json!([sheet]);
+    d["losses"] = json!([]);
+    let sample = |doc: &V| {
+        crate::media::render(
+            &json!({"document":crate::pipeline::expand(doc)?,"artboard":sheet["id"],"strict":false,"format":"png","width":b["width"].as_f64().unwrap_or(256.) as usize}),
+        )
+    };
+    let (actual, loss, _) = sample(&d)?;
+    let lookup: std::collections::HashSet<_> =
+        a(&d["styles"]).iter().map(|x| s(&x["id"])).collect();
+    let key = (0..=lookup.len())
+        .map(|i| format!("proofInk{i}"))
+        .find(|k| !lookup.contains(k.as_str()))
+        .unwrap();
+    d["styles"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":key,"fill":{"type":"srgb","channels":[1,1,1]}}));
+    target["opacity"] = json!(1);
+    target["visible"] = json!(true);
+    target["content"] =
+        json!({"type":"rect","style":key,"width":frame["width"],"height":frame["height"]});
+    d["artboards"][0]["children"] = json!([target]);
+    let (reference, _, _) = sample(&d)?;
+    let (mut pixels, mut gaps) = (0, 0);
+    for (r, p) in reference.pixels().iter().zip(actual.pixels()) {
+        if r.alpha() >= 250 {
+            pixels += 1;
+            if p.alpha().saturating_add(2) < r.alpha() {
+                gaps += 1
+            }
+        }
+    }
+    let status = if pixels == 0 || !a(&loss).is_empty() || !a(&b["document"]["losses"]).is_empty() {
+        "unknown"
+    } else if gaps > 0 {
+        "gap"
+    } else {
+        "covered"
+    };
+    Ok(
+        json!({"width":actual.width(),"height":actual.height(),"pixels":pixels,"gaps":gaps,"status":status}),
     )
 }

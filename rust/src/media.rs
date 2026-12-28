@@ -77,7 +77,7 @@ fn native(d: &V, b: &V, pix: &mut Pixmap) -> bool {
     }
     true
 }
-fn render(b: &V) -> Result<(Pixmap, V, &'static str), V> {
+pub(crate) fn render(b: &V) -> Result<(Pixmap, V, &'static str), V> {
     let d = &b["document"];
     let board = find(&d["artboards"], &b["artboard"])?;
     let units = match s(&d["unit"]) {
@@ -115,7 +115,8 @@ fn render(b: &V) -> Result<(Pixmap, V, &'static str), V> {
         s(&svg["data"]),
         r#" font-family="${1}, Liberation Sans, sans-serif""#,
     );
-    let tree = usvg::Tree::from_str(&xml, &OPTIONS.read().unwrap()).map_err(|_| err("OPERATION", "/render"))?;
+    let tree = usvg::Tree::from_str(&xml, &OPTIONS.read().unwrap())
+        .map_err(|_| err("OPERATION", "/render"))?;
     let t = Transform::from_scale(
         w as f32 / tree.size().width(),
         h as f32 / tree.size().height(),
@@ -192,6 +193,21 @@ pub fn import_raster(b: &V) -> Reply {
 }
 pub fn output(b: &V, payload: &V) -> Reply {
     let (pix, losses, backend) = render(payload)?;
+    #[cfg(target_arch = "wasm32")]
+    let losses = {
+        let mut out = losses;
+        if OPTIONS.read().unwrap().fontdb.len() == 0
+            && nodes(&payload["document"])
+                .iter()
+                .any(|n| n["content"]["type"] == "text")
+        {
+            if b["strict"] == true {
+                return Err(err("LOSS", "/fonts"));
+            }
+            out.as_array_mut().unwrap().push(json!({"feature":"fonts","status":"discarded","detail":"Register a font before rendering text in WASM"}));
+        }
+        out
+    };
     let (mime, data) = if b["format"] == "pdf" {
         ("application/pdf", portable::write(b, &pix)?)
     } else if matches!(s(&b["format"]), "webp" | "jpg" | "jpeg") {
@@ -304,7 +320,8 @@ pub fn measure(value: &str, font: &str) -> Result<f64, V> {
         esc(font),
         esc(value)
     );
-    let tree = usvg::Tree::from_str(&xml, &OPTIONS.read().unwrap()).map_err(|_| err("OPERATION", "/headline"))?;
+    let tree = usvg::Tree::from_str(&xml, &OPTIONS.read().unwrap())
+        .map_err(|_| err("OPERATION", "/headline"))?;
     let mut pix = Pixmap::new(8192, 96).unwrap();
     resvg::render(&tree, Transform::identity(), &mut pix.as_mut());
     let right = pix
@@ -319,13 +336,15 @@ pub fn measure(value: &str, font: &str) -> Result<f64, V> {
     Ok(((right as f64 - 4.) / 48. + 0.04).max(0.4))
 }
 
-#[cfg(target_arch="wasm32")]
+#[cfg(target_arch = "wasm32")]
 #[wasm_bindgen::prelude::wasm_bindgen]
-pub fn register_font(data:&[u8])->bool{
- if data.len()>16*1024*1024{return false;}
- let mut opts=OPTIONS.write().unwrap();
- let db=opts.fontdb_mut();
- let before=db.len();
- db.load_font_data(data.to_vec());
- db.len()>before
+pub fn register_font(data: &[u8]) -> bool {
+    if data.len() > 16 * 1024 * 1024 {
+        return false;
+    }
+    let mut opts = OPTIONS.write().unwrap();
+    let db = opts.fontdb_mut();
+    let before = db.len();
+    db.load_font_data(data.to_vec());
+    db.len() > before
 }

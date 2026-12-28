@@ -1,0 +1,18 @@
+version: draft-1
+id: packaging
+units: mm
+selector:
+  id: sello
+rules:
+  - id: requerido
+    check: count
+    exact: 1
+  - id: ubicacion
+    check: edgeDistances
+    left: {min: 4, max: 6, preferred: 5}
+    top: {min: 4, max: 6, preferred: 5}
+    proposal: translate
+  - id: proporcion
+    check: aspectRatio
+    exact: 1
+    tolerance: 0.01

@@ -3,13 +3,20 @@
 import json
 import sys
 
+from .agents import PATHS
 from .contract import schema
 from .engine import ROUTES, Fault, execute
 
 tools = {"design_" + k.replace("/", "_"): k for k in ROUTES}
 
 
-def handle(req):
+def handle(req, read_only=False):
+    def allowed(route):
+        return not read_only or PATHS["/v1/" + route]["post"]["x-permission"] in (
+            "read",
+            "simulate",
+        )
+
     method = req.get("method")
     if "id" not in req:
         return None
@@ -19,7 +26,7 @@ def handle(req):
         result = {
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "design-python", "version": "0.3.0"},
+            "serverInfo": {"name": "design-python", "version": "0.4.0-dev"},
         }
     elif method == "ping":
         result = {}
@@ -28,17 +35,20 @@ def handle(req):
             "tools": [
                 {
                     "name": name,
-                    "description": "POST /v1/" + route,
+                    "description": PATHS["/v1/" + route]["post"]["summary"],
                     "inputSchema": {
                         **schema["$defs"][ROUTES[route]],
                         "$defs": schema["$defs"],
                     },
                 }
                 for name, route in tools.items()
+                if allowed(route)
             ]
         }
     elif method == "tools/call" and args.get("name") in tools:
         try:
+            if not allowed(tools[args["name"]]):
+                raise Fault("LOCKED", "/permission")
             value = execute(tools[args["name"]], args.get("arguments", {}))
             result = {
                 "isError": False,
@@ -63,7 +73,7 @@ def main():
         try:
             if len(line) > 50331648:
                 raise ValueError
-            reply = handle(json.loads(line))
+            reply = handle(json.loads(line), "--read-only" in sys.argv)
         except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
             reply = {
                 "jsonrpc": "2.0",

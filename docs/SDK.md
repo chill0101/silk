@@ -1,0 +1,53 @@
+# SDK nativos y datos portables
+
+Usá la biblioteca en el proceso de la aplicación. Ambos motores trabajan con el [modelo](../specification/model.schema.json). Las operaciones compuestas también están disponibles mediante `execute` en Python y las rutas del [contrato](../specification/openapi.json). El adaptador HTTP es opcional.
+
+## Python
+
+Desde la raíz ejecutá `uv sync --project python --locked` y `uv run --project python python examples/sdk/python_demo.py .`. Para instalar en otro proyecto usá `uv add /ruta/al/wheel.whl` con el archivo real. [Ejemplo completo](../examples/sdk/python_demo.py).
+
+```python
+from silu import Design, Project, Session
+d = Design.open("fixtures/advanced.ai")
+print(d.inspection, d.layers, d.components)
+s = Session(d)
+ops = [{"type": "setText", "target": "text1", "value": "Viernes"}]
+preview = d.preview(ops)
+changed = s.apply(ops, base_revision=d.revision)
+Project(changed).save("editable.zip")
+restored = Project.open("editable.zip")
+changed.export("viernes.svg")
+previous = s.undo()
+```
+
+`Design.from_bytes` recibe los bytes y el formato. `render` devuelve un objeto con datos y pérdidas en memoria. `export` escribe a disco. Para exportar un sector usá `artboard` junto con `region=[x,y,ancho,alto]`. Para aislar una capa usá `layer`. Verificá la cobertura de fuentes y los avisos de la salida antes de distribuirla.
+
+## Rust
+
+Desde la raíz ejecutá `cargo run --locked --manifest-path examples/sdk/rust/Cargo.toml -- .`. En otro proyecto agregá `silu = { path = "../Motor-Diseno/rust" }` y `serde_json = "1"` a las dependencias. También podés descomprimir el archivo .crate como tar.gz y apuntar a la carpeta resultante. [Programa completo](../examples/sdk/rust/src/main.rs).
+
+```rust
+use silu::{Design, Format, Session};
+use serde_json::json;
+fn main() -> Result<(), silu::Error> {
+    let d = Design::open("fixtures/advanced.ai")?;
+    let mut session = Session::new(d);
+    let edit = json!({"type":"setText","target":"text1","value":"Viernes"});
+    let next = session.apply(&[edit], 0)?;
+    let result = next.render(Format::Svg, &json!({}))?;
+    assert!(!result.data.is_empty());
+    Ok(())
+}
+```
+
+Una revisión obsoleta invalida el lote entero. Deshacer y rehacer avanzan la revisión. Para múltiples clientes guardá la revisión real en tu almacenamiento y hacé la escritura condicional sobre ella. El historial en memoria pertenece a la sesión.
+
+## Intercambio entre aplicaciones
+
+Un ZIP se abre con un descompresor común. `project.json` identifica las partes y `document.json` conserva el modelo completo. Las mesas SVG y los recursos pueden recuperarse individualmente. Las reglas, los vínculos semánticos y la auditoría pueden acompañar el proyecto. Son convenciones públicas de este repositorio sobre formatos abiertos. Un editor SVG genérico puede perder información extra.
+
+Conservá una copia original antes de editar una mesa por fuera. Al detectar cambios externos el lector reconstruye desde SVG y descarta asociaciones o resultados que ya no puede garantizar. Reasigná roles, auditá y guardá como una revisión nueva. El lector limita la expansión a 96 MiB y 2048 entradas y rechaza rutas inseguras. [Prueba cruzada](../conformance/portable_project.py).
+
+Para migrar un flujo anterior conservá los originales, reemplazá las importaciones locales por `from silu import Design`, abrí el JSON validado, exportá un ZIP nuevo y compará inventario, imágenes y auditoría. La compatibilidad de versiones futuras requiere una migración explícita. Mantené las versiones de SDK y esquema juntas.
+
+Los PDF de publicación contienen una imagen por salida. `embedModel=True` adjunta datos editables que pueden incluir otras mesas o capas ocultas. Reservá esa opción para intercambio interno. Para AI revisá `inspection` antes de inferir roles. Una imagen aplanada conserva una sola capa raster.

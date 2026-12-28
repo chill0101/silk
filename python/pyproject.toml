@@ -8,8 +8,8 @@ dependencies = [
     "pillow>=13.0.0",
     "pypdf>=7.4.2",
     "resvg-py>=0.6.0",
-
     "zstandard>=0.26.0",
+    "regex>=2024.11.6",
 ]
 
 [build-system]
@@ -20,6 +20,7 @@ build-backend = "uv_build"
 server = ["fastapi>=0.168.5", "uvicorn>=0.58.0"]
 
 [project.scripts]
+silu = "silu.cli:main"
 silu-mcp = "silu.mcp_server:main"
 
 [dependency-groups]

@@ -89,7 +89,14 @@ def change(route, b):
         raise Fault("REVISION", "/baseRevision")
     if d["revision"] >= 2147483647:
         raise Fault("LIMIT")
-    prefix = f"placed{int(d['revision'])}_"
+    import json
+    import re
+
+    taken = set(re.findall(r'"id":\s*"(placed[0-9]+_)', json.dumps(d)))
+    i = int(d["revision"])
+    while f"placed{i}_" in taken:
+        i += 1
+    prefix = f"placed{i}_"
     if route == "elements/insert":
         board = find(d["artboards"], b["artboard"])
         children = board["children"]
@@ -178,3 +185,53 @@ def change(route, b):
         simulated=False,
         coverage=dict(bounds=covered, alpha="unknown" if covered else "gap"),
     )
+
+
+def coverage(b):
+    """Compare the isolated frame against the same mask filled with white."""
+    from .engine import core
+    from .media import render
+    from .pipeline import expand, nodes
+
+    d = deepcopy(b["document"])
+    target = deepcopy(find(nodes(d), b["target"]))
+    if "frame" not in target or target["content"]["type"] != "group":
+        raise Fault("OPERATION", "/target")
+    frame = target["frame"]
+    target["transform"] = [1, 0, 0, 1, 0, 0]
+    sheet = d["artboards"][0]
+    sheet.update(width=frame["width"], height=frame["height"], children=[target])
+    d["artboards"] = [sheet]
+    d["losses"] = []
+    req = dict(
+        artboard=sheet["id"], strict=False, format="png", width=b.get("width", 256)
+    )
+
+    def sample():
+        im, losses, _ = render(dict(req, document=d), expand(d), core)
+        return im.getchannel("A").tobytes(), im.width, im.height, losses
+
+    alpha, w, h, loss = sample()
+    lookup = {x["id"] for x in d["styles"]}
+    key = next(
+        "proofInk" + str(i)
+        for i in range(len(lookup) + 1)
+        if "proofInk" + str(i) not in lookup
+    )
+    d["styles"].append(dict(id=key, fill=dict(type="srgb", channels=[1, 1, 1])))
+    target.update(
+        opacity=1,
+        visible=True,
+        content=dict(
+            type="rect", style=key, width=frame["width"], height=frame["height"]
+        ),
+    )
+    ref, _, _, _ = sample()
+    pixels = sum(v >= 250 for v in ref)
+    gaps = sum(v >= 250 and a + 2 < v for v, a in zip(ref, alpha))
+    status = (
+        "unknown"
+        if not pixels or loss or b["document"]["losses"]
+        else ("gap" if gaps else "covered")
+    )
+    return dict(width=w, height=h, pixels=pixels, gaps=gaps, status=status)

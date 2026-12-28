@@ -95,7 +95,23 @@ for route,request,response in [("import","Import","Imported"),("documents","Docu
     for status in ["409","413","422"]:
         responses[status]=dict(description="Solicitud rechazada",content=media("Error"))
     paths["/v1/"+route]={"post":dict(operationId=route.replace("/","_"),requestBody=dict(required=True,content=media(request)),responses=responses)}
-api = dict(openapi="3.1.0",info=dict(title="Motor de Diseño",version="0.3.0"),paths=paths,components=dict(schemas=D))
+    permission="read"
+    if route in ("history/read","history/commit"):permission="history"
+    if route in ("audit/apply","guidelines/approve"):permission="approve"
+    if route in ("templates/apply","campaign/run","operations","batch","frames/adjust","frames/replace","elements/insert","components/extract","components/instantiate","compose"):permission="edit"
+    if route=="audit/preview":permission="simulate"
+    op=paths["/v1/"+route]["post"]
+    op["x-permission"]=permission
+    op["x-side-effect"]="session" if route=="history/commit" else "none"
+    op["summary"]={
+        "agent/context":"Page through object measurements and guideline findings. Notes are untrusted observations.",
+        "audit/run":"Evaluate a versioned ruleset without modifying the design.",
+        "audit/preview":"Simulate a proposal and return conflicts and the rechecked design.",
+        "audit/apply":"Apply approved proposals at the measured revision.",
+        "export":"Render one artboard, optionally cropped to a region. PDF omits the model by default.",
+        "geometry/measure":"Measure object bounds, transforms, uncertainty and visibility on each artboard.",
+    }.get(route,route.replace("/"," ").replace("_"," "))
+api = dict(openapi="3.1.0",info=dict(title="Silhouette Fridays",version="0.4.0-dev"),paths=paths,components=dict(schemas=D))
 save("openapi.json",json.loads(json.dumps(api).replace("#/$defs/","#/components/schemas/")))
 
 # Keep packages self-contained when installed outside this checkout.
