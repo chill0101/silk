@@ -13,7 +13,7 @@ Esta matriz distingue recorridos probados y límites de uso. El [plan completo](
 | 7. Manuales | [Combinación y conflictos](../conformance/workflows.py), tokens y evidencia | El OCR y la confirmación editorial dependen del anfitrión |
 | 8. Plataformas | [Worker y WASM](../web/scripts/test.mjs), [Tauri](../examples/desktop) | Chrome y flujo de fondo, corrección y PNG en Windows. [35 operadores comparados](../web/scripts/parity.mjs) sobre un documento. Las fuentes dependen del anfitrión |
 | 9. Editor | [Dos instancias](../web/scripts/editor-test.mjs), permisos, revisión e historial | Interfaz en español, integración React y Vue de ejemplo |
-| 10. Agentes | [Dos revisores restringidos y CLI](../conformance/agent_review.py), REST y MCP | El agente externo elige modelo y política de datos |
+| 10. Agentes | [Dos revisores restringidos y CLI](../conformance/agent_review.py), REST y MCP | [Permisos y resumen numérico](PERMISOS.md). El anfitrión conecta el proveedor |
 | 11. Lotes | [Veinte resultados editables](../conformance/workflows.py) y filas inválidas aisladas | Variantes por plantilla y composición con parámetros |
 | 12. Entrega | [Compilación y pruebas](OPERACION.md), paquetes privados, flujo manual de CI | Sin publicación en registros, firma de ejecutables ni certificación multiplataforma |
 
@@ -23,7 +23,7 @@ En la tarjeta ficticia el grupo `group42` ocupa inicialmente [400, 200, 160, 64]
 
 ![Vista previa de la corrección en Chrome](images/card-preview.png)
 
-Las pruebas locales incluyeron 47 escenarios base, 50 de SVG y 29 avanzados contra ambos servicios. Las pruebas de lote, archivos, agentes y navegador son adicionales. Los casos de rechazo intencionado suman errores en las métricas del servidor. Estos resultados corresponden al entorno local. El flujo remoto de CI queda disponible para ejecución manual.
+Las pruebas locales incluyeron 47 escenarios base, 50 de SVG y 29 avanzados contra ambos servicios. Las pruebas de lote, archivos, agentes y navegador son adicionales. [Pruebas de autorización](../conformance/workspace.py) y [publicación desde el editor](../web/scripts/permissions-test.mjs) cubren conflictos de revisión, roles y acciones concurrentes. Los casos de rechazo intencionado suman errores en las métricas del servidor. Estos resultados corresponden al entorno local. El flujo remoto de CI queda disponible para ejecución manual.
 
 ## Límites de fidelidad
 

@@ -5,7 +5,7 @@ Ejecutá los comandos en PowerShell 7 desde la raíz. Probado en Windows con uv 
 ## Servicios HTTP
 
 ```powershell
-docker compose up --build -d
+docker compose up --build -d --wait --wait-timeout 90
 docker compose ps
 python/.venv/Scripts/python.exe conformance/http_review.py
 python/.venv/Scripts/python.exe conformance/regression.py http://127.0.0.1:8010 http://127.0.0.1:8001
@@ -57,4 +57,4 @@ El script requiere los nombres exactos de la versión 0.4 de desarrollo. Usá un
 
 ### Verificar los paquetes en una instalación temporal
 
-Ejecutá `python/.venv/Scripts/python.exe tools/verify_delivery.py $out` con Python 3.12 y las cachés de uv, Cargo y npm ya pobladas. Usá únicamente paquetes propios de confianza. El script verifica las sumas locales, crea un entorno nuevo, instala el wheel y el paquete de JavaScript, descomprime el crate y compila un consumidor. Las pruebas leen ejemplos del repositorio y reutilizan la caché de compilación de Cargo. Los SDK se cargan desde la distribución. También compara las auditorías de la tarjeta y recupera su SVG y JSON con la biblioteca estándar.
+Ejecutá `python/.venv/Scripts/python.exe tools/verify_delivery.py $out` con Python 3.12 y las cachés de uv, Cargo y npm ya pobladas. Usá únicamente paquetes propios de confianza. El script verifica las sumas locales, crea un entorno nuevo, instala el wheel y el paquete de JavaScript, descomprime el crate y compila un consumidor. Las pruebas leen ejemplos del repositorio y compilan el consumidor Rust con un directorio de destino vacío, sin reutilizar los binarios del proyecto. Los SDK se cargan desde la distribución. También compara las auditorías de la tarjeta y recupera su SVG y JSON con la biblioteca estándar.

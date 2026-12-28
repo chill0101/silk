@@ -9,8 +9,9 @@ export interface EditorOptions {
 export interface Controls{
  snapshot():Snapshot
  select(id:string|null):void
- undo():void
- redo():void
+ undo():Promise<void>
+ redo():Promise<void>
+ publish(format:'png'|'svg'|'jpg'|'webp'|'pdf'|'json'):Promise<void>
  audit():Promise<Record<string,unknown>>
  review():Promise<void>
  insert(file:File,mode?:'background'|'insert'):Promise<unknown>

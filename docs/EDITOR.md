@@ -39,3 +39,13 @@ En el panel Insertar agregá un archivo. Elegí un fondo para encuadrarlo, edit�
 `new Silu()` inicia Rust local en un Worker. `new Silu(new Http(base))` usa el adaptador REST. `Host` delega en una función de la aplicación. En el navegador registrá las fuentes autorizadas mediante `await wasm.registerFont(arrayBuffer)` antes de rasterizar texto. El Worker carece de acceso a las fuentes del sistema. Comprobá `losses` y usá exportación estricta para impedir degradaciones. Una fuente visible en la página puede faltar en la imagen exportada.
 
 El [ejemplo Windows con Tauri](../examples/desktop) incorpora la interfaz local y enlaza Rust mediante IPC. Requiere WebView2. Cerrá la aplicación para liberar la sesión. El ejecutable de desarrollo se entrega sin firma ni instalador.
+
+Consultá [Permisos por proyecto y revisión asistida](PERMISOS.md) para integrar la sesión nativa con la identidad autenticada de cada persona o agente.
+
+## Política y ciclo de escritura
+
+Usá `await session.undo()`, `await session.redo()` y `await session.publish("png")`. El modo estricto comprueba tanto las operaciones como los cambios de componentes y el historial. Una operación rechazada conserva el documento y la posición del historial. El modo de revisión y `permissions.save: false` desactivan el autoguardado del anfitrión. Los guardados se envían en orden y cada uno recibe una copia de la revisión correspondiente.
+
+Con `requireApproval: true` el editor audita antes de descargar el diseño o el proyecto. Los borradores que recibe el callback de persistencia siguen siendo editables aunque fallen controles. La descarga se cancela si cambian la revisión, los vínculos o las reglas durante la comprobación. Para limitar la distribución de proyectos completos o datos internos, desactivá la exportación en el cliente y usá `host.call(actor, "publish", payload)` en el proceso autorizado.
+
+El evento `silu-approval` incluye actor declarado, revisión de origen, revisión resultante, propuestas, operaciones y registros de auditoría. `silu-saved` confirma un guardado exitoso del anfitrión. Los eventos del navegador son informativos. Para la trazabilidad autoritativa registrá la acción en el servicio que autentica al actor.

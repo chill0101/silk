@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 if not defined DESIGN_PY_PORT set "DESIGN_PY_PORT=8010"
-docker compose up --build -d
+docker compose up --build -d --wait --wait-timeout 90
 if errorlevel 1 goto failure
 for %%P in (%DESIGN_PY_PORT% 8001) do (
   curl.exe -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 5 -o NUL "http://127.0.0.1:%%P/studio/app.js"

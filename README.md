@@ -4,11 +4,11 @@ Motor gráfico y editor embebible para crear, revisar y corregir diseños. El id
 
 Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill0101/trazo`. El nombre del repositorio se conserva para mantener los enlaces.
 
-[Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Compilación y pruebas](docs/OPERACION.md)
+[Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
 
 ## Probar una corrección
 
-En Windows con Docker Desktop iniciado, ejecutá `Iniciar-Silhouette-Fridays.cmd`. En otras plataformas usá `docker compose up --build -d`. Abrí el [editor Python](http://127.0.0.1:8010/) o el [editor Rust](http://127.0.0.1:8001/).
+En Windows con Docker Desktop iniciado, ejecutá `Iniciar-Silhouette-Fridays.cmd`. En otras plataformas usá `docker compose up --build -d --wait --wait-timeout 90`. Abrí el [editor Python](http://127.0.0.1:8010/) o el [editor Rust](http://127.0.0.1:8001/).
 
 1. En **Controles**, elegí **Abrir ejemplo de tarjeta**. La pieza [front.svg](docs/planning/tarjeta/front.svg) usa una marca ficticia y seis [reglas de demostración](docs/planning/tarjeta/rules.json). Los [roles confirmados](docs/planning/tarjeta/semantics.json) se guardan aparte.
 2. Elegí **Ver propuesta**. El margen derecho es 296 px y el inferior 276 px. La corrección desplaza la marca 264 px a la derecha y 252 hacia abajo y conserva el tamaño de 160 × 64 px.
@@ -63,7 +63,7 @@ Para incorporar la biblioteca a un programa usá una dependencia de ruta al dire
 - AI, EPS de Illustrator y PDF se abren según el perfil disponible. El lector recupera capas y elementos cuando existen registros compatibles. Las estructuras propietarias tienen [límites documentados](ILLUSTRATOR.md). Revisá siempre las pérdidas y la procedencia.
 - PNG, JPG y WebP se importan como imágenes. Al exportar PDF se rasteriza una mesa sobre blanco. El modelo editable queda fuera salvo que se pida expresamente. El motor no escribe AI nativo.
 
-El servicio está configurado para uso local. Antes de conectar clientes externos, implementá permisos, autenticación y separación de datos en el anfitrión. La confirmación de una propuesta es un dato de la operación y por sí sola no autentica al actor.
+Para restringir herramientas por persona o agente, instanciá [Workspace](docs/PERMISOS.md) en el anfitrión de confianza. El servicio está configurado para uso local. Antes de conectar clientes externos, implementá permisos, autenticación y separación de datos en el anfitrión. La confirmación de una propuesta es un dato de la operación y por sí sola no autentica al actor.
 
 ## Referencias
 

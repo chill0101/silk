@@ -6,9 +6,11 @@ from .policy import Asset, AuditReport, ChangeSet, Registry, RuleSet, excerpts
 from .project import Project
 from .sdk import Design, Export, Session
 from .template import Template
+from .workspace import Workspace
 
 __all__ = [
     "Template",
+    "Workspace",
     "Registry",
     "RuleSet",
     "AuditReport",

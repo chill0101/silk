@@ -99,20 +99,30 @@ const database=embedded?null:new Promise((resolve,reject)=>{
  req.onsuccess=()=>resolve(req.result)
  req.onerror=()=>reject(req.error)
 }).catch(()=>null)
-function local(db,save){
- if(embedded)return save?bridge.save?.(structuredClone(state)):bridge.load?.()
+function local(db,save,snapshot=state){
+ if(embedded)return save?bridge.save?.(structuredClone(snapshot)):bridge.load?.()
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('local',save?'readwrite':'readonly'),store=tx.objectStore('local')
-  const req=save?store.put(state,'current'):store.get('current')
+  const req=save?store.put(snapshot,'current'):store.get('current')
   tx.oncomplete=()=>resolve(req.result)
   tx.onabort=()=>reject(tx.error)
  })
 }
+let saveQueue=Promise.resolve()
 async function persist(){
- if(embedded&&!bridge.save){$('saved').textContent='En memoria';return}
+ if(embedded&&(bridge.permissions?.save===false||bridge.mode==='review'||!bridge.save)){$('saved').textContent='En memoria';return}
  $('saved').textContent='Guardando…'
- try{await local(await database,true);$('saved').textContent='Guardado local'}
- catch{$('saved').textContent='Sin copia local · usá Guardar'}
+ const snapshot=state
+ const job=saveQueue.then(async()=>local(await database,true,snapshot))
+ saveQueue=job.catch(()=>{})
+ try{
+  await job
+  if(snapshot===state)$('saved').textContent=embedded?'Guardado':'Guardado local'
+  if(embedded)notify('saved',{revision:snapshot.doc.revision})
+ }catch(e){
+  if(snapshot===state)$('saved').textContent='Sin copia local · usá Guardar'
+  notify('error',{message:e.message,action:'save',revision:snapshot.doc.revision})
+ }
 }
 let state,zoom,resources=false,expanded=new Set(),generation=0
 const historyBack=[],forward=[],uid=()=> 'n'+crypto.randomUUID(),doc=()=>state.doc,board=()=>doc().artboards[state.index]
@@ -124,9 +134,18 @@ function nodes(list,locked=false,parents=[],map=new Map()){
  return map
 }
 const tree=()=>nodes(board().children),selected=()=>tree().get(state.sel)
+function assertCurrent(base){
+ if(state.doc!==base.doc||state.index!==base.index||state.rules!==base.rules||state.semantics!==base.semantics)
+  throw Error('El proyecto cambió. Repetí la operación.')
+}
+function policyChanged(next){
+ return ['rules','semantics','guide','template','tokens'].some(k=>next[k]!==state[k])
+}
 function commit(next,remember=true){
- if(remember&&state&&state.doc!==next.doc)deny('edit')
- if(remember&&state&&next.rules!==state.rules&&state.doc===next.doc)deny('configure')
+ if(remember&&state){
+  if(state.doc!==next.doc||next.name!==state.name||next.grid!==state.grid)deny('edit')
+  if(policyChanged(next))deny('configure')
+ }
  if(remember&&state){
   historyBack.push(state);forward.length=0
   if(historyBack.length>25)historyBack.shift()
@@ -154,14 +173,20 @@ function commit(next,remember=true){
  }
 }
 const project=(doc,name,inspection)=>commit({doc,name,inspection,index:0,sel:null})
-function travel(from,to){if(from.length){
+async function travel(from,to){if(from.length){
  deny('edit')
- const prev=from.pop()
+ const base=state,prev=from.at(-1)
+ if(policyChanged(prev))deny('configure')
+ if(bridge?.policy==='strict'){
+  await checkEdit(prev.doc,base)
+  assertCurrent(base)
+  if(prev!==from.at(-1))throw Error('El historial cambió.')
+ }
  if(doc().revision>=2147483647)throw Error('Límite de revisiones')
- to.push(state);commit({...prev,doc:{...prev.doc,revision:doc().revision+1}},false)
+ from.pop();to.push(state);commit({...prev,doc:{...prev.doc,revision:doc().revision+1}},false)
 }}
 click('undo',()=>travel(historyBack,forward));click('redo',()=>travel(forward,historyBack))
-$('name').onchange=()=>commit({...state,name:$('name').value.trim()||'Sin título'})
+$('name').onchange=act(()=>{try{commit({...state,name:$('name').value.trim()||'Sin título'})}finally{$('name').value=state.name}})
 function edit(change,patch={}){
  const job=applyEdit(change,patch)
  pendingEdit=job
@@ -174,8 +199,7 @@ async function applyEdit(change,patch){
  change(d,a,nodes(a.children))
  d.revision++
  await api('documents',d)
- await checkEdit(d)
- if(base.doc!==doc()||base.index!==state.index)throw Error('Cambió el proyecto. Repetí la edición.')
+ await checkEdit(d,base);assertCurrent(base)
  commit({...state,doc:d,...patch})
 }
 function update(id,fn,patch){return edit((d,a,m)=>fn(m.get(id).n,d,m.get(id)),patch)}
@@ -284,7 +308,8 @@ function library(){
    btn(r,'Insertar',async()=>{
     const base=state,id=uid()
     const out=await api('components/instantiate',{document:doc(),artboard:board().id,baseRevision:doc().revision,component:c.id,instances:[{id,transform:[1,0,0,1,16,16],values:{}}]})
-    if(base===state){resources=false;commit({...state,doc:out.document,sel:id})}
+    await checkEdit(out.document,base);assertCurrent(base)
+    resources=false;commit({...state,doc:out.document,sel:id})
    })
   }
   if(!doc().components.length)make('p',p,'Seleccioná un objeto o grupo y elegí Crear componente.')
@@ -331,9 +356,9 @@ function palette(p,fn){
  }
 }
 async function operate(op){
- const current=doc()
+ const base=state,current=doc()
  const result=await api('operations',{document:current,baseRevision:current.revision,dryRun:false,operations:[op]})
- if(current!==doc())throw Error('El documento cambió durante la edición.')
+ await checkEdit(result.document,base);assertCurrent(base)
  commit({...state,doc:result.document})
  dismiss()
 }
@@ -575,12 +600,14 @@ function extract(n){
  const fields=[...nodes([n]).values()].filter(x=>x.n.content.type==='text'&&!x.locked).map(x=>x.n.id)
  make('p',p,fields.length+' textos personalizables. Usá letras, números y guiones, empezando por una letra.')
  btn(p,'Crear',async()=>{
+  const base=state
   const out=await api('components/extract',{document:doc(),target:n.id,id:id.value,fields,bounds:[box?.width||1,box?.height||1]})
   if(box){
    const part=out.document.components.find(c=>c.id===id.value)
    part.children[0].transform=[1,0,0,1,-box.x,-box.y]
    await api('documents',out.document)
   }
+  await checkEdit(out.document,base);assertCurrent(base)
   dismiss();resources=true;commit({...state,doc:out.document})
  },'primary wide')
 }
@@ -651,19 +678,34 @@ function download(content,name,type='application/octet-stream'){
 function jsonFile(data,name){download(JSON.stringify(data,null,2),name+'.json','application/json')}
 click('save',async()=>{
  deny('save')
- notify('save',state)
+ const base=state
+ await authorizeExport(base);assertCurrent(base)
+ notify('save',state);assertCurrent(base)
  if(bridge?.pack){
   const metadata={}
   for(const k of ['rules','semantics','inspection','tokens','template'])if(state[k])metadata[k]=state[k]
-  download(await bridge.pack(doc(),metadata),state.name+'.zip','application/zip')
+  const archive=await bridge.pack(base.doc,metadata)
+  assertCurrent(base)
+  download(archive,base.name+'.zip','application/zip')
  }else jsonFile(doc(),state.name)
 })
-async function emit(format,opts={}){
+async function authorizeExport(base,document=base.doc){
  deny('export')
- if(bridge?.requireApproval&&(!state.rules||(await auditReport()).decision!=='approved'))throw Error('La publicación requiere controles aprobados.')
+ if(bridge?.requireApproval){
+  const report=base.rules&&await auditReport(document,base)
+  if(report?.decision!=='approved')throw Error('La publicación requiere controles aprobados.')
+  if(document.artboards.length>1&&!report.findings.some(f=>f.artboard===document.artboards[base.index]?.id&&f.status==='pass'))
+   throw Error('La mesa no está cubierta por los controles.')
+ }
+ assertCurrent(base)
+}
+async function emit(format,opts={}){
+ const base=state
+ await authorizeExport(base);assertCurrent(base)
  const a=board(),name=state.name+'-'+(opts.layer||a.name)
  if(format==='json')return jsonFile(doc(),state.name)
- const r=await exportData(doc(),format,a.id,opts)
+ const r=await exportData(base.doc,format,a.id,opts)
+ assertCurrent(base)
  download(format==='svg'?r.data:binary(r.data),name+'.'+format,r.mediaType)
  if(r.losses?.length)toast('Exportado con '+r.losses.length+(r.losses.length===1?' aviso.':' avisos.')+' Revisá los detalles.')
 }
@@ -835,7 +877,7 @@ click('generate',()=>{
    const box=make('div',v,null,'block')
    await preview(box,d)
    btn(box,'Abrir variante '+(i+1),()=>{dismiss();commit({doc:d,index:0,sel:null,guide:state.guide,name:title.value+' '+(i+1)})},'primary wide')
-   btn(box,'Guardar JSON',()=>jsonFile(d,title.value+'-'+(i+1)))
+   btn(box,'Guardar JSON',async()=>{await authorizeExport(state,d);jsonFile(d,title.value+'-'+(i+1))})
   }
  },'primary wide','star')
 })
@@ -853,8 +895,8 @@ window.onkeydown=act(e=>{
 async function start(){
  try{
   const saved=await local(await database,false)
-  if(saved)commit(saved,false)
- }catch{}
+  if(saved){await api('documents',saved.doc);commit(structuredClone(saved),false)}
+ }catch(e){if(embedded)throw e}
  if(!state&&bridge?.initial)commit(structuredClone(bridge.initial),false)
  if(!state)await demo()
  const m=await api('metrics',{})
@@ -878,10 +920,11 @@ async function readSource(file){
  })
  return (await api('import',{format,data,strict:false})).document
 }
-async function checkEdit(d){
- deny('edit')
+async function checkEdit(d,base){
+ deny('edit');assertCurrent(base)
  if(bridge?.policy==='strict'&&state.rules){
-  const before=await auditReport(),after=await auditReport(d)
+  const before=await auditReport(),after=await auditReport(d,base)
+  assertCurrent(base)
   const blocking=r=>r.findings.filter(x=>x.severity==='error'&&['fail','unknown'].includes(x.status)).map(x=>x.id+':'+x.status)
   const old=blocking(before)
   if(blocking(after).some(x=>!old.includes(x))||(before.decision==='approved'&&after.decision!=='approved'))throw Error('La edición introduce una infracción.')
@@ -889,17 +932,19 @@ async function checkEdit(d){
 }
 async function placement(route,options){
  deny('edit')
- const base=doc()
- const result=await api(route,{document:base,baseRevision:base.revision,...options})
- await checkEdit(result.document)
- if(doc()!==base)throw Error('Cambió el diseño. Volvé a intentar.')
+ const base=state
+ const result=await api(route,{document:base.doc,baseRevision:base.doc.revision,...options})
+ await checkEdit(result.document,base);assertCurrent(base)
  dismiss();commit({...state,doc:result.document,sel:result.changed[0]})
  if(!result.coverage.bounds)toast('El contenido puede dejar huecos. Probá Cubrir.')
  return result
 }
 async function insertFile(file,mode='insert',target){
  if(!file)return
+ deny('edit')
+ const base=state
  const source=await readSource(file)
+ assertCurrent(base)
  if(mode==='replace')return placement('frames/replace',{source,target})
  const a=board(),sheet=source.artboards[0],id=uid()
  const scale=Math.min(a.width*.6/sheet.width,a.height*.6/sheet.height,1)
@@ -945,8 +990,10 @@ async function framePanel(n){
 }
 async function setControls(rules,semantics){
  deny('configure')
+ const base=state
  if(rules)await api('audit/run',{document:doc(),rules,semantics})
  else await api('geometry/measure',{document:doc(),semantics})
+ assertCurrent(base)
  commit({...state,rules,semantics})
 }
 function rulePanel(n){
@@ -976,8 +1023,8 @@ function rulePanel(n){
   await setControls(rules,state.semantics);await reviewPanel()
  },'primary wide')
 }
-async function auditReport(document=doc()){
- const result=await api('audit/run',{document,rules:state.rules,semantics:state.semantics})
+async function auditReport(document=doc(),source=state){
+ const result=await api('audit/run',{document,rules:source.rules,semantics:source.semantics})
  notify('findings',result)
  return result
 }
@@ -1053,7 +1100,11 @@ async function proposalPanel(item){
   deny('approve');deny('edit')
   const result=await api('audit/apply',{...request,approved:true,actor:bridge?.actor||'local'})
   if(base!==doc()||state.rules!==request.rules||state.semantics!==request.semantics)throw Error('El proyecto cambió.')
+  const previous=state
+  await checkEdit(result.document,previous);assertCurrent(previous)
   commit({...state,doc:result.document,sel:item.target})
+  notify('approval',{actor:bridge?.actor||'local',revision:doc().revision,baseRevision:base.revision,
+   proposals:request.proposals,operations:item.operations,before:preview.before.record,after:result.after.record})
   dismiss();toast('Cambio aplicado · '+verdict[result.after.decision])
  },'primary wide')
  btn(p,'Volver sin aplicar',reviewPanel)
@@ -1134,13 +1185,14 @@ if(embedded){
    select:choose,
    undo:()=>travel(historyBack,forward),redo:()=>travel(forward,historyBack),
    audit:()=>auditReport(),review:reviewPanel,
+   publish:format=>emit(format),
    insert:insertFile,
    replace:(target,file)=>insertFile(file,'replace',target),
    apply:async operations=>{
-    const base=doc()
-    const result=await api('operations',{document:base,operations,dryRun:false,baseRevision:base.revision})
-    await checkEdit(result.document)
-    if(base!==doc())throw Error('El proyecto cambió.')
+    deny('edit')
+    const base=state
+    const result=await api('operations',{document:base.doc,operations,dryRun:false,baseRevision:base.doc.revision})
+    await checkEdit(result.document,base);assertCurrent(base)
     commit({...state,doc:result.document})
    }
   }

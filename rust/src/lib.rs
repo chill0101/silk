@@ -172,6 +172,8 @@ pub fn request(route: &str, body: &str) -> String {
     }
 }
 mod sdk;
+mod workspace;
+pub use workspace::Workspace;
 pub use sdk::{Design, Error, Export, Format, Session};
 pub mod project;
 pub use project::Project;

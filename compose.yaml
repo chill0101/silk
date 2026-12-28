@@ -4,6 +4,19 @@ services:
       context: .
       dockerfile: Dockerfile.python
     ports: ["127.0.0.1:${DESIGN_PY_PORT:-8010}:8000"]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8000 &&
+          printf "GET / HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 &&
+          head -n1 <&3 | grep -q ' 200 '
+      start_period: 10s
+      interval: 15s
+      timeout: 4s
+      retries: 4
     environment:
       STUDIO_DIR: /app/studio
     volumes: ["./studio:/app/studio:ro"]
@@ -17,6 +30,19 @@ services:
       context: .
       dockerfile: Dockerfile.rust
     ports: ["127.0.0.1:8001:8001"]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8001 &&
+          printf "GET / HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 &&
+          head -n1 <&3 | grep -q ' 200 '
+      start_period: 10s
+      interval: 15s
+      timeout: 4s
+      retries: 4
     environment:
       STUDIO_DIR: /app/studio
     volumes: ["./studio:/app/studio:ro"]

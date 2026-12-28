@@ -49,6 +49,14 @@ fn main() -> Result<(), silu::Error> {
         Format::Svg,
     )?;
     assert_eq!(guide.audit(&wide, &roles)?.decision(), "blocked");
+    let mut host = silu::Workspace::new(
+        package,
+        json!({"rules":guide.rules(),"grants":{"agent":["summary"]}}),
+    )?;
+    assert_eq!(
+        host.call("agent", "summary", &json!({"baseRevision":0}))?["decision"],
+        "approved"
+    );
     println!("Rust SDK OK");
     Ok(())
 }

@@ -32,3 +32,5 @@ El modo de solo lectura rechaza aplicar incluso si el agente envía un actor inv
 `guidelines/evidence` reúne candidatos a partir de extractos. El anfitrión aporta OCR cuando haga falta. Revisá unidades, fuente y conflictos antes de convertir evidencia en reglas. `guidelines/resolve` combina guías con prioridad explícita. El registro local compila extensiones de confianza en operadores conocidos. [Detalles del lenguaje](CONTROLES.md).
 
 `campaign/csv` prepara las filas. `campaign/run` aplica valores por plantilla y variante, conserva los resultados por fila y limita la publicación a piezas aprobadas. [Prueba con dos proporciones, conflictos y veinte diseños](../conformance/workflows.py). Para auditar archivos existentes usá `tools/audit_folder.py`. El resultado de cada archivo incluye una huella de la entrada. Usá una carpeta de salida nueva si cambia la política.
+
+Consultá [Permisos por proyecto y revisión asistida](PERMISOS.md) para integrar la sesión nativa con la identidad autenticada de cada persona o agente.

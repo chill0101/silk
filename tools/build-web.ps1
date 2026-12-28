@@ -1,6 +1,7 @@
 param([string]$Bindgen = 'wasm-bindgen')
 $ErrorActionPreference = 'Stop'
-Set-Location (Join-Path $PSScriptRoot '..')
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
 $env:CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS = '--cfg getrandom_backend="wasm_js"'
 $env:CARGO_PROFILE_RELEASE_OPT_LEVEL = 's'
 $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'rust/target' }
@@ -13,3 +14,6 @@ npm ci --ignore-scripts --no-fund --no-audit
 if ($LASTEXITCODE) { throw 'npm ci failed' }
 npm run build
 if ($LASTEXITCODE) { throw 'TypeScript build failed' }
+} finally {
+ Pop-Location
+}
