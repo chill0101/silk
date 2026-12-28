@@ -1,5 +1,5 @@
 import {Wasm,type Engine,type Document as Design,type RuleSet,type Semantics,type Operation} from './index.js'
-export interface Snapshot {doc:Design; index:number; sel:string|null; name:string; rules?:RuleSet;semantics?:Semantics}
+export interface Snapshot {doc:Design; index:number; sel:string|null; selection?:string[]; name:string; rules?:RuleSet;semantics?:Semantics}
 export interface EditorOptions {
  engine?:Engine; initial?:Snapshot; mode?:'simple'|'designer'|'admin'|'review'; actor?:string
  theme?:'dark'|'light';policy?:'strict'|'warn'|'review'; requireApproval?:boolean

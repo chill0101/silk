@@ -36,7 +36,7 @@ footer button{width:100%;justify-content:flex-start;min-height:38px}
 #dot{width:7px;height:7px;border-radius:50%;background:#aab3c3}#dot.live{background:#30a66a}
 #center{display:grid;grid-template-rows:54px 1fr 47px;min-width:0;min-height:0}
 nav{padding:0 17px;gap:3px}
-#tools{gap:5px}#tools button{width:34px}#tools .on{background:#e4ebff;color:var(--blue)}
+#pickMode{width:auto;max-width:115px;margin-left:6px;color:var(--blue);font-weight:600;cursor:pointer}#drawing [data-oid]{cursor:move}#tools{gap:5px}#tools button{width:34px}#tools .on{background:#e4ebff;color:var(--blue)}
 #fit{font-size:12px;width:58px}
 #workspace{background-color:#e9ecf0;background-image:radial-gradient(#cbd2da .75px,transparent .8px);background-size:16px 16px;overflow:auto;position:relative}
 #pad{display:grid;place-items:center;min-width:100%;min-height:100%;width:max-content;padding:43px 35px 32px}

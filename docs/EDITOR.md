@@ -6,6 +6,14 @@ Para usarlo ahora abrí la [demo](http://127.0.0.1:8030/) o el [editor con API](
 
 Con un objeto seleccionado y reglas cargadas en una pieza de una mesa, abrí **Controles → Explorar posiciones**. El editor compara miniaturas y permite aplicar una posición aprobada. [Ejemplo de uso y límites](CAMPAÑAS.md).
 
+## Mover un logo entero
+
+En **Conjunto**, arrastrá desde cualquier letra o desde el fondo del logo. El editor prioriza un rol confirmado, un marco, el grupo exterior o la capa contenedora del trazado. Si hay varias piezas en la misma capa podés seleccionar la que te interesa desde **Capas**. Para editar un detalle hacé doble clic, Ctrl + clic (Cmd en Mac) o elegí **Elemento**. En modo simple el contenido de un marco se mueve con su máscara.
+
+Usá Shift + clic para sumar o quitar objetos. Soltá Shift y arrastrá uno de los seleccionados para moverlos juntos. Si tienen el mismo padre, **Agrupar selección** crea un grupo permanente. La selección múltiple se expone en `session.snapshot().selection`. El movimiento se valida y se deshace en una sola operación. Con un descendiente bloqueado el conjunto permanece en su lugar.
+
+Las flechas desplazan una unidad del documento y Shift + flecha desplaza diez. Escape cancela el arrastre o limpia la selección. [Prueba del editor](../web/scripts/move-test.mjs).
+
 ## Aprobar correcciones juntas
 
 En **Controles → Probar cambios de logo y fondo** se abre una pieza local de ejemplo. Elegí **Probar warm** para inspeccionar una alternativa. Para corregir el conjunto, marcá **Incluir warm en el lote** e **Incluir photo en el lote**. Se puede elegir una variante por objeto y hasta 64 objetos. **Comparar lote** muestra los resultados por mesa y las propiedades modificadas. **Comparar píxeles** genera un mapa a 512 px de ancho en el motor activo. Un error de render estricto se informa en esa vista. Las fuentes locales pueden cambiar el resultado.

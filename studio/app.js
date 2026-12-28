@@ -283,7 +283,8 @@ function choose(id,extend=false){
  let selection=id?[id]:[]
  if(extend&&id){
   const old=state.selection??(state.sel?[state.sel]:[])
-  selection=old.includes(id)?old.filter(x=>x!==id):[...old,id]
+  const m=tree()
+  selection=old.includes(id)?old.filter(x=>x!==id):[...old.filter(x=>!m.get(x)?.parents.includes(id)&&!m.get(id)?.parents.includes(x)),id]
   id=selection.at(-1)||null
  }
  notify("selection",{id,selection})
@@ -635,39 +636,104 @@ function add(type){
 }
 for(const key of ['text','rect','circle','group'])click(key,()=>add(key==='group'?'layer':key))
 const canvas=$('drawing')
-let drag
+let drag,lastLeaf
+const mode=$('pickMode')
+mode.onchange=()=>choose(null)
+function canvasTarget(m,id,direct){
+ if(!id)return null
+ const chain=[...m.get(id).parents,id]
+ const frame=chain.find(k=>m.get(k).n.frame)
+ if(bridge?.mode==='simple'&&frame)return frame
+ if(direct||mode.value==='part')return id
+ const bound=new Set((state.semantics?.bindings||[]).filter(b=>b.verification==='confirmed').map(b=>b.node))
+ return chain.find(k=>bound.has(k))||frame||chain.find(k=>m.get(k).n.content.type==='group')||chain.at(-2)||id
+}
+function moveTargets(m,ids){
+ const targets=[]
+ for(const id of ids){
+  const item=m.get(id),el=$('art-'+id)
+  if(!el||!item||item.locked||item.parents.some(p=>ids.includes(p))||[...nodes([item.n]).values()].some(x=>x.locked))return null
+  const matrix=el.parentNode.getScreenCTM()?.inverse()
+  if(!matrix||!Number.isFinite(matrix.a))return null
+  targets.push({id,el,matrix,t:[...item.n.transform]})
+ }
+ return targets
+}
+function translateTargets(targets,dx,dy,snap){
+ const anchor=targets[0]
+ if(snap&&state.grid?.snap){
+  const step=state.grid.step
+  const local=new DOMPoint(dx,dy,0,0).matrixTransform(anchor.matrix)
+  const x=Math.round((anchor.t[4]+local.x)/step)*step-anchor.t[4]
+  const y=Math.round((anchor.t[5]+local.y)/step)*step-anchor.t[5]
+  const delta=new DOMPoint(x,y,0,0).matrixTransform(anchor.matrix.inverse())
+  dx=delta.x;dy=delta.y
+ }
+ for(const target of targets){
+  const v=new DOMPoint(dx,dy,0,0).matrixTransform(target.matrix)
+  const next=[...target.t]
+  next[4]+=v.x;next[5]+=v.y
+  target.next=next
+ }
+}
+async function commitMove(targets){
+ try{
+  await edit((d,a,m)=>{for(const t of targets)m.get(t.id).n.transform=t.next})
+ }catch(e){refresh();throw e}
+}
 canvas.onpointerdown=e=>{
- if(e.button!==0)return
+ if(e.button!==0||drag||pendingEdit)return
  const m=tree()
  let el=e.target.closest('[data-oid]')
  while(el&&!m.has(el.dataset.oid))el=el.parentElement?.closest('[data-oid]')
- if(el&&bridge?.mode==='simple'){
-  const outer=m.get(el.dataset.oid).parents.find(id=>m.get(id).n.frame)
-  if(outer)el=$('art-'+outer)
+ lastLeaf=el?.dataset.oid
+ const direct=e.ctrlKey||e.metaKey
+ let id=canvasTarget(m,lastLeaf,direct)
+ const old=state.selection||[]
+ if(!direct&&!e.shiftKey&&lastLeaf){
+  const path=[...m.get(lastLeaf).parents,lastLeaf]
+  const hit=old.find(x=>path.includes(x))
+  if(hit)id=hit
  }
- choose(el?.dataset.oid||null,e.shiftKey)
- if(e.shiftKey||bridge?.mode==='review'||bridge?.permissions?.edit===false)return
- const item=selected()
- if(!item||item.locked||[...nodes([item.n]).values()].some(x=>x.locked))return
- const matrix=el.parentNode.getScreenCTM().inverse()
- drag={el,id:item.n.id,base:state,matrix,start:new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix),t:[...item.n.transform]}
+ if(!id||!old.includes(id)||e.shiftKey)choose(id,e.shiftKey)
+ if(!id||e.shiftKey||bridge?.mode==='review'||bridge?.permissions?.edit===false)return
+ const targets=moveTargets(m,state.selection||[id])
+ if(!targets){toast('La selección contiene un elemento protegido o no se puede mover.');return}
+ drag={targets,base:state,x:e.clientX,y:e.clientY,pointer:e.pointerId}
  canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
- if(!drag)return
- const {matrix,start,t,el}=drag,pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix)
- const next=[...t]
- next[4]+=pt.x-start.x;next[5]+=pt.y-start.y
- if(state.grid?.snap)for(const i of [4,5])next[i]=Math.round(next[i]/state.grid.step)*state.grid.step
- drag.next=next;el.setAttribute('transform','matrix('+next.join(' ')+')');highlight()
+ if(!drag||drag.pointer!==e.pointerId)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(!drag.moved&&Math.hypot(dx,dy)<3)return
+ drag.moved=true
+ translateTargets(drag.targets,dx,dy,true)
+ for(const t of drag.targets)t.el.setAttribute('transform','matrix('+t.next.join(' ')+')')
+ highlight()
 }
-canvas.onpointercancel=()=>{drag=null;refresh()}
-canvas.onpointerup=act(async()=>{
+function cancelMove(){
+ if(!drag)return
+ drag=null;refresh()
+}
+canvas.onpointercancel=canvas.onlostpointercapture=cancelMove
+canvas.onpointerup=act(async e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
  const hit=drag;drag=null
- if(hit?.next&&state===hit.base)try{await update(hit.id,n=>n.transform=hit.next)}catch(e){refresh();throw e}
+ if(state!==hit.base){refresh();return}
+ if(hit.moved)await commitMove(hit.targets)
 })
-canvas.ondblclick=()=>$('copy')?.select()
-
+canvas.ondblclick=()=>{
+ if(lastLeaf&&tree().has(lastLeaf))choose(canvasTarget(tree(),lastLeaf,true))
+ $('copy')?.select()
+}
+async function nudge(dx,dy){
+ if(pendingEdit)await pendingEdit
+ const targets=moveTargets(tree(),state.selection||[state.sel])
+ if(!targets?.length)throw Error('No se puede mover esta selección.')
+ const screen=new DOMPoint(dx,dy,0,0).matrixTransform(canvas.querySelector('svg').getScreenCTM())
+ translateTargets(targets,screen.x,screen.y,false)
+ await commitMove(targets)
+}
 function binary(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 function download(content,name,type='application/octet-stream'){
  deny('export');notify('export',{name,type,content})
@@ -897,7 +963,13 @@ window.onkeydown=act(e=>{
  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();document.activeElement.blur();$('save').click();return}
  if(e.target.matches('input,textarea,select'))return
  if(e.key==='Delete')return removeSelected()
- if(e.key==='Escape')choose(null)
+ if(e.key==='Escape'){cancelMove();choose(null);return}
+ const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
+ if(state.sel&&arrows[e.key]&&!drag&&bridge?.mode!=='review'&&bridge?.permissions?.edit!==false){
+  e.preventDefault()
+  const step=e.shiftKey?10:1
+  return nudge(...arrows[e.key].map(v=>v*step))
+ }
  if(e.ctrlKey||e.metaKey){
   const key=({z:e.shiftKey?'redo':'undo',y:'redo',o:'open'})[e.key.toLowerCase()]
   if(key){e.preventDefault();$(key).click()}
