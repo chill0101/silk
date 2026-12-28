@@ -1,0 +1,65 @@
+"""Verify trusted local builds in a new directory. Requires populated tool caches."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+release = Path(sys.argv[1]).resolve()
+for line in (release / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines():
+    digest, name = line.split("  ")
+    if Path(name).name != name or hashlib.sha256((release / name).read_bytes()).hexdigest() != digest:
+        raise ValueError(name)
+
+
+def run(*args, **kw):
+    return subprocess.run(args, cwd=tmp, check=True, **kw)
+
+
+with tempfile.TemporaryDirectory() as folder:
+    tmp = Path(folder)
+    wheel = release / "silu-0.4.0.dev0-py3-none-any.whl"
+    scripts = tmp / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+    run("uv", "venv", "--offline", "--python", sys.executable)
+    run("uv", "pip", "install", "--offline", "--python", scripts / ("python.exe" if os.name == "nt" else "python"), wheel)
+    run(scripts / ("python.exe" if os.name == "nt" else "python"), "-I", root / "examples/sdk/python_demo.py", root)
+
+    cli = release / ("silu.exe" if os.name == "nt" else "silu")
+    reports = []
+    for binary in (scripts / "silu", cli):
+        proc = subprocess.run([binary, "audit", release / "tarjeta.zip"], cwd=tmp, capture_output=True)
+        assert proc.returncode == 2, proc.stderr
+        reports.append(json.loads(proc.stdout))
+    assert reports[0]["states"] == reports[1]["states"]
+    assert reports[0]["states"]["position"] == "fail"
+    assert reports[0]["decision"] == reports[1]["decision"] == "blocked"
+    with zipfile.ZipFile(release / "tarjeta.zip") as archive:
+        from xml.etree import ElementTree as ET
+        svg = next(n for n in archive.namelist() if n.startswith("artboards/") and n.endswith(".svg"))
+        assert ET.fromstring(archive.read(svg)).tag.endswith("svg")
+        assert json.loads(archive.read("document.json"))["artboards"]
+
+    (tmp / "package.json").write_text('{"name":"consumer","private":true}',encoding="ascii")
+    run(shutil.which("npm"),"install","--offline","--ignore-scripts","--no-audit","--no-fund",
+        release / "silhouette-fridays-silu-0.4.0-dev.0.tgz")
+    run("node","--input-type=module","-e","import {Silu} from '@silhouette-fridays/silu'; new Silu().dispose()")
+    with zipfile.ZipFile(release / "editor-web.zip") as archive:
+        for name in archive.namelist():
+            if name.startswith("dist/"):
+                assert archive.read(name) == (tmp / "node_modules/@silhouette-fridays/silu" / name).read_bytes(), name
+
+    with tarfile.open(release / "silu-0.4.0-dev.crate") as archive:
+        archive.extractall(tmp, filter="data")
+    demo = root / "examples/sdk/rust"
+    shutil.copytree(demo / "src",tmp / "src")
+    (tmp / "Cargo.toml").write_text((demo/"Cargo.toml").read_text(encoding="utf8").replace(
+        "../../../rust","silu-0.4.0-dev"),encoding="utf8")
+    run("cargo","run","--offline","--quiet","--",root,
+        env={**os.environ,"CARGO_TARGET_DIR":str(root/"rust/target")})
+    print("Offline packages, portable ZIP and native reports OK")

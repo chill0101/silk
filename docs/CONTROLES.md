@@ -79,6 +79,12 @@ Los vínculos manuales tienen `node`, `role`, `verification` y opcionalmente `co
 4. `rules/compile` toma un borrador y tokens JSON. Una referencia como `{spacing.min}` busca `tokens.spacing.min.$value`. Las dimensiones deben coincidir con la unidad del borrador. Se rechazan ciclos y referencias faltantes. Es un subconjunto de Design Tokens.
 5. `Registry.register` recibe nombre, versión y función local que traduce una regla personalizada al lenguaje portable. Solo el anfitrión registra funciones. Guardá el resultado compilado con la guía y probalo contra muestras independientes.
 
+### Registrar una regla local
+
+Los ejemplos de [Python](../examples/sdk/python_demo.py) y [Rust](../examples/sdk/rust/src/main.rs) registran una extensión `square` de versión 1. La guía recibe una tolerancia de 0,01 y selecciona el objeto `sello`. El registro produce un control `aspectRatio` con objetivo 1 y referencia a la sección de origen. Al auditar exclusivamente la proporción, el cuadrado pasa y el sello de 60 × 30 px falla. La [guía completa de packaging](../examples/packaging/rules.yaml) además comprueba presencia y ubicación, por lo que la muestra inicial queda bloqueada.
+
+Para compartir la guía exportá `guide.rules` en Python o `guide.rules()` en Rust como JSON. El receptor puede ejecutar los controles compilados sin instalar la función. Para propiedades que no pueden expresarse con los operadores disponibles hace falta ampliar el contrato y crear la misma evaluación en ambos motores. Mantené aparte los comentarios subjetivos del agente.
+
 ## Corrección segura
 
 `proposal: translate` genera un traslado. `fix: {type: scale}` ajusta ancho o alto proporcionalmente alrededor del origen local. También se admiten `fix: {type: setText, value: ...}` y `fix: {type: setStyle, style: ...}`. Cada propuesta declara operaciones concretas. `audit/preview` recalcula toda la guía sobre una copia y devuelve conflictos, hallazgos resueltos y pendientes. `compare` calcula las diferencias de píxeles entre dos documentos. Una región o línea base visual requiere las mismas fuentes y condiciones de render.

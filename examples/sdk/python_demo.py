@@ -1,7 +1,7 @@
 """Run with Python and an installed silu wheel, from any directory."""
 import sys
 from pathlib import Path
-from silu import Design, Session, Fault
+from silu import Design, Session, Fault, Registry
 
 root=Path(sys.argv[1])
 card=Design.open(root/"docs/planning/tarjeta/front.svg",strict=True)
@@ -24,4 +24,17 @@ else:
     raise AssertionError("obsolete revision accepted")
 assert session.redo().revision==3
 assert Design.from_bytes(out.render("json").data,"json").document==out.document
+registry = Registry()
+registry.register("square", 1, lambda r: {
+    "id": r["id"], "check": "aspectRatio", "exact": 1,
+    "tolerance": r["tolerance"], "reference": "Packaging 1.2",
+})
+guide = registry.compile({
+    "id": "box", "version": "draft-1", "selector": {"id": "sello"},
+    "rules": [{"id": "badge", "extension": "square", "version": 1, "tolerance": 0.01}],
+})
+box = Design.open(root / "examples/packaging/box.svg")
+assert guide.audit(box).decision == "approved"
+wide = Design.from_bytes(b'<svg width="100" height="50"><rect id="sello" width="60" height="30"/></svg>', "svg")
+assert guide.audit(wide).decision == "blocked"
 print("Python SDK OK")
