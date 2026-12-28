@@ -7,11 +7,10 @@ Ejecutá los comandos en PowerShell 7 desde la raíz. Probado en Windows con uv 
 ```powershell
 docker compose up --build -d --wait --wait-timeout 90
 docker compose ps
-python/.venv/Scripts/python.exe conformance/http_review.py
-python/.venv/Scripts/python.exe conformance/regression.py http://127.0.0.1:8010 http://127.0.0.1:8001
+./tools/check-live.ps1
 ```
 
-Para las pruebas Python prepará el entorno con `uv sync --project python --extra server --locked`. `Iniciar-Silhouette-Fridays.cmd --sin-ventana` levanta y comprueba ambos servicios. Python usa 8010, configurable por `DESIGN_PY_PORT`. Rust usa 8001. Si cambian los puertos pasá ambas URL a las pruebas. Consultá `docker compose logs --tail 50` para diagnóstico y `docker compose stop` para detenerlos. El servidor de demo de Node se detiene por separado con Ctrl+C.
+Para las pruebas Python prepará el entorno con `uv sync --project python --extra server --locked`. `Iniciar-Silhouette-Fridays.cmd --sin-ventana` levanta y comprueba ambos servicios. Python usa 8010, configurable por `DESIGN_PY_PORT`. Rust usa 8001. Para probar otros puertos usá `./tools/check-live.ps1 -PythonPort 8011 -RustPort 8002`. El script incluye AI privado, textos enlazados, apariencias, capas PDF, exportación cruzada, auditoría HTTP y regresiones. Consultá `docker compose logs --tail 50` para diagnóstico y `docker compose stop` para detenerlos. El servidor de demo de Node se detiene por separado con Ctrl+C.
 
 Ambos servicios escuchan en loopback del anfitrión. `POST /v1/metrics` con `{}` devuelve contadores de proceso. No expongas estos puertos a clientes sin autenticación, límites de trabajo, aislamiento de documentos y registro de aprobaciones. Mantené los originales en almacenamiento privado. Los archivos exportados y reportes pueden contener texto y elementos sensibles.
 
@@ -29,6 +28,28 @@ node web/scripts/serve.mjs
 ```
 
 El primer script sincroniza Python, genera esquemas, compila Rust con servidor y prueba contratos, operaciones, formatos, lotes, CLI y MCP. El segundo construye WASM y TypeScript. En Linux instalá Chromium mediante Playwright desde web. La prueba de navegador impide llamadas externas y llamadas a la API. `--parity` requiere los dos binarios nativos y compara los informes completos para todos los operadores del contrato, redondeando números a siete decimales. `--editor` comprueba dos sesiones y sustitución de fondo. La [demo](http://127.0.0.1:8030/) se sirve en el último paso.
+
+### Matriz de navegadores
+
+Después de compilar los motores nativos y la web, ejecutá desde la raíz los siguientes comandos. Playwright descarga sus propios navegadores en el primer paso.
+
+```powershell
+Push-Location web
+try {
+  node node_modules/playwright/cli.js install chromium firefox webkit
+  if ($LASTEXITCODE) { throw "Playwright" }
+  foreach ($browser in "chromium","firefox","webkit") {
+    node scripts/test.mjs --editor --parity "--browser=$browser"
+    if ($LASTEXITCODE) { throw $browser }
+  }
+} finally {
+  Pop-Location
+}
+```
+
+Para usar Chrome instalado elegí `--browser=chrome`. El flujo manual de GitHub ejecuta los tres motores en Linux con `--editor`. La comparación `--parity` requiere los binarios locales. WebKit de Playwright no certifica Safari ni iOS.
+
+### Actualizar contratos
 
 Para cambios de contrato editá `specification/`, ejecutá `python/.venv/Scripts/python.exe specification/build.py` y regenerá el SDK web. Revisá los cambios de esquema en ambos paquetes. El [flujo de CI](../.github/workflows/checks.yml) se dispara manualmente. Para probar las interfaces del servidor con Chrome y los servicios arriba ejecutá `node conformance/studio.cjs` y `node conformance/appearance.cjs`.
 

@@ -1,10 +1,10 @@
-# Illustrator en Trazo
+# Illustrator en Silhouette Fridays
 
-Esta guía describe el perfil que comparten los motores independientes de Python y Rust. El archivo original sigue siendo el maestro para trabajos que requieren fidelidad de imprenta. Trazo importa datos de Illustrator y guarda la edición en el modelo JSON. No se incluye un escritor de archivos AI ni se ejecutan Illustrator, sus plugins o código PostScript.
+Esta guía describe el perfil que comparten los motores independientes de Python y Rust. El archivo original sigue siendo el maestro para trabajos que requieren fidelidad de imprenta. Silhouette Fridays importa datos de Illustrator y guarda la edición en el modelo JSON. No se incluye un escritor de archivos AI ni se ejecutan Illustrator, sus plugins o código PostScript.
 
 ## Primer uso
 
-1. Iniciá Docker Desktop y ejecutá Iniciar-Trazo.cmd en Windows. En Linux o macOS usá `docker compose up -d --build` desde la raíz. La primera compilación necesita acceso a los registros de paquetes e imágenes. Los puertos se enlazan a 127.0.0.1. Podés configurar DESIGN_PY_PORT si 8010 está ocupado.
+1. Iniciá Docker Desktop y ejecutá Iniciar-Silhouette-Fridays.cmd en Windows. En Linux o macOS usá `docker compose up -d --build` desde la raíz. La primera compilación necesita acceso a los registros de paquetes e imágenes. Los puertos se enlazan a 127.0.0.1. Podés configurar DESIGN_PY_PORT si 8010 está ocupado.
 2. Abrí [Python](http://127.0.0.1:8010/) o [Rust](http://127.0.0.1:8001/). Para probar sin material externo arrastrá [advanced.ai](fixtures/advanced.ai). Cambiá el título de Frente y comprobá el contenido de Dorso.
 3. En Detalles revisá el origen, las pérdidas y la biblioteca de apariencias. Guardar informe descarga la inspección inicial y la lista de avisos. Guardar descarga el documento, incluidas las apariencias ya aplicadas. Los estilos no aplicados del informe se consultan aparte.
 4. Guardá una copia JSON antes de abrir otro trabajo. Los dos puertos tienen almacenamientos de navegador independientes. Abrí el mismo JSON en el segundo puerto para continuar allí.

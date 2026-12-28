@@ -1,7 +1,10 @@
-import {chromium} from "playwright"
+import {chromium,firefox,webkit} from "playwright"
 import {createServer} from "node:http"
 import {readFile} from "node:fs/promises"
 import {extname,resolve,sep} from "node:path"
+const name=process.argv.find(arg=>arg.startsWith("--browser="))?.slice(10)??(process.platform==="win32"?"chrome":"chromium")
+const engine=new Map(Object.entries({chromium,chrome:chromium,firefox,webkit})).get(name)
+if(!engine)throw Error("Use --browser=chrome, chromium, firefox or webkit")
 const server=createServer(async (req,res)=>{
  const path=resolve('.'+new URL(req.url,"http://localhost").pathname)
  try{
@@ -15,7 +18,8 @@ await new Promise(ok=>server.listen(0,"127.0.0.1",ok))
 const base="http://127.0.0.1:"+server.address().port
 let browser
 try{
- browser=await chromium.launch(process.platform==="win32"?{channel:"chrome"}:{})
+ browser=await engine.launch(name==="chrome"?{channel:"chrome"}:{})
+ console.log(name,browser.version())
  const page=await browser.newPage({viewport:{width:1400,height:860}})
  const errors=[]
  page.on("pageerror",e=>errors.push(e.message))
