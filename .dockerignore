@@ -1,0 +1,16 @@
+*
+!python
+!python/*.py
+!python/uv.lock
+!python/pyproject.toml
+python/.venv
+python/__pycache__
+!rust
+rust/*
+!rust/src
+!rust/Cargo.toml
+!rust/Cargo.lock
+!specification
+!Dockerfile.*
+!studio
+!studio/*

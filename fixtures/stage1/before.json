@@ -1,0 +1,7 @@
+{
+  "rule": "safe",
+  "target": "logo",
+  "status": "fail",
+  "detail": "margin",
+  "observed": 24.0
+}

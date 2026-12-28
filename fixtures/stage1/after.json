@@ -1,0 +1,7 @@
+{
+  "rule": "safe",
+  "target": "logo",
+  "status": "pass",
+  "detail": "margin",
+  "observed": 48.0
+}

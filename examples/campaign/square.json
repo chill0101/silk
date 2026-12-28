@@ -1,0 +1,658 @@
+{
+  "schemaVersion": "0.2.0",
+  "resources": [],
+  "id": "design0v0",
+  "revision": 0,
+  "unit": "px",
+  "artboards": [
+    {
+      "width": 1080,
+      "height": 1080,
+      "id": "canvas",
+      "name": "Design",
+      "children": [
+        {
+          "id": "product",
+          "name": "product",
+          "transform": [
+            0.8298701298701299,
+            0,
+            0,
+            0.8298701298701299,
+            211.37142857142857,
+            291.6
+          ],
+          "content": {
+            "type": "instance",
+            "component": "passcard",
+            "values": {
+              "part0n10": "$ 32.000"
+            }
+          },
+          "opacity": 1,
+          "visible": true,
+          "locked": false
+        },
+        {
+          "id": "heading",
+          "name": "heading",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            159.52499999999998,
+            234.0
+          ],
+          "content": {
+            "type": "text",
+            "value": "VERANO",
+            "family": "Arial",
+            "fontSize": 180.0,
+            "style": "headingInk"
+          },
+          "opacity": 1,
+          "visible": true,
+          "locked": false
+        },
+        {
+          "id": "caption",
+          "name": "caption",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            167.175,
+            1026.0
+          ],
+          "content": {
+            "type": "text",
+            "value": "COSTA ATLÁNTICA    /    ENERO Y FEBRERO",
+            "family": "Arial",
+            "fontSize": 38.57142857142857,
+            "style": "headingInk"
+          },
+          "opacity": 1,
+          "visible": true,
+          "locked": false
+        }
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "style3",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.07058823529411765,
+          0.16862745098039217,
+          0.2627450980392157
+        ]
+      }
+    },
+    {
+      "id": "style5",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          1.0,
+          0.9411764705882353,
+          0.788235294117647
+        ]
+      }
+    },
+    {
+      "id": "style8",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.9803921568627451,
+          0.44313725490196076,
+          0.30980392156862746
+        ]
+      }
+    },
+    {
+      "id": "style10",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.5333333333333333,
+          0.8470588235294118,
+          0.7764705882352941
+        ]
+      }
+    },
+    {
+      "id": "headingInk",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.07058823529411765,
+          0.16862745098039217,
+          0.2627450980392157
+        ]
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "passcard",
+      "version": 1,
+      "children": [
+        {
+          "id": "part0n0",
+          "name": "card",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "group",
+            "children": [
+              {
+                "id": "part0n1",
+                "name": "node2",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0.0,
+                  0.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "rect",
+                  "width": 792.0,
+                  "height": 792.0,
+                  "style": "style3"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node2"
+                }
+              },
+              {
+                "id": "part0n2",
+                "name": "node4",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  55.0,
+                  85.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 32.0,
+                  "value": "LITORAL / 01",
+                  "style": "style5"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node4"
+                }
+              },
+              {
+                "id": "part0n3",
+                "name": "node6",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  54.0,
+                  120.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "rect",
+                  "width": 684.0,
+                  "height": 3.0,
+                  "style": "style5"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node6"
+                }
+              },
+              {
+                "id": "part0n4",
+                "name": "node7",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        568.0,
+                        350.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        172.0,
+                        172.0,
+                        0,
+                        1,
+                        1,
+                        224.0,
+                        350.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        172.0,
+                        172.0,
+                        0,
+                        1,
+                        1,
+                        568.0,
+                        350.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style8"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node7"
+                }
+              },
+              {
+                "id": "part0n5",
+                "name": "node9",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        0.0,
+                        387.0
+                      ]
+                    },
+                    {
+                      "type": "C",
+                      "points": [
+                        132.0,
+                        323.6666666666667,
+                        264.0,
+                        323.6666666666667,
+                        396.0,
+                        387.0
+                      ]
+                    },
+                    {
+                      "type": "C",
+                      "points": [
+                        528.0,
+                        450.3333333333333,
+                        660.0,
+                        450.3333333333333,
+                        792.0,
+                        387.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        792.0,
+                        620.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        0.0,
+                        620.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style10"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node9"
+                }
+              },
+              {
+                "id": "part0n6",
+                "name": "node11",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        0.0,
+                        444.0
+                      ]
+                    },
+                    {
+                      "type": "C",
+                      "points": [
+                        132.0,
+                        380.6666666666667,
+                        264.0,
+                        380.6666666666667,
+                        396.0,
+                        444.0
+                      ]
+                    },
+                    {
+                      "type": "C",
+                      "points": [
+                        528.0,
+                        507.3333333333333,
+                        660.0,
+                        507.3333333333333,
+                        792.0,
+                        444.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        792.0,
+                        620.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        0.0,
+                        620.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style3"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node11"
+                }
+              },
+              {
+                "id": "part0n7",
+                "name": "node12",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        0.0,
+                        501.0
+                      ]
+                    },
+                    {
+                      "type": "C",
+                      "points": [
+                        132.0,
+                        437.6666666666667,
+                        264.0,
+                        437.6666666666667,
+                        396.0,
+                        501.0
+                      ]
+                    },
+                    {
+                      "type": "C",
+                      "points": [
+                        528.0,
+                        564.3333333333334,
+                        660.0,
+                        564.3333333333334,
+                        792.0,
+                        501.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        792.0,
+                        620.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        0.0,
+                        620.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style5"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node12"
+                }
+              },
+              {
+                "id": "part0n8",
+                "name": "node13",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0.0,
+                  600.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "rect",
+                  "width": 792.0,
+                  "height": 192.0,
+                  "style": "style5"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node13"
+                }
+              },
+              {
+                "id": "part0n9",
+                "name": "node14",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  50.0,
+                  661.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 27.0,
+                  "value": "PASE DE TEMPORADA",
+                  "style": "style3"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node14"
+                }
+              },
+              {
+                "id": "part0n10",
+                "name": "price",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  46.0,
+                  747.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 78.0,
+                  "value": "$ 28.000",
+                  "style": "style3"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "price"
+                }
+              },
+              {
+                "id": "part0n11",
+                "name": "node15",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  550.0,
+                  742.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 28.0,
+                  "value": "MAR / SOL",
+                  "style": "style3"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node15"
+                }
+              }
+            ]
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "card"
+          }
+        }
+      ],
+      "bounds": [
+        792,
+        792
+      ],
+      "fields": [
+        "part0n10"
+      ]
+    }
+  ],
+  "losses": [],
+  "assets": [
+    {
+      "id": "source1",
+      "kind": "source",
+      "sha256": "e3da78d235e287815d9b285172341f8b5bb4a3da269c22a51bd13cda5e8df6a8"
+    }
+  ]
+}

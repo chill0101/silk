@@ -1,0 +1,27 @@
+services:
+  python:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    ports: ["127.0.0.1:${DESIGN_PY_PORT:-8010}:8000"]
+    environment:
+      STUDIO_DIR: /app/studio
+    volumes: ["./studio:/app/studio:ro"]
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+  rust:
+    build:
+      context: .
+      dockerfile: Dockerfile.rust
+    ports: ["127.0.0.1:8001:8001"]
+    environment:
+      STUDIO_DIR: /app/studio
+    volumes: ["./studio:/app/studio:ro"]
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]

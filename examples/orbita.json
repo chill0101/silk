@@ -1,0 +1,1203 @@
+{
+  "schemaVersion": "0.2.0",
+  "resources": [
+    {
+      "id": "light",
+      "type": "linearGradient",
+      "attrs": {
+        "x1": "0%",
+        "y1": "0%",
+        "x2": "82%",
+        "y2": "100%"
+      },
+      "stops": [
+        {
+          "offset": 0.0,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              1.0,
+              0.8980392156862745,
+              0.5647058823529412
+            ]
+          }
+        },
+        {
+          "offset": 0.5,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              1.0,
+              0.4549019607843137,
+              0.4
+            ]
+          }
+        },
+        {
+          "offset": 1.0,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              0.6784313725490196,
+              0.2980392156862745,
+              0.788235294117647
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sea",
+      "type": "radialGradient",
+      "attrs": {
+        "cx": "25%",
+        "cy": "30%",
+        "r": "75%"
+      },
+      "stops": [
+        {
+          "offset": 0.0,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              0.6666666666666666,
+              0.9686274509803922,
+              0.8
+            ]
+          }
+        },
+        {
+          "offset": 0.5,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              0.19607843137254902,
+              0.7333333333333333,
+              0.807843137254902
+            ]
+          }
+        },
+        {
+          "offset": 1.0,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              0.1411764705882353,
+              0.2784313725490196,
+              0.6352941176470588
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fade",
+      "type": "linearGradient",
+      "attrs": {
+        "x1": "0",
+        "y1": "0",
+        "x2": "0",
+        "y2": "1"
+      },
+      "stops": [
+        {
+          "offset": 0.0,
+          "opacity": 1.0,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "offset": 1.0,
+          "opacity": 0.12,
+          "color": {
+            "type": "srgb",
+            "channels": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "veil",
+      "type": "mask",
+      "attrs": {
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "900",
+        "height": "1100"
+      },
+      "children": [
+        {
+          "id": "node2",
+          "name": "node2",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "rect",
+            "width": 900.0,
+            "height": 1100.0,
+            "style": "style3"
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "node2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "type": "clipPath",
+      "attrs": {},
+      "children": [
+        {
+          "id": "node4",
+          "name": "node4",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "path",
+            "commands": [
+              {
+                "type": "M",
+                "points": [
+                  734.0,
+                  607.0
+                ]
+              },
+              {
+                "type": "A",
+                "points": [
+                  284.0,
+                  284.0,
+                  0,
+                  1,
+                  1,
+                  166.0,
+                  607.0
+                ]
+              },
+              {
+                "type": "A",
+                "points": [
+                  284.0,
+                  284.0,
+                  0,
+                  1,
+                  1,
+                  734.0,
+                  607.0
+                ]
+              },
+              {
+                "type": "Z",
+                "points": []
+              }
+            ],
+            "fillRule": "nonzero",
+            "style": "style5"
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "node4"
+          }
+        }
+      ]
+    }
+  ],
+  "id": "doc30",
+  "revision": 0,
+  "unit": "px",
+  "artboards": [
+    {
+      "id": "board31",
+      "name": "SVG",
+      "width": 900.0,
+      "height": 1100.0,
+      "children": [
+        {
+          "id": "background",
+          "name": "background",
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "layer",
+            "children": [
+              {
+                "id": "node6",
+                "name": "node6",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0.0,
+                  0.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "rect",
+                  "width": 900.0,
+                  "height": 1100.0,
+                  "style": "style7"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node6"
+                }
+              },
+              {
+                "id": "node8",
+                "name": "node8",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        56.0,
+                        104.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        844.0,
+                        104.0
+                      ]
+                    },
+                    {
+                      "type": "M",
+                      "points": [
+                        56.0,
+                        979.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        844.0,
+                        979.0
+                      ]
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style9"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node8"
+                }
+              }
+            ]
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "background"
+          }
+        },
+        {
+          "id": "planet",
+          "name": "planet",
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "layer",
+            "children": [
+              {
+                "id": "node10",
+                "name": "node10",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        95.0,
+                        754.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        381.0,
+                        125.0,
+                        -24.0,
+                        1.0,
+                        1.0,
+                        805.0,
+                        460.0
+                      ]
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style9"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node10"
+                }
+              },
+              {
+                "clipPath": "disc",
+                "id": "node11",
+                "name": "node11",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "group",
+                  "children": [
+                    {
+                      "id": "node12",
+                      "name": "node12",
+                      "transform": [
+                        1,
+                        0,
+                        0,
+                        1,
+                        150.0,
+                        300.0
+                      ],
+                      "visible": true,
+                      "opacity": 1.0,
+                      "locked": false,
+                      "content": {
+                        "type": "rect",
+                        "width": 600.0,
+                        "height": 600.0,
+                        "style": "style13"
+                      },
+                      "origin": {
+                        "source": "source1",
+                        "method": "native",
+                        "locator": "node12"
+                      }
+                    },
+                    {
+                      "mask": "veil",
+                      "id": "node14",
+                      "name": "node14",
+                      "transform": [
+                        1,
+                        0,
+                        0,
+                        1,
+                        0,
+                        0
+                      ],
+                      "visible": true,
+                      "opacity": 1.0,
+                      "locked": false,
+                      "content": {
+                        "type": "group",
+                        "children": [
+                          {
+                            "id": "node15",
+                            "name": "node15",
+                            "transform": [
+                              1,
+                              0,
+                              0,
+                              1,
+                              0,
+                              0
+                            ],
+                            "visible": true,
+                            "opacity": 1.0,
+                            "locked": false,
+                            "content": {
+                              "type": "path",
+                              "commands": [
+                                {
+                                  "type": "M",
+                                  "points": [
+                                    96.0,
+                                    696.0
+                                  ]
+                                },
+                                {
+                                  "type": "C",
+                                  "points": [
+                                    320.0,
+                                    516.0,
+                                    480.0,
+                                    820.0,
+                                    803.0,
+                                    460.0
+                                  ]
+                                },
+                                {
+                                  "type": "L",
+                                  "points": [
+                                    803.0,
+                                    963.0
+                                  ]
+                                },
+                                {
+                                  "type": "L",
+                                  "points": [
+                                    96.0,
+                                    963.0
+                                  ]
+                                },
+                                {
+                                  "type": "Z",
+                                  "points": []
+                                }
+                              ],
+                              "fillRule": "nonzero",
+                              "style": "style16"
+                            },
+                            "origin": {
+                              "source": "source1",
+                              "method": "native",
+                              "locator": "node15"
+                            }
+                          },
+                          {
+                            "id": "node17",
+                            "name": "node17",
+                            "transform": [
+                              1,
+                              0,
+                              0,
+                              1,
+                              0,
+                              0
+                            ],
+                            "visible": true,
+                            "opacity": 1.0,
+                            "locked": false,
+                            "content": {
+                              "type": "path",
+                              "commands": [
+                                {
+                                  "type": "M",
+                                  "points": [
+                                    96.0,
+                                    725.0
+                                  ]
+                                },
+                                {
+                                  "type": "C",
+                                  "points": [
+                                    320.0,
+                                    545.0,
+                                    480.0,
+                                    849.0,
+                                    803.0,
+                                    489.0
+                                  ]
+                                },
+                                {
+                                  "type": "L",
+                                  "points": [
+                                    803.0,
+                                    510.0
+                                  ]
+                                },
+                                {
+                                  "type": "C",
+                                  "points": [
+                                    480.0,
+                                    870.0,
+                                    320.0,
+                                    566.0,
+                                    96.0,
+                                    746.0
+                                  ]
+                                },
+                                {
+                                  "type": "Z",
+                                  "points": []
+                                }
+                              ],
+                              "fillRule": "nonzero",
+                              "style": "style18"
+                            },
+                            "origin": {
+                              "source": "source1",
+                              "method": "native",
+                              "locator": "node17"
+                            }
+                          },
+                          {
+                            "id": "node19",
+                            "name": "node19",
+                            "transform": [
+                              1,
+                              0,
+                              0,
+                              1,
+                              0,
+                              0
+                            ],
+                            "visible": true,
+                            "opacity": 1.0,
+                            "locked": false,
+                            "content": {
+                              "type": "path",
+                              "commands": [
+                                {
+                                  "type": "M",
+                                  "points": [
+                                    96.0,
+                                    781.0
+                                  ]
+                                },
+                                {
+                                  "type": "C",
+                                  "points": [
+                                    320.0,
+                                    601.0,
+                                    480.0,
+                                    905.0,
+                                    803.0,
+                                    545.0
+                                  ]
+                                },
+                                {
+                                  "type": "L",
+                                  "points": [
+                                    803.0,
+                                    963.0
+                                  ]
+                                },
+                                {
+                                  "type": "L",
+                                  "points": [
+                                    96.0,
+                                    963.0
+                                  ]
+                                },
+                                {
+                                  "type": "Z",
+                                  "points": []
+                                }
+                              ],
+                              "fillRule": "nonzero",
+                              "style": "style7"
+                            },
+                            "origin": {
+                              "source": "source1",
+                              "method": "native",
+                              "locator": "node19"
+                            }
+                          }
+                        ]
+                      },
+                      "origin": {
+                        "source": "source1",
+                        "method": "native",
+                        "locator": "node14"
+                      }
+                    }
+                  ]
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node11"
+                }
+              },
+              {
+                "id": "node20",
+                "name": "node20",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        805.0,
+                        460.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        381.0,
+                        125.0,
+                        -24.0,
+                        1.0,
+                        1.0,
+                        95.0,
+                        754.0
+                      ]
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style9"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node20"
+                }
+              },
+              {
+                "id": "node21",
+                "name": "node21",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        810.0,
+                        653.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        44.0,
+                        44.0,
+                        0,
+                        1,
+                        1,
+                        722.0,
+                        653.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        44.0,
+                        44.0,
+                        0,
+                        1,
+                        1,
+                        810.0,
+                        653.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style16"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node21"
+                }
+              },
+              {
+                "id": "node22",
+                "name": "node22",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        167.0,
+                        408.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        9.0,
+                        9.0,
+                        0,
+                        1,
+                        1,
+                        149.0,
+                        408.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        9.0,
+                        9.0,
+                        0,
+                        1,
+                        1,
+                        167.0,
+                        408.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style23"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node22"
+                }
+              },
+              {
+                "id": "node24",
+                "name": "node24",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        755.0,
+                        820.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        6.0,
+                        6.0,
+                        0,
+                        1,
+                        1,
+                        743.0,
+                        820.0
+                      ]
+                    },
+                    {
+                      "type": "A",
+                      "points": [
+                        6.0,
+                        6.0,
+                        0,
+                        1,
+                        1,
+                        755.0,
+                        820.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style23"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node24"
+                }
+              }
+            ]
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "planet"
+          }
+        },
+        {
+          "id": "letters",
+          "name": "letters",
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "layer",
+            "children": [
+              {
+                "id": "node25",
+                "name": "node25",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  56.0,
+                  72.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 26.0,
+                  "value": "CICLO DE ARTE DIGITAL",
+                  "style": "style26"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node25"
+                }
+              },
+              {
+                "id": "node27",
+                "name": "node27",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  705.0,
+                  72.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 26.0,
+                  "value": "VOL. 02",
+                  "style": "style23"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node27"
+                }
+              },
+              {
+                "id": "headline",
+                "name": "headline",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  113.0,
+                  277.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 174.0,
+                  "value": "ÓRBITA",
+                  "style": "style26"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "headline"
+                }
+              },
+              {
+                "id": "node28",
+                "name": "node28",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  56.0,
+                  1047.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 32.0,
+                  "value": "BUENOS AIRES",
+                  "style": "style26"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node28"
+                }
+              },
+              {
+                "id": "node29",
+                "name": "node29",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  658.0,
+                  1047.0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "text",
+                  "family": "Arial",
+                  "fontSize": 26.0,
+                  "value": "08 — 10 AGO",
+                  "style": "style23"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "node29"
+                }
+              }
+            ]
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "letters"
+          }
+        }
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "style3",
+      "fill": {
+        "type": "gradient",
+        "ref": "fade"
+      }
+    },
+    {
+      "id": "style5",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "style7",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.06274509803921569,
+          0.07450980392156863,
+          0.19215686274509805
+        ]
+      }
+    },
+    {
+      "id": "style9",
+      "fill": null,
+      "stroke": {
+        "color": {
+          "type": "srgb",
+          "channels": [
+            1.0,
+            0.9137254901960784,
+            0.7215686274509804
+          ]
+        },
+        "width": 2.0,
+        "cap": "butt",
+        "join": "miter"
+      },
+      "strokeOpacity": 0.82
+    },
+    {
+      "id": "style13",
+      "fill": {
+        "type": "gradient",
+        "ref": "light"
+      }
+    },
+    {
+      "id": "style16",
+      "fill": {
+        "type": "gradient",
+        "ref": "sea"
+      }
+    },
+    {
+      "id": "style18",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          1.0,
+          0.9529411764705882,
+          0.8352941176470589
+        ]
+      },
+      "fillOpacity": 0.75
+    },
+    {
+      "id": "style23",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.5803921568627451,
+          0.9098039215686274,
+          0.8980392156862745
+        ]
+      }
+    },
+    {
+      "id": "style26",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          1.0,
+          0.9529411764705882,
+          0.8352941176470589
+        ]
+      }
+    }
+  ],
+  "components": [],
+  "losses": [],
+  "assets": [
+    {
+      "id": "source1",
+      "kind": "source",
+      "sha256": "2b109091de18b1f4242b1604222c7bfba5bfe057e17c2fd1210b730c2ac85ad0"
+    }
+  ]
+}

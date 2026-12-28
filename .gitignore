@@ -1,0 +1,14 @@
+/rust/target/
+/rust/build.log
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+
+/work/
+/examples/campaign/check.png
+.env
+.env.*
+*.pem
+*.key
+/node_modules/

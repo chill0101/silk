@@ -1,0 +1,20 @@
+[package]
+default-run = "design-contract"
+name = "design-contract"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+jsonschema = { version = "0.33", default-features = false }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+serde = "1"
+roxmltree = "0.21"
+regex = "1"
+sha2 = "0.10"
+base64 = "0.22"
+
+resvg = "0.45"
+lopdf = {version="0.38",default-features=false}
+flate2 = "1"
+ruzstd = "0.8"

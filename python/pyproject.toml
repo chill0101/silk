@@ -1,0 +1,19 @@
+[project]
+name = "design-contract"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.168.5",
+    "jsonschema==4.26.0",
+    "pillow>=13.0.0",
+    "pypdf>=7.4.2",
+    "resvg-py>=0.6.0",
+    "uvicorn>=0.58.0",
+    "zstandard>=0.26.0",
+]
+
+[dependency-groups]
+dev = ["ruff", "ty"]
+
+[tool.ruff.lint]
+extend-select = ["I"]

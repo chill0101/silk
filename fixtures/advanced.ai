@@ -1,0 +1,106 @@
+%!PS-Adobe-3.0
+%%Creator: Motor de Diseno - native reader test
+%%BoundingBox: 0 0 660 220
+%%EndComments
+%_/Array :
+%_/Dictionary :
+%_(Frente) /UnicodeString (Name) ,
+%_0 220 /RealPointRelToROrigin
+%_ (PositionPoint1) ,
+%_320 0 /RealPointRelToROrigin
+%_ (PositionPoint2) ,
+%_; ,
+%_/Dictionary :
+%_(Dorso) /UnicodeString (Name) ,
+%_340 220 /RealPointRelToROrigin
+%_ (PositionPoint1) ,
+%_660 0 /RealPointRelToROrigin
+%_ (PositionPoint2) ,
+%_; ,
+%_; (ArtboardArray) ,
+%AI5_BeginGradient: (Sun)
+(Sun) 0 2 Bd
+%_0 0 0 0 1 0.4 0.2 2 1 6 50 0 Bs
+%_0 0 0 0 1 0.8 0.3 2 1 6 50 100 Bs
+BD
+%AI5_EndGradient
+%AI14_BeginSymbol
+(Star)
+0 0 0 0 0.02 0.17 0.24 Xa
+0 16 m
+12 12 L
+16 0 L
+20 12 L
+32 16 L
+20 20 L
+16 32 L
+12 20 L
+f
+%AI10_EndSymbol
+%%EndSetup
+%AI5_BeginLayer
+1 1 1 1 0 0 1 0 79 128 255 0 50 Lb
+(Fondos) Ln
+0 0 m
+320 0 L
+320 220 L
+0 220 L
+Bb
+1 (Sun) 0 0 0 320 1 0 0 1 0 0 Bg
+f
+0 BB
+0 0 0 0 0.02 0.17 0.24 Xa
+340 0 m
+660 0 L
+660 220 L
+340 220 L
+f
+LB
+%AI5_EndLayer--
+%AI5_BeginLayer
+1 1 1 1 0 0 1 0 79 128 255 0 50 Lb
+(Tipografia) Ln
+0 To
+1 0 0 1 24 106 0 Tp
+TP
+/_Arial 42 Tf
+(LITORAL) Tx
+TO
+0 To
+1 0 0 1 24 66 0 Tp
+TP
+/_Arial 16 Tf
+(Costa + verano) Tx
+TO
+1 g
+0 To
+1 0 0 1 366 106 0 Tp
+TP
+/_Arial 28 Tf
+(Pase de temporada) Tx
+TO
+1 G
+1 J 1 j 4 w 10 M []0 d
+0 0.6 0 0 0 Xy
+368 78 m
+516 78 L
+S
+LB
+%AI5_EndLayer--
+%AI5_BeginLayer
+1 1 1 1 0 0 1 0 79 128 255 0 50 Lb
+(Mosaico) Ln
+%AI5_BeginRaster
+[ 16 0 0 16 366 146 ] 0 0 2 2 2 2 8 3 0 0 0 0
+%%BeginData: 24
+XI
+%FFA33DFF6736FFFFFFFFA33D
+%%EndData
+XH
+%AI5_EndRaster
+F
+LB
+%AI5_EndLayer--
+%%PageTrailer
+%%Trailer
+%%EOF

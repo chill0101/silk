@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "demo",
+  "revision": 2,
+  "unit": "px",
+  "artboards": [
+    {
+      "id": "square",
+      "name": "Cuadrado",
+      "width": 1080,
+      "height": 1080,
+      "children": [
+        {
+          "id": "main",
+          "name": "main",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "content": {
+            "type": "layer",
+            "children": [
+              {
+                "id": "logo",
+                "name": "logo",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  48,
+                  64
+                ],
+                "content": {
+                  "type": "instance",
+                  "component": "brand"
+                }
+              },
+              {
+                "id": "title",
+                "name": "title",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  48,
+                  200
+                ],
+                "content": {
+                  "type": "text",
+                  "value": "Sol & <mar> \"2026\"",
+                  "family": "Inter",
+                  "fontSize": 48,
+                  "style": "ink"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "ink",
+      "fill": {
+        "type": "srgb",
+        "channels": [
+          0.1,
+          0.2,
+          0.6
+        ]
+      }
+    }
+  ],
+  "assets": [],
+  "losses": [],
+  "components": [
+    {
+      "id": "brand",
+      "version": 1,
+      "children": [
+        {
+          "id": "triangle",
+          "name": "triangle",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "content": {
+            "type": "path",
+            "style": "ink",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "type": "M",
+                "points": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "type": "L",
+                "points": [
+                  64,
+                  0
+                ]
+              },
+              {
+                "type": "L",
+                "points": [
+                  0,
+                  64
+                ]
+              },
+              {
+                "type": "Z",
+                "points": []
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

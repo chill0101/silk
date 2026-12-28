@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900">
+<g id="card" transform="translate(54 54)">
+  <rect width="792" height="792" fill="#122B43"/>
+  <text x="55" y="85" font-family="Arial" font-size="32" fill="#FFF0C9">LITORAL    /    01</text>
+  <rect x="54" y="120" width="684" height="3" fill="#FFF0C9"/>
+  <circle cx="396" cy="350" r="172" fill="#FA714F"/>
+  <path d="M0 387 Q198 292 396 387 T792 387 V620 H0Z" fill="#88D8C6"/>
+  <path d="M0 444 Q198 349 396 444 T792 444 V620 H0Z" fill="#122B43"/>
+  <path d="M0 501 Q198 406 396 501 T792 501 V620 H0Z" fill="#FFF0C9"/>
+  <rect x="0" y="600" width="792" height="192" fill="#FFF0C9"/>
+  <text x="50" y="661" fill="#122B43" font-family="Arial" font-size="27">PASE DE TEMPORADA</text>
+  <text id="price" x="46" y="747" fill="#122B43" font-family="Arial" font-size="78">$ 28.000</text>
+  <text x="550" y="742" fill="#122B43" font-family="Arial" font-size="28">MAR  /  SOL</text>
+</g>
+</svg>
