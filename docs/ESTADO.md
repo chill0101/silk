@@ -5,7 +5,7 @@ Esta matriz distingue recorridos probados y límites de uso. El [plan completo](
 | Etapa | Implementación y evidencia | Alcance |
 |---|---|---|
 | 1. Núcleo | [Ejemplos](../examples/sdk) de Python y Rust, instalación de wheel y crate, capas, texto y revisiones | Bibliotecas locales independientes |
-| 2. Formatos | [ZIP cruzado](../conformance/portable_project.py), [raster, recorte y PDF público](../conformance/raster.py) | AI parcial, PDF rasterizado |
+| 2. Formatos | [ZIP cruzado](../conformance/portable_project.py), [raster, recorte y PDF público](../conformance/raster.py) | AI parcial, PDF rasterizado y [perfil vectorial](IMPRESION.md) con sangrado y canales CMYK |
 | 3. Identidad | [Medición y asociaciones](../conformance/controls.py), roles, huellas de componentes e [índice espacial](../conformance/geometry.py) | La forma visual por sí sola no acredita la marca |
 | 4. Auditoría | [Guías y reglas](CONTROLES.md), seis reglas de tarjeta, variantes y ejemplo YAML de packaging | Controles determinísticos dentro del perfil medible |
 | 5. Correcciones | [Prueba HTTP](../conformance/http_review.py) de vista previa, conflictos, aprobación y nueva auditoría | El anfitrión conserva el historial duradero |

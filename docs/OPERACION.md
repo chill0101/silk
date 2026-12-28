@@ -51,7 +51,7 @@ Pop-Location
 python/.venv/Scripts/python.exe tools/package_local.py $out
 ```
 
-El script requiere los nombres exactos de la versión 0.4 de desarrollo. Usá una carpeta dedicada, porque reemplaza las entregas del mismo nombre. El ZIP web contiene el servidor estático, HTML y archivos ya compilados. Extraelo y ejecutá `node scripts/serve.mjs`. `tarjeta.zip` se abre como proyecto y también se puede inspeccionar con un descompresor. `silu.exe` y `mcp.exe` son los ejecutables Rust. Para verificar integridad compará `Get-FileHash` con `SHA256SUMS.txt`. Para revertir una actualización conservá el juego de paquetes anterior junto con las copias originales y sus esquemas.
+El script requiere los nombres exactos de la versión 0.4 de desarrollo. Usá una carpeta dedicada, porque reemplaza las entregas del mismo nombre. El ZIP web contiene el servidor estático, HTML y archivos ya compilados. Extraelo y ejecutá `node scripts/serve.mjs`. La etiqueta `etiqueta-cmyk.json` tiene una prueba vectorial `etiqueta-cmyk.pdf` generada con 3 mm de sangrado. `tarjeta.zip` se abre como proyecto y también se puede inspeccionar con un descompresor. `silu.exe` y `mcp.exe` son los ejecutables Rust. Para verificar integridad compará `Get-FileHash` con `SHA256SUMS.txt`. Para revertir una actualización conservá el juego de paquetes anterior junto con las copias originales y sus esquemas.
 
 `dependencies.json` registra metadatos de Cargo para el host, el lock de npm y el entorno de Python. Una licencia vacía requiere revisión. Es un inventario técnico parcial, sin dictamen sobre redistribución. Las fuentes cargadas por el anfitrión y los diseños del usuario quedan a su cargo. Esta entrega se mantiene privada. Los comandos no publican en npm, crates.io ni PyPI.
 

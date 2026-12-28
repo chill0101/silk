@@ -50,6 +50,10 @@ pub fn write(b: &V, pix: &Pixmap) -> Result<Vec<u8>, V> {
     if !extra.is_empty() {
         objects.push(stream("/Type /DesignModel", d.to_string().into_bytes()))
     }
+    Ok(serialize(&objects))
+}
+
+pub(crate) fn serialize(objects: &[Vec<u8>]) -> Vec<u8> {
     let mut raw = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n".to_vec();
     let mut offsets = vec![];
     for (i, obj) in objects.iter().enumerate() {
@@ -67,7 +71,7 @@ pub fn write(b: &V, pix: &Pixmap) -> Result<Vec<u8>, V> {
     raw.extend(
         format!("trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{pos}\n%%EOF\n").bytes(),
     );
-    Ok(raw)
+    raw
 }
 fn bad() -> V {
     err("SHAPE", "/data")
@@ -87,6 +91,8 @@ struct Graphics {
     fill: Vec<f64>,
     stroke: Vec<f64>,
     width: f64,
+    cap: &'static str,
+    join: &'static str,
 }
 pub fn read(b: &V) -> Reply {
     let raw = STANDARD.decode(s(&b["data"])).map_err(|_| bad())?;
@@ -187,6 +193,8 @@ pub fn read(b: &V) -> Reply {
             fill: vec![0.; 3],
             stroke: vec![0.; 3],
             width: 1.,
+            cap: "butt",
+            join: "miter",
         };
         let mut stack = vec![];
         let mut cmds: Vec<V> = vec![];
@@ -235,6 +243,13 @@ pub fn read(b: &V) -> Reply {
  match ch.len(){
  1=>ch=vec![ch[0];3],
  3=>(),
+ 4 if matches!(code,"k"|"K")=>{
+ // lopdf decodes real operands as f32. Keep the shortest decimal for
+ // process ink percentages before storing them in our f64 document.
+ for value in &mut ch {
+     *value=(*value as f32).to_string().parse::<f64>().map_err(|_|bad())?;
+ }
+ },
  4=>{loss("CMYK-approximation")?;ch=ch[..3].iter().map(|c|(1.-c)*(1.-ch[3])).collect()},
  _=>{loss(code)?;continue}
  }
@@ -245,6 +260,12 @@ pub fn read(b: &V) -> Reply {
  if channels.len()==1{channels=vec![channels[0];3]}
  if matches!(code,"g"|"rg"){state.fill=channels}else{state.stroke=channels}
  },
+ "J"|"j"=>{
+ let [v]:[f64;1]=args()?.try_into().map_err(|_|bad())?;
+ if ![0.,1.,2.].contains(&v){return Err(bad())}
+ if code=="J"{state.cap=["butt","round","square"][v as usize]}else{state.join=["miter","round","bevel"][v as usize]}
+ },
+ "M"=>if args()?!=[4.]{loss("miter-limit")?},
  "w"=>state.width=*args()?.first().ok_or_else(bad)?,
  "m"|"l"|"c"|"h"=>cmds.push(json!({"type":if code=="h"{"Z".to_owned()}else{code.to_uppercase()},"points":args()?})),
  "re"=>{
@@ -255,8 +276,8 @@ pub fn read(b: &V) -> Reply {
  "S"|"s"|"f"|"F"|"f*"|"B"|"B*"|"b"|"b*" if !cmds.is_empty()=>{
  if code.starts_with(['s','b']){cmds.push(json!({"type":"Z","points":[]}))}
  let num=styles.len()+1;let key=format!("paint{num}");
- let mut ink=json!({"id":key,"fill":if matches!(code,"S"|"s"){V::Null}else{json!({"type":"srgb","channels":state.fill})}});
- if code.starts_with(['s','S','b','B']){ink["stroke"]=json!({"width":state.width.max(0.01),"cap":"butt","join":"miter","color":{"type":"srgb","channels":state.stroke}})}
+ let mut ink=json!({"id":key,"fill":if matches!(code,"S"|"s"){V::Null}else{json!({"type":if state.fill.len()==4{"cmyk"}else{"srgb"},"channels":state.fill})}});
+ if code.starts_with(['s','S','b','B']){ink["stroke"]=json!({"width":state.width.max(0.01),"cap":state.cap,"join":state.join,"color":{"type":if state.stroke.len()==4{"cmyk"}else{"srgb"},"channels":state.stroke}})}
  styles.push(ink);
  children.push(json!({"id":format!("path{num}"),"name":format!("path{num}"),"transform":state.m,"visible":true,"locked":false,"opacity":1,"content":{"type":"path","commands":cmds,"style":key,"fillRule":if code.ends_with('*'){"evenodd"}else{"nonzero"}},"origin":{"source":"src","method":"pdf","locator":format!("page{index}")}}));
  cmds.clear()

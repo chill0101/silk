@@ -40,14 +40,14 @@ for base in sys.argv[1:]:
     )
     d = result["document"]
     assert result["layers"] == ["oc1"]
-    assert d["styles"][0]["fill"]["channels"] == [1, 0, 0]
+    assert d["styles"][0]["fill"] == {"type": "cmyk", "channels": [0, 1, 1, 0]}
+    assert not any(l["feature"] == "CMYK-approximation" for l in d["losses"])
     group = d["artboards"][0]["children"][0]
     commands = group["content"]["children"][0]["content"]["commands"]
     assert commands[1]["points"] == [1, 1, 2, 3, 4, 5]
     assert commands[2]["points"] == [8, 9, 9, 1, 9, 1]
     assert {v["feature"] for v in d["losses"]} >= {
         "OC-visibility",
-        "CMYK-approximation",
         "illustrator-native",
     }
     assert (

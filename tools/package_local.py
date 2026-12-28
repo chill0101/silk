@@ -26,6 +26,10 @@ for name in ("silu-0.4.0.dev0-py3-none-any.whl","silu-0.4.0.dev0.tar.gz","silhou
         raise SystemExit("Missing package: " + name)
     files.append(out/name)
 
+label=Design.open(root/"examples/print/label.json")
+files.append(Path(shutil.copy2(root/"examples/print/label.json",out/"etiqueta-cmyk.json")))
+files.append(out / "etiqueta-cmyk.pdf")
+files[-1].write_bytes(label.render("pdf",pdfMode="vector-cmyk",pdfBleed=3,strict=True).data)
 card = root / "docs/planning/tarjeta"
 doc = Design.open(card / "front.svg")
 rules, roles = [json.loads((card / name).read_bytes()) for name in ("rules.json","semantics.json")]

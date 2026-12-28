@@ -50,7 +50,9 @@ impl Writer<'_> {
             self.needed.insert(id.to_owned());
             return format!("url(#{id})");
         }
-        if color["type"] == "cmyk" && n["origin"]["method"] == "native" {
+        if color["type"] == "cmyk"
+            && matches!(n["origin"]["method"].as_str(), Some("native" | "pdf"))
+        {
             self.losses.push(json!({"target":n["id"],"feature":"CMYK-approximation","status":"approximated","detail":"SVG"}));
             let ch = a(&color["channels"]);
             let k = f(&ch[3]);

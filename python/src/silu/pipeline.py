@@ -503,6 +503,14 @@ def run(route, b, core):
 
         return run_audit(route, b, core)
     if route == "export":
+        if ("pdfMode" in b or "pdfBleed" in b) and b["format"] != "pdf":
+            raise Fault("SHAPE", "/pdfMode")
+        if b.get("pdfMode", "raster") != "raster":
+            from .vector_pdf import output as vector
+
+            return vector(b, expand(d))
+        if "pdfBleed" in b:
+            raise Fault("SHAPE", "/pdfBleed")
         if "region" in b or ("layer" in b and b["format"] == "json"):
             from .engine import isolate
 

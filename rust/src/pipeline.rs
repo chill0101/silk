@@ -630,6 +630,17 @@ pub(crate) fn run(route: &str, b: &V) -> Reply {
     if !d.is_null() {
         valid(d)?
     }
+    if route == "export" {
+        if (b.get("pdfMode").is_some() || b.get("pdfBleed").is_some()) && b["format"] != "pdf" {
+            return Err(err("SHAPE", "/pdfMode"));
+        }
+        if matches!(b["pdfMode"].as_str(), Some("vector" | "vector-cmyk")) {
+            return crate::vector_pdf::output(b, &expand(d)?);
+        }
+        if b.get("pdfBleed").is_some() {
+            return Err(err("SHAPE", "/pdfBleed"));
+        }
+    }
     match route {
         "audit/run" | "audit/preview" | "audit/apply" => crate::audit::run(route, b),
         "frames/coverage" => crate::frames::coverage(b),

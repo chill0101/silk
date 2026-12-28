@@ -4137,6 +4137,18 @@
           "embedModel": {
             "type": "boolean"
           },
+          "pdfMode": {
+            "enum": [
+              "raster",
+              "vector",
+              "vector-cmyk"
+            ]
+          },
+          "pdfBleed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
           "region": {
             "type": "array",
             "items": {

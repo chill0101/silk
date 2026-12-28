@@ -25,6 +25,16 @@ export default async function geometry(page,base){
  assert.equal(r.findings[0].expected.precision,'outline')
  assert.equal(r.findings[0].expected.tolerance,0)
  assert.ok(Math.abs(r.findings[0].observed-10)<1e-6)
+ await frame.locator('#dismiss').click()
+ await frame.locator('#export').click()
+ await panel.getByRole('combobox',{name:'Formato',exact:true}).selectOption('vector')
+ await panel.getByLabel('Sangrado por lado (px)',{exact:true}).fill('8')
+ const saved=page.waitForEvent('download')
+ await panel.getByText('Descargar',{exact:true}).click()
+ const download=await saved
+ const bytes=readFileSync(await download.path()).toString('latin1')
+ assert.ok(bytes.startsWith('%PDF-1.7')&&bytes.includes('/TrimBox [6 6 234 129]')&&!bytes.includes('/Image'))
+ console.log('Vector PDF download from offline editor OK')
  await page.evaluate(()=>document.querySelector('silu-editor').remove())
  console.log('Visual outline rule and 10 px gap OK')
 }

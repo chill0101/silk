@@ -712,16 +712,27 @@ async function emit(format,opts={}){
 click('export',()=>{
  const p=modal('Exportar diseño')
  make('p',p,'Mesa actual · '+board().name)
- const format=choice(p,'Formato',[['png','PNG · imagen'],['svg','SVG · vector'],['jpg','JPG · fondo blanco'],['webp','WebP'],['pdf','PDF · publicación'],['json','JSON · proyecto completo']])
+ const format=choice(p,'Formato',[['png','PNG · imagen'],['svg','SVG · vector'],['jpg','JPG · fondo blanco'],['webp','WebP'],['pdf','PDF · publicación'],['vector','PDF · vectorial'],['vector-cmyk','PDF · solo CMYK'],['json','JSON · proyecto completo']])
  const width=field(p,'Ancho en píxeles',Math.min(4096,Math.max(1,Math.round(board().width))),null,'number')
+ const bleed=field(p,'Sangrado por lado ('+doc().unit+')',0,null,'number')
  const notice=make('p',p)
  format.onchange=()=>{
+  bleed.parentElement.hidden=!format.value.startsWith('vector')
   width.parentElement.hidden=!['png','jpg','webp','pdf'].includes(format.value)
-  notice.textContent=format.value==='pdf'?'Esta mesa sobre blanco, sin modelo editable ni otras mesas.':format.value==='json'?'Todas las mesas y componentes. Guardá la guía por separado.':''
+  notice.textContent=!bleed.parentElement.hidden?'Solo formas opacas y curvas compatibles. Los trazados fuera de la mesa pueden seguir en el archivo. El sangrado se descuenta del tamaño de la mesa. '+(format.value==='vector-cmyk'?'Requiere tintas CMYK originales.':'Conserva RGB y CMYK.') :format.value==='pdf'?'Esta mesa sobre blanco, sin modelo editable ni otras mesas.':format.value==='json'?'Todas las mesas y componentes. Guardá la guía por separado.':''
  }
  format.onchange()
  btn(p,'Descargar',async()=>{
-  await emit(format.value,width.parentElement.hidden?{}:{width:width.valueAsNumber});dismiss()
+  if(!bleed.parentElement.hidden){
+   const amount=bleed.valueAsNumber
+   if(!Number.isFinite(amount)||amount<0||amount*2>=Math.min(board().width,board().height))throw Error('Revisá la medida del sangrado.')
+   try{await emit('pdf',{pdfMode:format.value,pdfBleed:amount,strict:true})}
+   catch(e){
+    if(!e.message.includes('LOSS'))throw e
+    throw Error('La mesa tiene contenido incompatible con este perfil. Revisá textos, colores, imágenes, máscaras y transparencias. '+e.message)
+   }
+  }else await emit(format.value,width.parentElement.hidden?{}:{width:width.valueAsNumber})
+  dismiss()
  },'primary wide','down')
 })
 async function openFile(f,source='auto'){

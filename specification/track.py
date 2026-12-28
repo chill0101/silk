@@ -13,7 +13,7 @@ def extend(d, ref, obj, arr, enum, key, s, flag, positive, rev, matrix, rgb):
     d["Import"]["properties"]["format"]=enum("svg","pdf","ai","jpg","jpeg","png","webp")
     d["Import"]["properties"].update(aiSource=enum("auto","native","pdf"),legacyEncoding=enum("latin1","windows-1251"))
     d["Imported"]["properties"]["inspection"]={"type":"object"}
-    d["Export"]["properties"].update(format=enum("svg","json","png","pdf","jpeg","jpg","webp"),embedModel=flag,region=arr({"type":"number","minimum":-1e7,"maximum":1e7},4,4),width={"type":"integer","minimum":1,"maximum":4096},background={"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"})
+    d["Export"]["properties"].update(format=enum("svg","json","png","pdf","jpeg","jpg","webp"),embedModel=flag,pdfMode=enum("raster","vector","vector-cmyk"),pdfBleed=dict(type="number",minimum=0,maximum=10000),region=arr({"type":"number","minimum":-1e7,"maximum":1e7},4,4),width={"type":"integer","minimum":1,"maximum":4096},background={"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"})
     d["Output"]["properties"].update(mediaType=enum("image/svg+xml","application/json","image/png","image/jpeg","image/webp","application/pdf"),encoding=enum("base64"),width=rev,height=rev,backend=s)
     comp=d["Component"]["properties"]
     comp.update(fields=arr(key),bounds=arr(positive,2,2))

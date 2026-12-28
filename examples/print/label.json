@@ -1,0 +1,293 @@
+{
+  "schemaVersion": "0.2.0",
+  "resources": [],
+  "id": "doc6",
+  "revision": 0,
+  "unit": "mm",
+  "artboards": [
+    {
+      "id": "label",
+      "name": "Etiqueta",
+      "width": 96.0,
+      "height": 56.0,
+      "children": [
+        {
+          "id": "base",
+          "name": "base",
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "rect",
+            "width": 96.0,
+            "height": 56.0,
+            "style": "style2"
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "base"
+          }
+        },
+        {
+          "id": "node3",
+          "name": "node3",
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            28.0,
+            8.0
+          ],
+          "visible": true,
+          "opacity": 1.0,
+          "locked": false,
+          "content": {
+            "type": "group",
+            "children": [
+              {
+                "id": "ribbon",
+                "name": "ribbon",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        0.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        40.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        40.0,
+                        15.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        21.0,
+                        15.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        11.0,
+                        25.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        30.0,
+                        25.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        30.0,
+                        40.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        0.0,
+                        40.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style4"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "ribbon"
+                }
+              },
+              {
+                "id": "flag",
+                "name": "flag",
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "visible": true,
+                "opacity": 1.0,
+                "locked": false,
+                "content": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "type": "M",
+                      "points": [
+                        12.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        40.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        40.0,
+                        8.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        4.0,
+                        8.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    },
+                    {
+                      "type": "M",
+                      "points": [
+                        18.0,
+                        15.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        32.0,
+                        15.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        22.0,
+                        25.0
+                      ]
+                    },
+                    {
+                      "type": "L",
+                      "points": [
+                        8.0,
+                        25.0
+                      ]
+                    },
+                    {
+                      "type": "Z",
+                      "points": []
+                    }
+                  ],
+                  "fillRule": "nonzero",
+                  "style": "style5"
+                },
+                "origin": {
+                  "source": "source1",
+                  "method": "native",
+                  "locator": "flag"
+                }
+              }
+            ]
+          },
+          "origin": {
+            "source": "source1",
+            "method": "native",
+            "locator": "node3"
+          }
+        }
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "style2",
+      "fill": {
+        "type": "cmyk",
+        "channels": [
+          1,
+          0.5,
+          0,
+          0.45
+        ]
+      }
+    },
+    {
+      "id": "style4",
+      "fill": {
+        "type": "cmyk",
+        "channels": [
+          0,
+          0.85,
+          0.35,
+          0
+        ]
+      }
+    },
+    {
+      "id": "style5",
+      "fill": {
+        "type": "cmyk",
+        "channels": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "components": [],
+  "losses": [],
+  "assets": [
+    {
+      "id": "source1",
+      "kind": "source",
+      "sha256": "2358e142e76ebf24e6f05aca512806f8f926a5a5bb1b94318195b4551d9a642d"
+    }
+  ]
+}

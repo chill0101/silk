@@ -58,6 +58,30 @@ with tempfile.TemporaryDirectory() as folder:
     assert reports[0]["states"] == reports[1]["states"]
     assert reports[0]["states"]["position"] == "fail"
     assert reports[0]["decision"] == reports[1]["decision"] == "blocked"
+    import base64
+
+    source = json.loads((root / "examples/print/label.json").read_bytes())
+    request = dict(
+        document=source,
+        artboard="label",
+        format="pdf",
+        pdfMode="vector-cmyk",
+        pdfBleed=3,
+        strict=True,
+    )
+    for binary in (scripts / "silu", cli):
+        response = run(
+            binary,
+            "call",
+            "export",
+            "-",
+            input=json.dumps(request).encode(),
+            capture_output=True,
+        )
+        assert (
+            base64.b64decode(json.loads(response.stdout)["data"])
+            == (release / "etiqueta-cmyk.pdf").read_bytes()
+        )
     with zipfile.ZipFile(release / "tarjeta.zip") as archive:
         from xml.etree import ElementTree as ET
 

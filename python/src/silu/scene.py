@@ -232,7 +232,7 @@ class Scene:
                 return f"url(#{color['ref']})"
             if (
                 color["type"] == "cmyk"
-                and n.get("origin", {}).get("method") == "native"
+                and n.get("origin", {}).get("method") in ("native","pdf")
             ):
                 losses.append(
                     {

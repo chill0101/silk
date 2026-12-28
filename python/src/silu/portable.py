@@ -48,6 +48,10 @@ def pdf(im, doc, board_id, layer):
                 json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode(),
             )
         )
+    return serialize(objects)
+
+
+def serialize(objects):
     raw = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
     offsets = []
     for i, obj in enumerate(objects, 1):
@@ -170,6 +174,8 @@ def read_pdf(b):
                 "fill": [0, 0, 0],
                 "stroke": [0, 0, 0],
                 "width": 1,
+                "cap": "butt",
+                "join": "miter",
             }
             stack = []
             parents = []
@@ -226,7 +232,7 @@ def read_pdf(b):
                         loss(op)
                         continue
                     ch = list(map(float, args))
-                    if len(ch) == 4:
+                    if len(ch) == 4 and op not in ("K", "k"):
                         loss("CMYK-approximation")
                         ch = [(1 - c) * (1 - ch[3]) for c in ch[:3]]
                     state["fill" if op.islower() else "stroke"] = (
@@ -236,6 +242,18 @@ def read_pdf(b):
                     state["fill" if op.islower() else "stroke"] = list(
                         map(float, args)
                     ) * (3 if len(args) == 1 else 1)
+                elif op in ("J", "j"):
+                    if len(args) != 1 or args[0] not in (0, 1, 2):
+                        raise Fault("SHAPE", "/data")
+                    values = (
+                        ("butt", "round", "square")
+                        if op == "J"
+                        else ("miter", "round", "bevel")
+                    )
+                    state["cap" if op == "J" else "join"] = values[int(args[0])]
+                elif op == "M":
+                    if len(args) != 1 or args[0] != 4:
+                        loss("miter-limit")
                 elif op == "w":
                     state["width"] = float(args[0])
                 elif op in ("m", "l", "c", "h"):
@@ -262,14 +280,20 @@ def read_pdf(b):
                         key,
                         None
                         if op in ("s", "S")
-                        else {"type": "srgb", "channels": state["fill"]},
+                        else {
+                            "type": "cmyk" if len(state["fill"]) == 4 else "srgb",
+                            "channels": state["fill"],
+                        },
                     )
                     if op[0] in "sSbB":
                         ink["stroke"] = {
-                            "color": {"type": "srgb", "channels": state["stroke"]},
+                            "color": {
+                                "type": "cmyk" if len(state["stroke"]) == 4 else "srgb",
+                                "channels": state["stroke"],
+                            },
                             "width": max(0.01, state["width"]),
-                            "cap": "butt",
-                            "join": "miter",
+                            "cap": state["cap"],
+                            "join": state["join"],
                         }
                     doc["styles"].append(ink)
                     item = node(

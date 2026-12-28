@@ -50,6 +50,6 @@ Conservá una copia original antes de editar una mesa por fuera. Al detectar cam
 
 Para migrar un flujo anterior conservá los originales, reemplazá las importaciones locales por `from silu import Design`, abrí el JSON validado, exportá un ZIP nuevo y compará inventario, imágenes y auditoría. La compatibilidad de versiones futuras requiere una migración explícita. Mantené las versiones de SDK y esquema juntas.
 
-Los PDF de publicación contienen una imagen por salida. `embedModel=True` adjunta datos editables que pueden incluir otras mesas o capas ocultas. Reservá esa opción para intercambio interno. Para AI revisá `inspection` antes de inferir roles. Una imagen aplanada conserva una sola capa raster.
+El modo PDF de publicación predeterminado contiene una imagen por salida. Para conservar trazados y canales CMYK consultá [perfiles PDF y sangrado](IMPRESION.md). `embedModel=True` adjunta datos editables que pueden incluir otras mesas o capas ocultas. Reservá esa opción para intercambio interno. Para AI revisá `inspection` antes de inferir roles. Una imagen aplanada conserva una sola capa raster.
 
 Consultá [Permisos por proyecto y revisión asistida](PERMISOS.md) para integrar la sesión nativa con la identidad autenticada de cada persona o agente.

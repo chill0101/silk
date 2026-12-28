@@ -34,6 +34,8 @@ El elemento `<silu-editor>` crea una sesión por instancia. Los modos son `simpl
 
 En el panel Insertar agregá un archivo. Elegí un fondo para encuadrarlo, editá la máscara y ajustá el contenido. Reemplazar conserva el marco. Verificá la cobertura de bordes y transparencias antes de exportar. Shift permite ampliar la selección. En Controles podés abrir el ejemplo, inspeccionar la regla, revisar la diferencia y aplicar el cambio. La vista previa mantiene intacta la pieza original.
 
+En Exportar podés elegir [PDF vectorial o solo CMYK](IMPRESION.md). Para probar el sangrado cargá [esta etiqueta editable](../examples/print/label.json).
+
 ## Elección del motor
 
 `new Silu()` inicia Rust local en un Worker. `new Silu(new Http(base))` usa el adaptador REST. `Host` delega en una función de la aplicación. En el navegador registrá las fuentes autorizadas mediante `await wasm.registerFont(arrayBuffer)` antes de rasterizar texto. El Worker carece de acceso a las fuentes del sistema. Comprobá `losses` y usá exportación estricta para impedir degradaciones. Una fuente visible en la página puede faltar en la imagen exportada.

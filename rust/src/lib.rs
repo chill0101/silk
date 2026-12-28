@@ -153,6 +153,7 @@ mod illustrator;
 mod media;
 mod pipeline;
 mod portable;
+mod vector_pdf;
 mod scene;
 mod svg;
 pub use engine::execute;

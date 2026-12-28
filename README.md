@@ -65,7 +65,7 @@ Para incorporar la biblioteca a un programa usá una dependencia de ruta al dire
 
 - SVG y JSON editables. Un proyecto puede viajar como carpeta o ZIP estándar con mesas SVG, componentes, recursos, reglas y reportes JSON. No requiere una extensión propia.
 - AI, EPS de Illustrator y PDF se abren según el perfil disponible. El lector recupera capas y elementos cuando existen registros compatibles. Las estructuras propietarias tienen [límites documentados](ILLUSTRATOR.md). Revisá siempre las pérdidas y la procedencia.
-- PNG, JPG y WebP se importan como imágenes. Al exportar PDF se rasteriza una mesa sobre blanco. El modelo editable queda fuera salvo que se pida expresamente. El motor no escribe AI nativo.
+- PNG, JPG y WebP se importan como imágenes. El [PDF vectorial](docs/IMPRESION.md) conserva trazados compatibles, admite CMYK de origen y permite definir sangrado. La opción predeterminada crea una prueba raster sobre blanco. El modelo editable queda fuera salvo que se pida expresamente. El motor no escribe AI nativo.
 
 Para restringir herramientas por persona o agente, instanciá [Workspace](docs/PERMISOS.md) en el anfitrión de confianza. El servicio está configurado para uso local. Antes de conectar clientes externos, implementá permisos, autenticación y separación de datos en el anfitrión. La confirmación de una propuesta es un dato de la operación y por sí sola no autentica al actor.
 
