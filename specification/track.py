@@ -3,17 +3,18 @@ def extend(d, ref, obj, arr, enum, key, s, flag, positive, rev, matrix, rgb):
     doc=ref("Document")
     def many(item,n=100):return arr(item,1,n)
     def route(path,name,input,output):
+        assert name not in d and name+"Result" not in d,name
         d[name]=input
         d[name+"Result"]=output
         routes.append((path,name,name+"Result"))
     routes=[]
     op=d["Operation"]["oneOf"]
     op.append(obj(dict(type=enum("setFill"),target=key,color=rgb)))
-    d["Import"]["properties"]["format"]=enum("svg","pdf","ai")
+    d["Import"]["properties"]["format"]=enum("svg","pdf","ai","jpg","jpeg","png","webp")
     d["Import"]["properties"].update(aiSource=enum("auto","native","pdf"),legacyEncoding=enum("latin1","windows-1251"))
     d["Imported"]["properties"]["inspection"]={"type":"object"}
-    d["Export"]["properties"].update(format=enum("svg","json","png","pdf"),width={"type":"integer","minimum":1,"maximum":4096},background={"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"})
-    d["Output"]["properties"].update(mediaType=enum("image/svg+xml","application/json","image/png","application/pdf"),encoding=enum("base64"),width=rev,height=rev,backend=s)
+    d["Export"]["properties"].update(format=enum("svg","json","png","pdf","jpeg","jpg","webp"),embedModel=flag,region=arr({"type":"number","minimum":-1e7,"maximum":1e7},4,4),width={"type":"integer","minimum":1,"maximum":4096},background={"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"})
+    d["Output"]["properties"].update(mediaType=enum("image/svg+xml","application/json","image/png","image/jpeg","image/webp","application/pdf"),encoding=enum("base64"),width=rev,height=rev,backend=s)
     comp=d["Component"]["properties"]
     comp.update(fields=arr(key),bounds=arr(positive,2,2))
     instance=next(k for k in d["Content"]["oneOf"] if k["properties"]["type"].get("const")=="instance")
@@ -49,4 +50,8 @@ def extend(d, ref, obj, arr, enum, key, s, flag, positive, rev, matrix, rgb):
     route("history/commit","Commit",obj(dict(workspace=key,requestId=key,batch=ref("Batch"))),ref("Change"))
     route("history/read","Read",obj(dict(workspace=key,id=key),revision=rev),obj(dict(document=doc,revisions=arr(rev))))
     route("metrics","Metrics",obj({}),obj(dict(engine=s,requests=rev,errors=rev,elapsedMs={"type":"number"})))
+    from audit import install
+    install(d,route,ref,obj,arr,enum,key,s,flag,rev)
+    import frames
+    frames.install(d,route,ref,obj,arr,enum,key,s,flag,rev,positive)
     return routes

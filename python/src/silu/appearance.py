@@ -1,6 +1,6 @@
 """Appearance, symbol masters and non-destructive story editing."""
 
-from engine import Fault
+from .engine import Fault
 
 
 def change_many(doc, op, walk):

@@ -5,5 +5,5 @@ async fn main() -> std::io::Result<()> {
         .unwrap_or_else(|| "127.0.0.1:8001".into());
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     println!("http://{}", listener.local_addr()?);
-    axum::serve(listener, design_contract::api::router()).await
+    axum::serve(listener, silu::api::router()).await
 }

@@ -64,6 +64,7 @@ def emit(doc, fmt="png", width=640):
         dict(
             document=doc,
             format=fmt,
+            embedModel=fmt=="pdf",
             artboard=doc["artboards"][0]["id"],
             strict=True,
             width=width,

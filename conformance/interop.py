@@ -31,6 +31,7 @@ for engine, other in ((py, rs), (rs, py)):
             "export",
             document=d,
             format=fmt,
+            embedModel=fmt=="pdf",
             artboard="canvas",
             strict=True,
             width=640,

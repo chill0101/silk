@@ -1,6 +1,8 @@
 *
 !python
 !python/*.py
+!python/src
+!python/src/**
 !python/uv.lock
 !python/pyproject.toml
 python/.venv
@@ -8,6 +10,7 @@ python/__pycache__
 !rust
 rust/*
 !rust/src
+!rust/specification
 !rust/Cargo.toml
 !rust/Cargo.lock
 !specification

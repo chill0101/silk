@@ -1,0 +1,86 @@
+{
+  "version": "draft-1",
+  "before": {
+    "box": [
+      400,
+      200,
+      160,
+      64
+    ],
+    "right": 296,
+    "bottom": 276,
+    "pass": [
+      "presence",
+      "identity",
+      "visible",
+      "size",
+      "clearance"
+    ],
+    "fail": [
+      "position"
+    ],
+    "decision": "blocked"
+  },
+  "proposal": {
+    "target": "group42",
+    "type": "translate",
+    "space": "artboard",
+    "delta": [
+      264,
+      252
+    ],
+    "requiresApproval": true
+  },
+  "after": {
+    "box": [
+      664,
+      452,
+      160,
+      64
+    ],
+    "right": 32,
+    "bottom": 24,
+    "pass": [
+      "presence",
+      "identity",
+      "visible",
+      "size",
+      "position",
+      "clearance"
+    ],
+    "fail": [],
+    "decision": "approved"
+  },
+  "cases": [
+    {
+      "change": "remove-logo-complete-inventory",
+      "rule": "presence",
+      "status": "fail"
+    },
+    {
+      "change": "duplicate-logo",
+      "rule": "presence",
+      "status": "fail"
+    },
+    {
+      "change": "hide-logo",
+      "rule": "visible",
+      "status": "fail"
+    },
+    {
+      "change": "flatten-without-verification",
+      "rule": "identity",
+      "status": "unknown"
+    },
+    {
+      "change": "move-to-back-artboard-only-scope",
+      "rule": "position",
+      "status": "not_applicable"
+    },
+    {
+      "change": "set-right-gap-to-40-and-bottom-to-16",
+      "rule": "position",
+      "status": "pass"
+    }
+  ]
+}

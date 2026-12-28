@@ -1,8 +1,10 @@
+#![recursion_limit = "256"]
+mod measure;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-pub const SCHEMA: &str = include_str!("../../specification/model.schema.json");
+pub const SCHEMA: &str = include_str!("../specification/model.schema.json");
 static CHECK: OnceLock<jsonschema::Validator> = OnceLock::new();
 type ResultCode = Result<(), &'static str>;
 
@@ -152,7 +154,42 @@ mod portable;
 mod scene;
 mod svg;
 pub use engine::execute;
+#[cfg(feature = "server")]
 pub mod api;
 mod svg_advanced;
 mod svg_geometry;
 mod svg_reader;
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn request(route: &str, body: &str) -> String {
+    let response = serde_json::from_str(body)
+        .map_err(|_| engine::err("SHAPE", ""))
+        .and_then(|v| execute(route, &v));
+    match response {
+        Ok(v) | Err(v) => v.to_string(),
+    }
+}
+mod sdk;
+pub use sdk::{Design, Error, Export, Format, Session};
+pub mod project;
+pub use project::Project;
+mod audit;
+pub use audit::load_rules;
+mod frames;
+
+#[cfg(target_arch="wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn pack_project(document:&str,metadata:&str)->Result<Vec<u8>,String>{
+ let d=serde_json::from_str(document).map_err(|_|"SHAPE")?;
+ let mut project=Project::new(Design::from_document(d).map_err(|e|e.to_string())?);
+ project.metadata=serde_json::from_str(metadata).map_err(|_|"SHAPE")?;
+ if !project.metadata.is_object(){return Err("SHAPE".into())}
+ project.to_bytes().map_err(|e|e.to_string())
+}
+#[cfg(target_arch="wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn unpack_project(data:&[u8])->Result<String,String>{
+ let p=Project::from_bytes(data).map_err(|e|e.to_string())?;
+ Ok(serde_json::json!({"document":p.design.document(),"metadata":p.metadata,"changed":p.changed}).to_string())
+}

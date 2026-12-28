@@ -1,13 +1,33 @@
 [package]
-default-run = "design-contract"
-name = "design-contract"
-version = "0.1.0"
+default-run = "silu"
+name = "silu"
+version = "0.4.0-dev"
 edition = "2021"
+[lib]
+crate-type = ["rlib","cdylib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.131"
+getrandom = {version="0.3",features=["wasm_js"]}
+getrandom04 = {package="getrandom",version="0.4",features=["wasm_js"]}
+
+[workspace]
+resolver = "2"
+
+[features]
+default = []
+server = ["dep:axum","dep:tokio"]
+
+[[bin]]
+name = "server"
+path = "src/bin/server.rs"
+required-features = ["server"]
+
 [dependencies]
 jsonschema = { version = "0.33", default-features = false }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-axum = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+axum = {version="0.8", optional=true}
+tokio = {optional=true,  version = "1", features = ["rt-multi-thread", "macros", "net"] }
 serde = "1"
 roxmltree = "0.21"
 regex = "1"
@@ -15,6 +35,9 @@ sha2 = "0.10"
 base64 = "0.22"
 
 resvg = "0.45"
+serde_yaml_ng = "0.10"
+zip = {version="2",default-features=false,features=["deflate"]}
 lopdf = {version="0.38",default-features=false}
 flate2 = "1"
 ruzstd = "0.8"
+image = {version="0.25",default-features=false,features=["png","jpeg","webp"]}

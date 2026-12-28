@@ -36,7 +36,7 @@ pub fn write(b: &V, pix: &Pixmap) -> Result<Vec<u8>, V> {
         }
         enc.write_all(&bytes).map_err(|_| err("OPERATION", ""))?;
     }
-    let extra = if b["layer"].is_null() {
+    let extra = if b["layer"].is_null() && b["region"].is_null() && b["embedModel"] == true {
         " /DesignModel 6 0 R"
     } else {
         ""

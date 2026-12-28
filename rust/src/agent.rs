@@ -1,8 +1,7 @@
 use serde_json::{json, Value as V};
 use std::sync::LazyLock;
-static API: LazyLock<V> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../specification/openapi.json")).unwrap()
-});
+static API: LazyLock<V> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../specification/openapi.json")).unwrap());
 fn name(path: &str) -> String {
     format!(
         "design_{}",

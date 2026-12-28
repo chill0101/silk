@@ -3,7 +3,7 @@
 import math
 import re
 
-from scene import IDENTITY, compose
+from .scene import IDENTITY, compose
 
 NUMBER = r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 TOKEN = re.compile(NUMBER + r"|[a-zA-Z]")

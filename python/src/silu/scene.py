@@ -36,14 +36,14 @@ def extrema(p, q, r, s):
     ]
 
 
-def margin(c, m, board, radius):
+def bounds(c, m, radius=0):
     a, b, k, d, e, f = m
 
     def point(x, y):
         return a * x + k * y + e, b * x + d * y + f
 
     xs, ys = [], []
-    if c["type"] == "rect":
+    if c["type"] in ("rect", "image"):
         for x in (0, c["width"]):
             for y in (0, c["height"]):
                 u, v = point(x, y)
@@ -69,10 +69,21 @@ def margin(c, m, board, radius):
             prev = end
     if not xs:
         return None
-    return min(
-        min(min(xs), board["width"] - max(xs)) - radius * math.hypot(a, k),
-        min(min(ys), board["height"] - max(ys)) - radius * math.hypot(b, d),
-    )
+    dx, dy = radius * math.hypot(a, k), radius * math.hypot(b, d)
+    return [
+        min(xs) - dx,
+        min(ys) - dy,
+        max(xs) - min(xs) + 2 * dx,
+        max(ys) - min(ys) + 2 * dy,
+    ]
+
+
+def margin(c, m, board, radius):
+    box = bounds(c, m, radius)
+    if box is None:
+        return None
+    x, y, w, h = box
+    return min(x, y, board["width"] - x - w, board["height"] - y - h)
 
 
 def same(x, y):
@@ -251,7 +262,7 @@ class Scene:
                 raise self.error("SHAPE")
             return escape(value, quote=True)
 
-        from appearance import filters, typography
+        from .appearance import filters, typography
 
         filter_defs = []
 
@@ -299,6 +310,9 @@ class Scene:
                 st = style["stroke"]
                 attrs += f' stroke="{paint(n, st["color"])}" stroke-width="{fmt(st["width"])}" stroke-linecap="{st.get("cap", "round")}" stroke-linejoin="{st.get("join", "round")}"'
             if k == "rect":
+                for key in ("rx", "ry"):
+                    if key in c:
+                        attrs += f' {key}="{fmt(c[key])}"'
                 return f'<rect {attrs} width="{fmt(c["width"])}" height="{fmt(c["height"])}"/>'
             if k == "text":
                 return f'<text {attrs} font-family="{xml(c["family"])}" font-size="{fmt(c["fontSize"])}" xml:space="preserve">{xml(c["value"])}</text>'

@@ -111,6 +111,11 @@ impl Writer<'_> {
             nums(&n["transform"]),
             f(&n["opacity"])
         );
+        for key in ["rx", "ry"] {
+            if let Some(v) = c[key].as_f64() {
+                attrs += &format!(" {key}=\"{v}\"")
+            }
+        }
         if !a(&n["effects"]).is_empty() {
             attrs += &format!(r##" filter="url(#fx:{})""##, s(&n["id"]));
             self.filters += &crate::appearance::filters(n);

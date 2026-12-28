@@ -12,3 +12,7 @@ __pycache__/
 *.pem
 *.key
 /node_modules/
+/web/dist/
+/web/node_modules/
+/web/*.tgz
+**/target/

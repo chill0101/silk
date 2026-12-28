@@ -197,8 +197,9 @@ def suite(urls, advanced=False):
     assert not load('<svg><circle r="10"/><ellipse rx="2" ry="4"/></svg>')["document"][
         "losses"
     ]
+    rounded=contents('<rect width="10" height="10" rx="3"/>')
+    assert rounded[0]["content"]["rx"]==rounded[0]["content"]["ry"]==3
     for inner in [
-        '<rect width="10" height="10" rx="3"/>',
         '<path d="M0 0L10 10" filter="url(#blur)"/>',
         '<image href="external.png"/>',
         "<style>g:hover{fill:red}</style>",

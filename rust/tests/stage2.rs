@@ -1,5 +1,5 @@
-use design_contract::execute;
 use serde_json::{json, Value};
+use silu::execute;
 
 fn import(data: &str, strict: bool) -> Result<Value, Value> {
     execute(

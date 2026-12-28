@@ -7,8 +7,8 @@ import re
 import resvg_py
 from PIL import Image, ImageChops
 
-from engine import Fault, valid
-from pipeline import expand, find, nodes
+from .engine import Fault, valid
+from .pipeline import expand, find, nodes
 
 
 def measure(value, font):
@@ -36,6 +36,8 @@ def native(d, board, w, h, bg):
             continue
         if (
             c["type"] != "rect"
+            or "rx" in c
+            or "ry" in c
             or n.get("effects")
             or "mask" in n
             or "clipPath" in n
@@ -124,6 +126,48 @@ def render(b, d, core):
     return img, svg["losses"], "resvg"
 
 
+def import_raster(b):
+    import hashlib
+
+    from .pipeline import node
+    from .sdk import Design
+
+    fmt = "jpeg" if b["format"] == "jpg" else b["format"]
+    try:
+        raw = base64.b64decode(b["data"], validate=True)
+        im = Image.open(io.BytesIO(raw), formats=[fmt.upper()])
+        w, h = im.size
+        if max(w, h) > 8192 or w * h > 16777216:
+            raise Fault("LIMIT", "/data")
+        if getattr(im, "is_animated", False):
+            raise Fault("OPERATION", "/data")
+        im.load()
+        if fmt == "webp":
+            raw = png(im.convert("RGBA"))
+            fmt = "png"
+    except (ValueError, OSError, Image.DecompressionBombError) as e:
+        raise Fault("SHAPE", "/data") from e
+    uri = f"data:image/{fmt};base64," + base64.b64encode(raw).decode()
+    if len(uri) > 2097152:
+        raise Fault("LIMIT", "/data")
+    doc = Design.new(w, h).document
+    doc["assets"] = [
+        dict(
+            id="pixels", kind="image", sha256=hashlib.sha256(raw).hexdigest(), data=uri
+        )
+    ]
+    img = node("image", dict(type="image", asset="pixels", width=w, height=h))
+    doc["artboards"][0]["children"] = [
+        node("raster", dict(type="layer", children=[img]))
+    ]
+    valid(doc, "/document")
+    return dict(
+        document=doc,
+        layers=["raster"],
+        inspection=dict(source="raster", inventory="flattened", recoveredLayers=0),
+    )
+
+
 def png(im):
     buf = io.BytesIO()
     im.save(buf, format="PNG")
@@ -133,10 +177,23 @@ def png(im):
 def output(b, d, core):
     im, losses, backend = render(b, d, core)
     if b["format"] == "pdf":
-        from portable import pdf
+        from .portable import pdf
 
-        data = pdf(im, b["document"], b["artboard"], b.get("layer"))
+        data = pdf(
+            im, b["document"], b["artboard"], "layer" in b or not b.get("embedModel")
+        )
         mime = "application/pdf"
+    elif b["format"] in ("jpeg", "jpg", "webp"):
+        buf = io.BytesIO()
+        if b["format"] == "webp":
+            im.save(buf, format="WEBP", lossless=True)
+            mime = "image/webp"
+        else:
+            bg = Image.new("RGB", im.size, "white")
+            bg.paste(im, mask=im.getchannel("A"))
+            bg.save(buf, format="JPEG", quality=92)
+            mime = "image/jpeg"
+        data = buf.getvalue()
     else:
         data, mime = png(im), "image/png"
     if len(data) > 12582912:

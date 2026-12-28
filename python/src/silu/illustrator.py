@@ -9,12 +9,12 @@ from typing import Any
 
 import zstandard
 
-import ai_effects
-import ai_plus as plus
-import ate
-from contract import descendants
-from engine import Fault
-from pipeline import node
+from . import ai_effects
+from . import ai_plus as plus
+from . import ate
+from .contract import descendants
+from .engine import Fault
+from .pipeline import node
 
 MAX = 48 * 1024 * 1024
 

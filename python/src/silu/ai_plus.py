@@ -8,8 +8,8 @@ from collections import defaultdict
 from copy import deepcopy
 from typing import Any
 
-from engine import Fault
-from pipeline import node
+from .engine import Fault
+from .pipeline import node
 
 
 def catalog(lines, label, nums):
@@ -130,7 +130,7 @@ def allocate(
     note,
     normalize,
 ):
-    from contract import descendants
+    from .contract import descendants
 
     has_boards = bool(boards)
     if not boards:

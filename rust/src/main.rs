@@ -1,5 +1,5 @@
-use design_contract::{validate, SCHEMA};
 use serde_json::Value;
+use silu::{validate, SCHEMA};
 fn main() {
     if let Some(path) = std::env::args().nth(1) {
         let raw = std::fs::read_to_string(path).expect("file");

@@ -1,0 +1,85 @@
+{
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"856\" height=\"540\" viewBox=\"0 0 856 540\">\n  <title>Tarjeta ficticia para probar una marca fuera de su zona</title>\n  <defs>\n    <clipPath id=\"shape\"><rect width=\"856\" height=\"540\" rx=\"32\"/></clipPath>\n  </defs>\n  <g id=\"background\" clip-path=\"url(#shape)\">\n    <rect width=\"856\" height=\"540\" fill=\"#12243C\"/>\n    <path d=\"M-10 460 Q470 650 870 220 L870 560 L-10 560Z\" fill=\"#184264\"/>\n    <path d=\"M-10 490 Q470 640 870 240\" stroke=\"#5ADAC4\" stroke-width=\"3\" fill=\"none\"/>\n  </g>\n  <g id=\"issuer\">\n    <text x=\"54\" y=\"84\" font-family=\"Arial\" font-size=\"34\" fill=\"#FFFFFF\">BANCO DEMO</text>\n  </g>\n  <g id=\"chip\"><rect x=\"64\" y=\"204\" width=\"100\" height=\"74\" rx=\"12\" fill=\"#E3C783\"/>\n    <path d=\"M64 241 H164 M98 204 V278 M130 204 V278\" stroke=\"#8B733C\" stroke-width=\"2\"/>\n  </g>\n  <g id=\"group42\" transform=\"translate(400 200)\">\n    <rect width=\"160\" height=\"64\" rx=\"12\" fill=\"#FFFFFF\"/>\n    <path fill=\"#12243C\" d=\"M18 46 V18 H31 Q50 18 45 34 L53 46 H42 L35 36 H28 V46 Z M28 25 V30 H35 Q41 27 35 25 Z\" fill-rule=\"evenodd\"/>\n    <path fill=\"#12243C\" d=\"M61 18 H86 V25 H70 V29 H84 V35 H70 V39 H86 V46 H61 Z M95 18 H108 Q134 18 134 32 Q134 46 108 46 H95 Z M104 25 V39 H109 Q124 39 124 32 Q124 25 109 25 Z\" fill-rule=\"evenodd\"/>\n  </g>\n</svg>\n",
+  "rules": {
+    "version": "draft-1",
+    "id": "demo-card",
+    "scope": {
+      "artboard": "front"
+    },
+    "units": "px",
+    "severity": "error",
+    "selector": {
+      "role": "payment-network-logo"
+    },
+    "rules": [
+      {
+        "id": "presence",
+        "check": "count",
+        "exact": 1
+      },
+      {
+        "id": "identity",
+        "check": "approvedComponent",
+        "allowed": [
+          "demo-network-v1"
+        ]
+      },
+      {
+        "id": "visible",
+        "check": "fullyVisible"
+      },
+      {
+        "id": "size",
+        "check": "width",
+        "min": 150,
+        "max": 170
+      },
+      {
+        "id": "position",
+        "check": "edgeDistances",
+        "bounds": "painted",
+        "right": {
+          "min": 24,
+          "max": 40,
+          "preferred": 32
+        },
+        "bottom": {
+          "min": 16,
+          "max": 32,
+          "preferred": 24
+        },
+        "inclusive": true,
+        "proposal": "translate"
+      },
+      {
+        "id": "clearance",
+        "check": "minDistance",
+        "other": {
+          "role": "chip"
+        },
+        "minimum": 20
+      }
+    ]
+  },
+  "semantics": {
+    "version": "draft-1",
+    "artboard": "front",
+    "source": "front.svg",
+    "inventory": "complete",
+    "bindings": [
+      {
+        "node": "group42",
+        "role": "payment-network-logo",
+        "component": "demo-network-v1",
+        "verification": "confirmed",
+        "evidence": "manual-demo"
+      },
+      {
+        "node": "chip",
+        "role": "chip",
+        "verification": "confirmed",
+        "evidence": "manual-demo"
+      }
+    ]
+  }
+}

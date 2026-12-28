@@ -16,7 +16,7 @@ use std::{
 };
 type Attr = BTreeMap<String, String>;
 static P: LazyLock<V> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../specification/svg-profile.json")).unwrap()
+    serde_json::from_str(include_str!("../specification/svg-profile.json")).unwrap()
 });
 static KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$").unwrap());
@@ -242,7 +242,20 @@ impl Reader {
                 };
                 json!({"type":"text","value":value,"family":get(a,"font-family","serif"),"fontSize":length(get(a,"font-size","16"))?})
             }
-            "rect" => json!({"type":"rect","width":q("width")?,"height":q("height")?}),
+            "rect" => {
+                let (w, h) = (q("width")?, q("height")?);
+                let mut rect = json!({"type":"rect","width":w,"height":h});
+                if a.contains_key("rx") || a.contains_key("ry") {
+                    let rx = q(if a.contains_key("rx") { "rx" } else { "ry" })?;
+                    let ry = q(if a.contains_key("ry") { "ry" } else { "rx" })?;
+                    if rx.min(ry) < 0. {
+                        return Err("SHAPE");
+                    }
+                    rect["rx"] = rx.min(w / 2.).into();
+                    rect["ry"] = ry.min(h / 2.).into();
+                }
+                rect
+            }
             _ => {
                 let cmd = match k {
                     "path" => path(get(a, "d", ""))?,

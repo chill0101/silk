@@ -11,9 +11,9 @@ from typing import Any
 from PIL import Image
 from pypdf import PdfReader
 
-from engine import Fault
-from pipeline import find, node, style
-from scene import compose
+from .engine import Fault
+from .pipeline import find, node, style
+from .scene import compose
 
 
 def pdf(im, doc, board_id, layer):
@@ -67,7 +67,7 @@ def read_pdf(b):
     try:
         raw = base64.b64decode(b["data"], validate=True)
         ai = b["format"] == "ai"
-        from illustrator import private_data, read_native
+        from .illustrator import private_data, read_native
 
         if ai and b.get("aiSource") != "pdf" and raw.startswith(b"%!PS-"):
             return read_native(raw, raw, b, False)
@@ -107,8 +107,8 @@ def read_pdf(b):
                 raise Fault("LIMIT")
             doc = json.loads(data)
             info["source"] = "design-model"
-            from contract import descendants
-            from engine import valid
+            from .contract import descendants
+            from .engine import valid
 
             valid(doc, "/data")
             return {

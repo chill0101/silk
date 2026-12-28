@@ -1,11 +1,12 @@
 FROM rust:slim-bookworm AS builder
 WORKDIR /app
 COPY rust/Cargo.toml rust/Cargo.lock rust/
-RUN mkdir -p rust/src && echo 'fn main(){}' > rust/src/main.rs && echo "pub fn placeholder(){}" > rust/src/lib.rs && cargo fetch --manifest-path rust/Cargo.toml --locked
-RUN --mount=type=cache,target=/app/rust/target cargo build --locked --manifest-path rust/Cargo.toml -j 3
+RUN mkdir -p rust/src/bin && echo "fn main(){}" > rust/src/bin/server.rs && echo 'fn main(){}' > rust/src/main.rs && echo "pub fn placeholder(){}" > rust/src/lib.rs && cargo fetch --manifest-path rust/Cargo.toml --locked
+RUN --mount=type=cache,target=/app/rust/target cargo build --features server --locked --manifest-path rust/Cargo.toml -j 3
 COPY specification specification
+COPY rust/specification rust/specification
 COPY rust/src rust/src
-RUN --mount=type=cache,target=/app/rust/target touch rust/src/lib.rs && cargo build --manifest-path rust/Cargo.toml --locked --bin server --bin mcp -j 3 && cp rust/target/debug/server rust/target/debug/mcp /tmp/
+RUN --mount=type=cache,target=/app/rust/target touch rust/src/lib.rs && cargo build --manifest-path rust/Cargo.toml --features server --locked --bin server --bin mcp -j 3 && cp rust/target/debug/server rust/target/debug/mcp /tmp/
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-liberation fontconfig && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /tmp/server /tmp/mcp /usr/local/bin/

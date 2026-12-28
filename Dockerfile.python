@@ -3,9 +3,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-liberatio
 COPY --from=ghcr.io/astral-sh/uv:0.11.25 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY python/pyproject.toml python/uv.lock python/
-RUN uv sync --project python --locked --no-dev
+RUN uv sync --project python --locked --no-dev --extra server --no-install-project
 COPY specification specification
 COPY python/*.py python/
+COPY python/src python/src
+RUN uv sync --project python --locked --no-dev --extra server
 COPY studio /app/studio
 ENV STUDIO_DIR=/app/studio
 USER 65532:65532

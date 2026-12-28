@@ -1,4 +1,10 @@
 'use strict'
+const embedded=document.body.dataset.embedded==='true'
+let bridge
+function notify(name,value){bridge?.notify(name,structuredClone(value))}
+function deny(action){
+ if(bridge?.permissions?.[action]===false || (bridge?.mode==='review'&&['edit','approve','configure'].includes(action)))throw Error('Sin permiso para esta acción')
+}
 const $=id=>document.getElementById(id), make=(tag,parent,text,cls)=>{
  const el=document.createElement(tag)
  if(text!=null)el.textContent=text
@@ -38,7 +44,8 @@ function toast(msg){
 }
 function error(e){
  const msg=e.message||String(e)
- if(state&&!$('dialog').open)refresh()
+ notify("error",{message:msg})
+ if(state&&!$('dialog').open)panels()
  if($('dialog').open){$('content').querySelector('.error')?.remove();make('p',$('content'),msg,'error')}
  else toast(msg)
  console.warn(e)
@@ -80,18 +87,20 @@ function modal(title){
 const dismiss=()=>$('dialog').close()
 click('dismiss',dismiss)
 async function api(route,data){
+ if(embedded)return bridge.request(route,structuredClone(data))
  const r=await fetch('/v1/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  const result=await r.json().catch(()=>null)
  if(!r.ok||!result||result.code)throw Error((result?.code||'HTTP '+r.status)+' · '+(result?.pointer||result?.message||'Revisá los datos y el tamaño del archivo'))
  return result
 }
-const database=new Promise((resolve,reject)=>{
+const database=embedded?null:new Promise((resolve,reject)=>{
  const req=indexedDB.open('trazo',1)
  req.onupgradeneeded=()=>req.result.createObjectStore('local')
  req.onsuccess=()=>resolve(req.result)
  req.onerror=()=>reject(req.error)
 }).catch(()=>null)
 function local(db,save){
+ if(embedded)return save?bridge.save?.(structuredClone(state)):bridge.load?.()
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('local',save?'readwrite':'readonly'),store=tx.objectStore('local')
   const req=save?store.put(state,'current'):store.get('current')
@@ -100,6 +109,7 @@ function local(db,save){
  })
 }
 async function persist(){
+ if(embedded&&!bridge.save){$('saved').textContent='En memoria';return}
  $('saved').textContent='Guardando…'
  try{await local(await database,true);$('saved').textContent='Guardado local'}
  catch{$('saved').textContent='Sin copia local · usá Guardar'}
@@ -115,6 +125,8 @@ function nodes(list,locked=false,parents=[],map=new Map()){
 }
 const tree=()=>nodes(board().children),selected=()=>tree().get(state.sel)
 function commit(next,remember=true){
+ if(remember&&state&&state.doc!==next.doc)deny('edit')
+ if(remember&&state&&next.rules!==state.rules&&state.doc===next.doc)deny('configure')
  if(remember&&state){
   historyBack.push(state);forward.length=0
   if(historyBack.length>25)historyBack.shift()
@@ -123,11 +135,20 @@ function commit(next,remember=true){
   zoom=null;expanded=new Set();resources=false
   for(const n of next.doc.artboards[next.index].children)if(n.content.children?.some(c=>c.content.type==='text'))expanded.add(n.id)
  }
+ const changed=state?.doc!==next.doc
  state=next
  persist();refresh()
+ if(changed)notify('change',state)
+ $('audit').lastChild.textContent=state.rules?'Revisar diseño':'Controles'
+ if(changed&&state.rules&&bridge?.policy==='warn')auditReport().then(r=>{if(next.doc===doc()&&r.decision!=='approved')toast('Hay controles pendientes')}).catch(error)
 }
 const project=(doc,name,inspection)=>commit({doc,name,inspection,index:0,sel:null})
-function travel(from,to){if(from.length){to.push(state);commit(from.pop(),false)}}
+function travel(from,to){if(from.length){
+ deny('edit')
+ const prev=from.pop()
+ if(doc().revision>=2147483647)throw Error('Límite de revisiones')
+ to.push(state);commit({...prev,doc:{...prev.doc,revision:doc().revision+1}},false)
+}}
 click('undo',()=>travel(historyBack,forward));click('redo',()=>travel(forward,historyBack))
 $('name').onchange=()=>commit({...state,name:$('name').value.trim()||'Sin título'})
 function edit(change,patch={}){
@@ -142,6 +163,7 @@ async function applyEdit(change,patch){
  change(d,a,nodes(a.children))
  d.revision++
  await api('documents',d)
+ await checkEdit(d)
  if(base.doc!==doc()||base.index!==state.index)throw Error('Cambió el proyecto. Repetí la edición.')
  commit({...state,doc:d,...patch})
 }
@@ -214,6 +236,7 @@ $('boards').onchange=e=>switchBoard(+e.target.value)
 click('prev',()=>switchBoard(state.index-1));click('next',()=>switchBoard(state.index+1))
 const names={layer:'Capa',group:'Grupo',text:'Texto',path:'Trazado',rect:'Rectángulo',image:'Imagen',instance:'Instancia'}
 function choose(id){
+ notify("selection",{id})
  state={...state,sel:id};resources=false
  for(const parent of selected()?.parents||[])expanded.add(parent)
  panels();highlight()
@@ -408,6 +431,14 @@ function properties(){
   field(r,'Ancho',t.width,v=>fn('width',v),'number')
   field(r,'Alto',t.height,v=>fn('height',v),'number')
  }
+ if(item&&!item.locked){
+  const p=section('Contenido')
+  if(item.n.frame){
+   btn(p,'Reemplazar archivo',()=>pickFile(f=>insertFile(f,'replace',item.n.id)),'primary wide')
+   btn(p,'Ajustar máscara',()=>framePanel(item.n))
+  }else btn(p,'Crear máscara',()=>framePanel(item.n))
+  btn(p,'Crear control',()=>rulePanel(item.n))
+ }
  if(!item){
   let p=section('Mesa de trabajo')
   field(p,'Nombre',a.name,v=>edit((d,b)=>b.name=v))
@@ -575,13 +606,24 @@ canvas.ondblclick=()=>$('copy')?.select()
 
 function binary(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 function download(content,name,type='application/octet-stream'){
+ deny('export');notify('export',{name,type,content})
  const a=make('a'),url=URL.createObjectURL(new Blob([content],{type}))
  a.href=url;a.download=name.replace(/[<>:"/\\|?*]/g,'-');a.click()
  setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 function jsonFile(data,name){download(JSON.stringify(data,null,2),name+'.json','application/json')}
-click('save',()=>jsonFile(doc(),state.name))
+click('save',async()=>{
+ deny('save')
+ notify('save',state)
+ if(bridge?.pack){
+  const metadata={}
+  for(const k of ['rules','semantics','inspection','tokens','template'])if(state[k])metadata[k]=state[k]
+  download(await bridge.pack(doc(),metadata),state.name+'.zip','application/zip')
+ }else jsonFile(doc(),state.name)
+})
 async function emit(format,opts={}){
+ deny('export')
+ if(bridge?.requireApproval&&(!state.rules||(await auditReport()).decision!=='approved'))throw Error('La publicación requiere controles aprobados.')
  const a=board(),name=state.name+'-'+(opts.layer||a.name)
  if(format==='json')return jsonFile(doc(),state.name)
  const r=await exportData(doc(),format,a.id,opts)
@@ -591,12 +633,12 @@ async function emit(format,opts={}){
 click('export',()=>{
  const p=modal('Exportar diseño')
  make('p',p,'Mesa actual · '+board().name)
- const format=choice(p,'Formato',[['png','PNG · imagen'],['svg','SVG · vector'],['pdf','PDF · imagen y proyecto'],['json','JSON · proyecto completo']])
+ const format=choice(p,'Formato',[['png','PNG · imagen'],['svg','SVG · vector'],['jpg','JPG · fondo blanco'],['webp','WebP'],['pdf','PDF · publicación'],['json','JSON · proyecto completo']])
  const width=field(p,'Ancho en píxeles',Math.min(4096,Math.max(1,Math.round(board().width))),null,'number')
  const notice=make('p',p)
  format.onchange=()=>{
-  width.parentElement.hidden=!['png','pdf'].includes(format.value)
-  notice.textContent=format.value==='pdf'?'El PDF muestra esta mesa rasterizada sobre blanco e incluye el proyecto editable completo, incluso objetos ocultos y otras mesas.':format.value==='json'?'Todas las mesas y componentes. Guardá la guía por separado.':''
+  width.parentElement.hidden=!['png','jpg','webp','pdf'].includes(format.value)
+  notice.textContent=format.value==='pdf'?'Esta mesa sobre blanco, sin modelo editable ni otras mesas.':format.value==='json'?'Todas las mesas y componentes. Guardá la guía por separado.':''
  }
  format.onchange()
  btn(p,'Descargar',async()=>{
@@ -607,8 +649,15 @@ async function openFile(f,source='auto'){
  if(!f)return
  if(f.size>24*1024*1024)throw Error('El archivo supera 24 MiB.')
  const name=f.name.replace(/\.[^.]+$/,''),ext=f.name.split('.').pop().toLowerCase()
+ if(ext==='zip'){
+  if(!bridge?.unpack)throw Error('Abrí el ZIP en la versión local WASM.')
+  const {document:d,metadata}=await bridge.unpack(await f.arrayBuffer())
+  commit({doc:d,index:0,sel:null,name,...metadata});return
+ }
  if(ext==='json'){
   const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''))
+  if(d.rules&&Array.isArray(d.rules)){await setControls(d,state.semantics);return reviewPanel()}
+  if(d.bindings){await setControls(state.rules,d);return reviewPanel()}
   if(d.brand&&d.colors){
    await api('guidelines/preview',{guide:d})
    commit({...state,guide:d});return guidePanel()
@@ -616,7 +665,7 @@ async function openFile(f,source='auto'){
   return project(await api('documents',d.document||d),name)
  }
  const format=ext==='eps'?'ai':ext
- if(!['ai','svg','pdf'].includes(format))throw Error('Abrí un AI, EPS, SVG, PDF o JSON.')
+ if(!['ai','svg','pdf','png','webp','jpg','jpeg'].includes(format))throw Error('Formato no compatible.')
  if(format==='svg'&&f.size>2097152)throw Error('El SVG supera 2 MiB.')
  const p=modal('Abriendo '+f.name)
  const openMessage=make('p',p,'Leyendo el archivo en el motor local…')
@@ -643,9 +692,9 @@ click('open',()=>$('file').click())
 $('file').onchange=act(e=>{const f=e.target.files[0];e.target.value='';return openFile(f)})
 window.ondragover=e=>{e.preventDefault();$('drop').style.display='grid'}
 window.ondragleave=e=>{if(!e.relatedTarget)$('drop').style.display='none'}
-window.ondrop=act(e=>{e.preventDefault();$('drop').style.display='none';return openFile(e.dataTransfer.files[0])})
+window.ondrop=act(e=>{e.preventDefault();$('drop').style.display='none';return insertFile(e.dataTransfer.files[0])})
 async function demo(){
- const d=await (await fetch('/studio/marea.json')).json()
+ const d=await (await fetch(embedded?'./marea.json':'/studio/marea.json')).json()
  project(d,'Marea');dismiss()
 }
 function create(extra){
@@ -769,9 +818,227 @@ async function start(){
   const saved=await local(await database,false)
   if(saved)commit(saved,false)
  }catch{}
+ if(!state&&bridge?.initial)commit(structuredClone(bridge.initial),false)
  if(!state)await demo()
  const m=await api('metrics',{})
  $('engine').textContent=(m.engine==='rust'?'Rust':'Python')+' · Local'
  $('dot').className='live'
 }
-start().catch(error)
+
+
+// Embedded host and standalone UI share the same document commands.
+function pickFile(fn,accept='.png,.jpg,.jpeg,.webp,.svg,.ai,.eps,.pdf,.json'){
+ const el=make('input');el.type='file';el.accept=accept
+ el.onchange=act(()=>el.files[0]&&fn(el.files[0]));el.click()
+}
+async function readSource(file){
+ if(file.size>24*1024*1024)throw Error('El archivo supera 24 MiB.')
+ let format=file.name.split('.').at(-1).toLowerCase()
+ if(format==='eps')format='ai'
+ if(format==='json')return api('documents',JSON.parse(await file.text()))
+ const data=format==='svg'?await file.text():await new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)
+ })
+ return (await api('import',{format,data,strict:false})).document
+}
+async function checkEdit(d){
+ deny('edit')
+ if(bridge?.policy==='strict'&&state.rules){
+  const before=await auditReport(),after=await auditReport(d)
+  const blocking=r=>r.findings.filter(x=>x.severity==='error'&&['fail','unknown'].includes(x.status)).map(x=>x.id+':'+x.status)
+  const old=blocking(before)
+  if(blocking(after).some(x=>!old.includes(x))||(before.decision==='approved'&&after.decision!=='approved'))throw Error('La edición introduce una infracción.')
+ }
+}
+async function placement(route,options){
+ deny('edit')
+ const base=doc()
+ const result=await api(route,{document:base,baseRevision:base.revision,...options})
+ await checkEdit(result.document)
+ if(doc()!==base)throw Error('Cambió el diseño. Volvé a intentar.')
+ dismiss();commit({...state,doc:result.document,sel:result.changed[0]})
+ if(!result.coverage.bounds)toast('El contenido puede dejar huecos. Probá Cubrir.')
+ return result
+}
+async function insertFile(file,mode='insert',target){
+ if(!file)return
+ const source=await readSource(file)
+ if(mode==='replace')return placement('frames/replace',{source,target})
+ const a=board(),sheet=source.artboards[0],id=uid()
+ const scale=Math.min(a.width*.6/sheet.width,a.height*.6/sheet.height,1)
+ const size=[sheet.width*scale,sheet.height*scale]
+ const background=mode==='background'
+ return placement('elements/insert',{source,artboard:a.id,id,...(background?
+  {position:[0,0],index:0,size:[a.width,a.height],shape:{type:'rectangle',radius:Math.min(a.width,a.height)*.06}}:
+  {position:[(a.width-size[0])/2,(a.height-size[1])/2],size})})
+}
+click('place',()=>{
+ const p=modal('Insertar archivo')
+ make('p',p,'Se agrega a esta mesa. El resto del diseño se conserva.')
+ btn(p,'Logo, imagen o diseño',()=>pickFile(f=>insertFile(f)),'primary wide','plus')
+ btn(p,'Fondo con esquinas redondeadas',()=>pickFile(f=>insertFile(f,'background')))
+ const slot=selected()?.n
+ if(slot?.frame)btn(p,'Reemplazar el contenido seleccionado',()=>pickFile(f=>insertFile(f,'replace',slot.id)))
+})
+window.addEventListener('paste',act(e=>{
+ if(e.target.matches('textarea,input'))return
+ const file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'))
+ if(file){e.preventDefault();return insertFile(file)}
+}))
+async function framePanel(n){
+ const f=n.frame
+ const c=n.content
+ const p=modal(f?'Ajustar máscara':'Crear máscara')
+ const kind=choice(p,'Forma',[...(f?[['keep','Mantener forma']]:[]),['rectangle','Rectángulo'],['circle','Círculo'],['ellipse','Elipse']])
+ const size=row(p)
+ const w=field(size,'Ancho',f?.width??c.width??board().width,null,'number')
+ const h=field(size,'Alto',f?.height??c.height??board().height,null,'number')
+ const radius=field(p,'Radio de esquina',16,null,'number')
+ const fit=choice(p,'Ajuste',[['cover','Cubrir'],['contain','Contener'],['width','Al ancho'],['height','Al alto'],['original','Original']])
+ fit.value=f?.fit||'cover'
+ const details=row(p)
+ const scale=field(details,'Zoom %',(f?.zoom??1)*100,null,'number')
+ const rotation=field(details,'Giro °',f?.rotation??0,null,'number')
+ const offset=row(p)
+ const x=field(offset,'Desplazar X',f?.offset?.[0]??0,null,'number')
+ const y=field(offset,'Desplazar Y',f?.offset?.[1]??0,null,'number')
+ const adjust=opts=>placement('frames/adjust',{target:n.id,...opts})
+ btn(p,'Aplicar',()=>adjust({size:[w.valueAsNumber,h.valueAsNumber],fit:fit.value,rotation:rotation.valueAsNumber,zoom:scale.valueAsNumber/100,offset:[x.valueAsNumber,y.valueAsNumber],...(kind.value==='keep'?{}:{shape:{type:kind.value,radius:radius.valueAsNumber}})}),'primary wide')
+ if(f){btn(p,'Centrar y restablecer',()=>adjust({reset:true}));btn(p,'Liberar máscara',()=>adjust({release:true}))}
+}
+async function setControls(rules,semantics){
+ deny('configure')
+ if(rules)await api('audit/run',{document:doc(),rules,semantics})
+ else await api('geometry/measure',{document:doc(),semantics})
+ commit({...state,rules,semantics})
+}
+function rulePanel(n){
+ const p=modal('Crear control')
+ make('p',p,'Elemento seleccionado · '+n.name)
+ const kind=choice(p,'Control',[['edgeDistances','Ubicación en una esquina'],['width','Ancho'],['height','Alto'],['fullyVisible','Visibilidad completa'],['count','Presencia obligatoria']])
+ const corner=choice(p,'Esquina',[['right,bottom','Inferior derecha'],['left,bottom','Inferior izquierda'],['left,top','Superior izquierda'],['right,top','Superior derecha']])
+ const line=row(p)
+ const x=field(line,'Horizontal',32,null,'number'),y=field(line,'Vertical',24,null,'number')
+ const tolerance=field(p,'Tolerancia',4,null,'number')
+ kind.onchange=()=>{
+  const pos=kind.value==='edgeDistances',numeric=['width','height'].includes(kind.value)
+  corner.parentElement.hidden=y.parentElement.hidden=!pos
+  tolerance.parentElement.hidden=line.hidden=!pos&&!numeric
+  x.parentElement.firstChild.textContent=pos?'Horizontal':'Medida'
+ }
+ btn(p,'Guardar y controlar',async()=>{
+  const rules=structuredClone(state.rules||{version:'draft-1',id:'manual',units:doc().unit,rules:[]})
+  const rule={id:uid(),check:kind.value,selector:{id:n.id}}
+  if(kind.value==='edgeDistances'){
+   const [a,b]=corner.value.split(',')
+   const spec=v=>({min:v-tolerance.valueAsNumber,max:v+tolerance.valueAsNumber,preferred:v})
+   Object.assign(rule,{[a]:spec(x.valueAsNumber),[b]:spec(y.valueAsNumber),proposal:'translate'})
+  }else if(kind.value==='count')rule.exact=1
+  else if(kind.value!=='fullyVisible')Object.assign(rule,{exact:x.valueAsNumber,tolerance:tolerance.valueAsNumber})
+  rules.rules.push(rule)
+  await setControls(rules,state.semantics);await reviewPanel()
+ },'primary wide')
+}
+async function auditReport(document=doc()){
+ const result=await api('audit/run',{document,rules:state.rules,semantics:state.semantics})
+ notify('findings',result)
+ return result
+}
+const verdict={approved:'Aprobado',review:'Revisión pendiente',blocked:'Hay errores'}
+const checks={edgeDistances:'Posición',count:'Cantidad',width:'Ancho',height:'Alto',approvedComponent:'Identidad',fullyVisible:'Visibilidad',minDistance:'Separación',palette:'Paleta',fontFamily:'Tipografía',outsideZone:'Zona protegida'}
+function measureText(value){
+ if(value===null)return 'Sin evidencia suficiente'
+ if(typeof value==='boolean')return value?'Sí':'No'
+ if(typeof value==='number')return String(+value.toFixed(2))
+ if(value?.right!=null)return 'Derecha '+measureText(value.right)+' · Abajo '+measureText(value.bottom)+' · Izquierda '+measureText(value.left)+' · Arriba '+measureText(value.top)
+ return String(value)
+}
+async function reviewPanel(){
+ const p=modal('Controles de diseño')
+ if(state.rules){
+  const report=await auditReport()
+  if(!p.isConnected)return
+  make('h3',p,verdict[report.decision]+' · '+report.coverage.passed+' de '+report.coverage.applicable+' controles')
+  for(const item of report.findings){
+   const box=make('div',p,null,'finding '+item.status)
+   const label=checks[item.expected.check]||item.expected.check
+   make('b',box,label+' · '+({pass:'Cumple',fail:'Falla',unknown:'Sin verificar',not_applicable:'No aplica'})[item.status])
+   make('p',box,(item.target||item.rule)+' · '+measureText(item.observed))
+   if(item.expected.reference)make('small',box,item.expected.reference)
+   if(item.status==='fail'&&item.expected.check==='edgeDistances'){
+    for(const [k,label] of Object.entries({right:'Derecha',bottom:'Abajo',top:'Arriba',left:'Izquierda'})){
+     const q=item.expected[k]
+     if(q)make('small',box,label+' · '+(q.exact??((q.min??'—')+' a '+(q.max??'—')))+' '+item.units+' ')
+    }
+   }
+   if(item.target)btn(box,'Ver elemento',()=>{dismiss();if(item.artboard!==board().id)switchBoard(doc().artboards.findIndex(b=>b.id===item.artboard));choose(item.target)},'link')
+   const suggestion=report.proposals.find(o=>o.id===item.id)
+   if(suggestion)btn(box,'Ver propuesta',()=>proposalPanel(suggestion),'primary wide')
+  }
+  btn(p,'Descargar informe',()=>jsonFile(report,'controles'))
+  btn(p,'Guardar reglas',()=>jsonFile(state.rules,'reglas'))
+ }
+ if(selected())btn(p,'Crear control para la selección',()=>rulePanel(selected().n))
+ if(!state.rules)make('p',p,'Seleccioná un objeto para definir un control o cargá las reglas de tu marca.')
+ btn(p,'Cargar reglas JSON',()=>pickFile(async f=>{await setControls(JSON.parse(await f.text()),state.semantics);return reviewPanel()},'.json'))
+ btn(p,'Cargar roles JSON',()=>pickFile(async f=>{await setControls(state.rules,JSON.parse(await f.text()));return reviewPanel()},'.json'))
+ btn(p,'Abrir ejemplo de tarjeta',async()=>{
+  const sample=await (await fetch(embedded?'./card.json':'/studio/card.json')).json()
+  const out=await api('import',{data:sample.svg,format:'svg',strict:false})
+  commit({doc:out.document,index:0,name:'Tarjeta de ejemplo',rules:sample.rules,semantics:sample.semantics,sel:'group42'})
+  await reviewPanel()
+ })
+}
+async function proposalPanel(item){
+ const base=doc()
+ const request={document:base,rules:state.rules,semantics:state.semantics,baseRevision:base.revision,proposals:[item.id]}
+ const preview=await api('audit/preview',request)
+ notify('proposal',preview)
+ const p=modal('Propuesta de cambio')
+ const sheet=preview.before.findings.find(x=>x.id===item.id).artboard
+ const area=make('div',p,null,'proofs')
+ for(const [title,d] of [['Antes',base],['Después',preview.document]]){
+  const box=make('div',area);make('h4',box,title)
+  const svg=graphic((await exportData(d,'svg',sheet)).data)
+  box.append(svg)
+ }
+ make('p',p,'Mover '+item.target+' · X '+measureText(item.delta[0])+' · Y '+measureText(item.delta[1])+' '+doc().unit)
+ make('b',p,verdict[preview.after.decision])
+ if(preview.conflicts.length)make('p',p,'En conflicto con '+preview.conflicts.join(', '),'error')
+ else btn(p,'Aprobar y aplicar',async()=>{
+  deny('approve');deny('edit')
+  const result=await api('audit/apply',{...request,approved:true,actor:bridge?.actor||'local'})
+  if(base!==doc()||state.rules!==request.rules||state.semantics!==request.semantics)throw Error('El proyecto cambió.')
+  commit({...state,doc:result.document,sel:item.target})
+  dismiss();toast('Cambio aplicado · '+verdict[result.after.decision])
+ },'primary wide')
+ btn(p,'Volver sin aplicar',reviewPanel)
+}
+click('audit',reviewPanel)
+if(embedded){
+ window.mountSilu=async options=>{
+  if(bridge)throw Error('Ya iniciado')
+  bridge=options
+  document.body.dataset.mode=options.mode||'designer'
+  document.body.dataset.theme=options.theme||'light'
+  document.querySelector('.connected a').hidden=true
+  if(bridge.initial)await api('documents',bridge.initial.doc)
+  await start()
+  notify('load',state)
+  return {
+   snapshot:()=>structuredClone(state),
+   select:choose,
+   undo:()=>travel(historyBack,forward),redo:()=>travel(forward,historyBack),
+   audit:()=>auditReport(),review:reviewPanel,
+   insert:insertFile,
+   replace:(target,file)=>insertFile(file,'replace',target),
+   apply:async operations=>{
+    const base=doc()
+    const result=await api('operations',{document:base,operations,dryRun:false,baseRevision:base.revision})
+    await checkEdit(result.document)
+    if(base!==doc())throw Error('El proyecto cambió.')
+    commit({...state,doc:result.document})
+   }
+  }
+ }
+}else start().catch(error)

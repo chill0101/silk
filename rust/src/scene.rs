@@ -3,7 +3,7 @@ use serde_json::{json, Value as V};
 use std::collections::{HashMap, HashSet};
 type Matrix = [f64; 6];
 const EPS: f64 = 1e-6;
-fn compose([x, y, c, d, e, g]: Matrix, n: &V) -> Matrix {
+pub(crate) fn compose([x, y, c, d, e, g]: Matrix, n: &V) -> Matrix {
     let t = &n["transform"];
     let [h, i, j, k, l, m] = std::array::from_fn(|q| f(&t[q]));
     [
@@ -32,10 +32,10 @@ fn extrema(p: f64, q: f64, r: f64, s: f64, out: &mut Vec<f64>) {
         }
     }
 }
-fn margin(c: &V, [x, y, k, d, e, g]: Matrix, board: &V, radius: f64) -> Option<f64> {
+pub(crate) fn bounds(c: &V, [x, y, k, d, e, g]: Matrix, radius: f64) -> Option<[f64; 4]> {
     let pt = |u: f64, v: f64| (x * u + k * v + e, y * u + d * v + g);
     let (mut xs, mut ys) = (vec![], vec![]);
-    if c["type"] == "rect" {
+    if c["type"] == "rect" || c["type"] == "image" {
         for u in [0., f(&c["width"])] {
             for v in [0., f(&c["height"])] {
                 let (i, j) = pt(u, v);
@@ -67,18 +67,24 @@ fn margin(c: &V, [x, y, k, d, e, g]: Matrix, board: &V, radius: f64) -> Option<f
             prev = end;
         }
     }
-    let edge = |values: Vec<f64>, extent: f64| {
-        values
-            .into_iter()
-            .map(|v| v.min(extent - v))
-            .fold(f64::INFINITY, f64::min)
-    };
     if xs.is_empty() {
         return None;
     }
+    let span = |v: Vec<f64>, r: f64| {
+        let lo = v.iter().copied().fold(f64::INFINITY, f64::min);
+        let hi = v.into_iter().fold(f64::NEG_INFINITY, f64::max);
+        (lo - r, hi - lo + 2. * r)
+    };
+    let (left, w) = span(xs, radius * x.hypot(k));
+    let (top, h) = span(ys, radius * y.hypot(d));
+    Some([left, top, w, h])
+}
+fn margin(c: &V, m: Matrix, board: &V, radius: f64) -> Option<f64> {
+    let [x, y, w, h] = bounds(c, m, radius)?;
     Some(
-        (edge(xs, f(&board["width"])) - radius * x.hypot(k))
-            .min(edge(ys, f(&board["height"])) - radius * y.hypot(d)),
+        x.min(y)
+            .min(f(&board["width"]) - x - w)
+            .min(f(&board["height"]) - y - h),
     )
 }
 fn same(x: &V, y: &V) -> bool {

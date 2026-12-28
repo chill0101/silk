@@ -5,10 +5,10 @@ import json
 import re
 import xml.etree.ElementTree as ET
 
-from contract import ROOT
-from scene import compose
-from svg_advanced import cascade, embedded, fraction, ref, stylesheet
-from svg_geometry import NUMBER, ellipse, num, numbers, path, tr, transform
+from .contract import ROOT
+from .scene import compose
+from .svg_advanced import cascade, embedded, fraction, ref, stylesheet
+from .svg_geometry import NUMBER, ellipse, num, numbers, path, tr, transform
 
 P = json.loads((ROOT / "specification/svg-profile.json").read_text())
 KEY = re.compile(r"[a-zA-Z][a-zA-Z0-9_.-]{0,63}")
@@ -271,6 +271,10 @@ class Reader:
                     }
                 elif k == "rect":
                     c = {"type": "rect", "width": get("width"), "height": get("height")}
+                    if "rx" in a or "ry" in a:
+                        rx,ry=get("rx" if "rx" in a else "ry"),get("ry" if "ry" in a else "rx")
+                        if min(rx,ry)<0:raise ValueError
+                        c.update(rx=min(rx,c["width"]/2),ry=min(ry,c["height"]/2))
                 else:
                     if k == "path":
                         cmd = path(a.get("d", ""))

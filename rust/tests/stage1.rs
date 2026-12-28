@@ -1,5 +1,5 @@
-use design_contract::execute;
 use serde_json::{json, Value};
+use silu::execute;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../../fixtures/workflow.json")).unwrap()

@@ -4,7 +4,7 @@ import base64
 import hashlib
 import re
 
-from svg_geometry import num
+from .svg_geometry import num
 
 SELECTOR = re.compile(r"([a-zA-Z][a-zA-Z0-9-]*|\*)?((?:[.#][a-zA-Z_][a-zA-Z0-9_-]*)*)")
 REF = re.compile(r"""url\(\s*['"]?#([a-zA-Z][a-zA-Z0-9_.-]{0,63})['"]?\s*\)""")

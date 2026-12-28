@@ -1,0 +1,61 @@
+{
+  "version": "draft-1",
+  "id": "demo-card",
+  "scope": {
+    "artboard": "front"
+  },
+  "units": "px",
+  "severity": "error",
+  "selector": {
+    "role": "payment-network-logo"
+  },
+  "rules": [
+    {
+      "id": "presence",
+      "check": "count",
+      "exact": 1
+    },
+    {
+      "id": "identity",
+      "check": "approvedComponent",
+      "allowed": [
+        "demo-network-v1"
+      ]
+    },
+    {
+      "id": "visible",
+      "check": "fullyVisible"
+    },
+    {
+      "id": "size",
+      "check": "width",
+      "min": 150,
+      "max": 170
+    },
+    {
+      "id": "position",
+      "check": "edgeDistances",
+      "bounds": "painted",
+      "right": {
+        "min": 24,
+        "max": 40,
+        "preferred": 32
+      },
+      "bottom": {
+        "min": 16,
+        "max": 32,
+        "preferred": 24
+      },
+      "inclusive": true,
+      "proposal": "translate"
+    },
+    {
+      "id": "clearance",
+      "check": "minDistance",
+      "other": {
+        "role": "chip"
+      },
+      "minimum": 20
+    }
+  ]
+}

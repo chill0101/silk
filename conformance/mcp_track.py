@@ -49,7 +49,7 @@ try:
     )
     proc.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     tools = send("tools/list", {})["tools"]
-    assert len(tools) == 18, len(tools)
+    assert len(tools) >= 25, len(tools)
     src = (root / "fixtures/litoral.svg").read_text(encoding="utf8")
     d = tool("import", data=src, format="svg", strict=True)["document"]
     part = tool(

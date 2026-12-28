@@ -3,7 +3,6 @@ use serde_json::{json, Value as V};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     sync::{LazyLock, Mutex},
-    time::Instant,
 };
 fn walk<'a>(items: &'a V, out: &mut Vec<&'a V>) {
     for n in a(items) {
@@ -90,7 +89,7 @@ pub fn find<'a>(items: &'a V, id: &V) -> Result<&'a V, V> {
 pub fn valid(doc: &V) -> Result<(), V> {
     crate::validate(doc).map_err(|code| err(code, "/document"))
 }
-fn node(key: &str, c: V, x: f64, y: f64) -> V {
+pub(crate) fn node(key: &str, c: V, x: f64, y: f64) -> V {
     json!({"id":key,"name":key,"transform":[1,0,0,1,x,y],"content":c,"opacity":1,"visible":true,"locked":false})
 }
 fn shape(n: &V) -> V {
@@ -411,7 +410,11 @@ fn preview(g: &V) -> Reply {
         &format!(
             "Margen {} px  /  {}",
             f(&g["margin"]),
-            a(&g["fonts"]).iter().map(s).collect::<Vec<_>>().join(" · ")
+            a(&g["fonts"])
+                .iter()
+                .map(s)
+                .collect::<Vec<_>>()
+                .join(" Â· ")
         ),
         40.,
         96.,
@@ -585,12 +588,16 @@ fn history(route: &str, b: &V) -> Reply {
     Ok(result)
 }
 pub fn dispatch(route: &str, b: &V) -> Reply {
-    let start = Instant::now();
+    #[cfg(not(target_arch = "wasm32"))]
+    let start = std::time::Instant::now();
     let result = run(route, b);
     let mut m = METRICS.lock().unwrap();
     m.0 += 1;
     m.1 += result.is_err() as u64;
-    m.2 += start.elapsed().as_micros();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        m.2 += start.elapsed().as_micros();
+    }
     result
 }
 static VALIDATORS: LazyLock<Mutex<HashMap<String, jsonschema::Validator>>> =
@@ -603,7 +610,7 @@ fn run(route: &str, b: &V) -> Reply {
         let mut validators = VALIDATORS.lock().unwrap();
         if !validators.contains_key(route) {
             let api: V =
-                serde_json::from_str(include_str!("../../specification/openapi.json")).unwrap();
+                serde_json::from_str(include_str!("../specification/openapi.json")).unwrap();
             let name = api["paths"][format!("/v1/{route}")]["post"]["requestBody"]["content"]
                 ["application/json"]["schema"]["$ref"]
                 .as_str()
@@ -624,15 +631,56 @@ fn run(route: &str, b: &V) -> Reply {
         valid(d)?
     }
     match route {
+        "audit/run" | "audit/preview" | "audit/apply" => crate::audit::run(route, b),
+        "elements/insert" | "frames/replace" | "frames/adjust" => crate::frames::change(route, b),
+        "geometry/measure" => Ok(json!({"objects":crate::measure::measure(b)?})),
         "metrics" => {
             let m = METRICS.lock().unwrap();
             Ok(json!({"engine":"rust","requests":m.0+1,"errors":m.1,"elapsedMs":m.2 as f64/1000.}))
         }
         "import" if b["format"] == "svg" => core(route, b),
+        "import" if matches!(s(&b["format"]), "jpeg" | "png" | "jpg" | "webp") => {
+            media::import_raster(b)
+        }
         "import" => {
             let out = portable::read(b)?;
             valid(&out["document"])?;
             Ok(out)
+        }
+        "export" if !b["region"].is_null() || (!b["layer"].is_null() && b["format"] == "json") => {
+            let mut payload = b.clone();
+            let board = payload["document"]["artboards"]
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|x| x["id"] == b["artboard"])
+                .ok_or_else(|| err("REFERENCE", "/artboard"))?;
+            if let Some([x, y, w, h]) = crate::measure::rect(&b["region"]) {
+                if w <= 0. || h <= 0. {
+                    return Err(err("SHAPE", "/region"));
+                }
+                board["width"] = json!(w);
+                board["height"] = json!(h);
+                for n in board["children"].as_array_mut().unwrap() {
+                    n["transform"][4] = json!(f(&n["transform"][4]) - x);
+                    n["transform"][5] = json!(f(&n["transform"][5]) - y);
+                }
+            }
+            if b["format"] == "json" {
+                if let Some(layer) = b["layer"].as_str() {
+                    board["children"] = json!([crate::engine::isolate(&board["children"], layer)
+                        .ok_or_else(|| err("REFERENCE", "/layer"))?]);
+                }
+                payload["document"]["artboards"] = json!([board]);
+                payload.as_object_mut().unwrap().remove("layer");
+                payload["document"]["losses"]
+                    .as_array_mut()
+                    .unwrap()
+                    .retain(|x| x["target"].is_null());
+            }
+            payload.as_object_mut().unwrap().remove("region");
+            payload["embedModel"] = json!(false);
+            run(route, &payload)
         }
         "export" if b["format"] == "json" => core(route, b),
         "export" => {

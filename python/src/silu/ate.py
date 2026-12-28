@@ -4,7 +4,7 @@ import base64
 import math
 from typing import Any
 
-from engine import Fault
+from .engine import Fault
 
 
 class Reader:

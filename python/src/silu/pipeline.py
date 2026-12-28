@@ -8,8 +8,8 @@ from threading import Lock
 from time import perf_counter
 from typing import Any
 
-from contract import descendants
-from engine import ROUTES, Fault, check, valid
+from .contract import descendants
+from .engine import ROUTES, Fault, check, valid
 
 metrics: dict[str, Any] = {
     "engine": "python",
@@ -309,7 +309,7 @@ def compose(b):
             break
         ink = f"headingInk{i}"
     pw, ph = part["bounds"]
-    from media import measure
+    from .media import measure
 
     font = (g["fonts"] or ["Arial"])[0]
     advance = measure(b["headline"], font)
@@ -446,7 +446,11 @@ def run(route, b, core):
     if route == "import":
         if b["format"] == "svg":
             return core(route, b)
-        from portable import read_pdf
+        if b["format"] in ("jpeg", "jpg", "png", "webp"):
+            from .media import import_raster
+
+            return import_raster(b)
+        from .portable import read_pdf
 
         result = read_pdf(b)
         valid(result["document"], "/data")
@@ -454,17 +458,53 @@ def run(route, b, core):
     d = b.get("document")
     if d:
         valid(d, "/document")
+    if route in ("elements/insert", "frames/adjust", "frames/replace"):
+        from .frames import change
+
+        return change(route, b)
+    if route == "geometry/measure":
+        from .measure import measure
+
+        return {"objects": measure(b)}
+    if route.startswith("audit/"):
+        from .audit import run_audit
+
+        return run_audit(route, b, core)
     if route == "export":
+        if "region" in b or ("layer" in b and b["format"] == "json"):
+            from .engine import isolate
+
+            b = deepcopy(b)
+            d = b["document"]
+            board = find(d["artboards"], b["artboard"])
+            if "region" in b:
+                x, y, w, h = b.pop("region")
+                if w <= 0 or h <= 0:
+                    raise Fault("SHAPE", "/region")
+                board.update(width=w, height=h)
+                for n in board["children"]:
+                    n["transform"][4] -= x
+                    n["transform"][5] -= y
+            if b["format"] == "json":
+                if "layer" in b:
+                    picked = isolate(board["children"], b.pop("layer"))
+                    if not picked:
+                        raise Fault("REFERENCE", "/layer")
+                    board["children"] = [picked]
+                d["artboards"] = [board]
+                d["losses"] = [v for v in d["losses"] if "target" not in v]
+            b["embedModel"] = False
+            return run(route, b, core)
         if b["format"] == "json":
             return core(route, b)
         working = expand(d)
         if b["format"] == "svg":
             return core(route, b | {"document": working})
-        from media import output
+        from .media import output
 
         return output(b, working, core)
     if route == "compare":
-        from media import compare
+        from .media import compare
 
         return compare(b, core)
     if route == "assets/extract":

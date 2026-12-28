@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:,"><title>Trazo · Motor de Diseño</title>
+<link rel="icon" href="data:,"><title>Silhouette Fridays · Editor</title>
 <link rel="stylesheet" href="/studio/studio.css"><script defer src="/studio/app.js"></script>
 </head>
 <body>
 <header>
-<div class="logo"><svg width="29" height="29" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#baf3a1"/><path fill="#1b2738" d="M5 8H28L25 14H20L14 26H7L13 14H5Z"/></svg>Trazo</div>
-<button id="new" data-icon="plus">Nuevo</button><button id="open" data-icon="folder">Abrir</button><input id="file" hidden type="file" accept=".ai,.svg,.pdf,.json,.eps">
+<div class="logo"><svg width="29" height="29" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#baf3a1"/><path fill="#1b2738" d="M6 6H27L24 12H12L11 15H22L19 21H9L7 26H2Z"/></svg><span>Silhouette<br>Fridays</span></div>
+<button id="new" data-icon="plus">Nuevo</button><button id="open" data-icon="folder">Abrir</button><input id="file" hidden type="file" accept=".ai,.svg,.pdf,.json,.eps,.png,.jpg,.jpeg,.webp,.zip">
 <div class="filename"><input id="name" aria-label="Nombre del proyecto" maxlength="96"><span id="saved"></span></div>
 <div class="spacer"></div>
 <button id="undo" title="Deshacer (Ctrl Z)" data-icon="undo"></button><button id="redo" title="Rehacer (Ctrl Y)" data-icon="redo"></button>
@@ -19,10 +19,10 @@
 <aside id="left">
 <div class="tabs"><button id="layers" class="on">Capas</button><button id="assets">Recursos</button></div>
 <div id="library"></div>
-<footer><button id="guide" data-icon="book">Guía de marca</button><button id="generate" data-icon="star">Crear variantes</button></footer>
+<footer><button id="audit" data-icon="info">Controles</button><button id="guide" data-icon="book">Guía de marca</button><button id="generate" data-icon="star">Crear variantes</button></footer>
 </aside>
 <section id="center">
-<nav><div id="tools"><button id="select" class="on" title="Seleccionar y mover" data-icon="pointer"></button><button id="text" title="Agregar texto" data-icon="text"></button><button id="rect" title="Agregar rectángulo" data-icon="square"></button><button id="circle" title="Agregar círculo" data-icon="circle"></button><button id="group" title="Agregar capa" data-icon="stack"></button></div>
+<nav><button id="place" title="Insertar un archivo" data-icon="plus">Insertar</button><div id="tools"><button id="select" class="on" title="Seleccionar y mover" data-icon="pointer"></button><button id="text" title="Agregar texto" data-icon="text"></button><button id="rect" title="Agregar rectángulo" data-icon="square"></button><button id="circle" title="Agregar círculo" data-icon="circle"></button><button id="group" title="Agregar capa" data-icon="stack"></button></div>
 <div class="spacer"></div><button id="less" data-icon="minus" title="Alejar"></button><button id="fit" title="Ajustar a la ventana">100 %</button><button id="more" data-icon="plus" title="Acercar"></button></nav>
 <div id="workspace"><div id="pad"><div id="paper"><div id="drawing"></div><div id="highlight"></div><div id="label"></div></div></div></div>
 <div id="strip"><button id="prev" title="Mesa anterior" data-icon="left"></button><select id="boards" aria-label="Mesa activa"></select><button id="next" title="Mesa siguiente" data-icon="right"></button><button id="addBoard" title="Agregar mesa" data-icon="plus"></button><div class="spacer"></div><button id="report" data-icon="info">Detalles</button></div>
@@ -31,5 +31,5 @@
 <footer><div class="connected"><span id="dot"></span><span id="engine">Conectando</span><div class="spacer"></div><a href="/openapi.json" target="_blank" rel="noopener">API ↗</a></div></footer></aside>
 </main>
 <dialog id="dialog"><div class="paneltitle"><strong id="heading"></strong><button id="dismiss" data-icon="close" title="Cerrar"></button></div><div id="content"></div></dialog>
-<div id="toast" role="status"></div><div id="drop">Soltá el archivo para abrirlo</div>
+<div id="toast" role="status"></div><div id="drop">Soltá el archivo para insertarlo</div>
 </body></html>

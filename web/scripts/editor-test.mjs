@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict'
+export default async function(page,base){
+ page.setDefaultTimeout(18000)
+ await page.goto(base+'/demo/index.html?two')
+ await page.locator('body[data-ready=yes]').waitFor()
+ const frame=page.locator("silu-editor").first().frameLocator("iframe")
+ await frame.locator('#audit').click()
+ await frame.getByText('Ver propuesta',{exact:true}).click()
+ await frame.locator('.proofs svg').first().waitFor()
+ await frame.getByText('Aprobar y aplicar',{exact:true}).click()
+ await frame.locator('#dialog').waitFor({state:'hidden'})
+ const result=await page.evaluate(async()=>{
+  const [a,b]=[...document.querySelectorAll('silu-editor')].map(e=>e.session)
+  const initial=[(await a.audit()).decision,(await b.audit()).decision]
+  b.select('chip');a.undo()
+  const undone=(await a.audit()).decision
+  a.redo()
+  let locked=false
+  try{await b.apply([{type:'setTransform',target:'group42',transform:[1,0,0,1,0,0]}])}catch{locked=true}
+  const file=new File(['<svg width="140" height="89"><rect width="140" height="89" fill="green"/></svg>'],'test.svg')
+  await a.insert(file,'background')
+  const id=a.snapshot().sel
+  await a.replace(id,file)
+  return {initial,undone,locked,isolated:b.snapshot().sel==='chip'&&!b.snapshot().doc.artboards[0].children.some(n=>n.id===id),frame:a.snapshot().doc.artboards[0].children[0].id===id}
+ })
+ assert.deepEqual(result,{initial:['approved','blocked'],undone:'blocked',locked:true,isolated:true,frame:true})
+ await page.evaluate(()=>document.querySelectorAll('silu-editor').forEach(e=>e.remove()))
+ console.log("Isolated editors OK")
+}

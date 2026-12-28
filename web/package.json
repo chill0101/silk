@@ -1,0 +1,10 @@
+{
+  "name":"@silhouette-fridays/silu",
+  "version":"0.4.0-dev.0",
+  "type":"module",
+  "private":true,
+  "files":["dist"],
+  "exports":{".":{"types":"./dist/index.d.ts","default":"./dist/index.js"},"./editor":{"types":"./dist/editor.d.ts","default":"./dist/editor.js"}},
+  "scripts":{"build":"node scripts/generate.mjs && tsc","test":"node scripts/test.mjs"},
+  "devDependencies":{"typescript":"^5.9.3","playwright":"^1.55.0"}
+}

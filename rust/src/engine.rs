@@ -17,7 +17,7 @@ pub fn f(v: &V) -> f64 {
 fn check(doc: &V, p: &str) -> Result<(), V> {
     validate(doc).map_err(|e| err(e, p))
 }
-fn scan(node: &V, ids: &mut HashSet<String>) -> bool {
+pub(crate) fn scan(node: &V, ids: &mut HashSet<String>) -> bool {
     ids.insert(s(&node["id"]).to_owned());
     let mut lock = node["locked"] == true;
     for c in a(&node["content"]["children"]) {
@@ -25,7 +25,12 @@ fn scan(node: &V, ids: &mut HashSet<String>) -> bool {
     }
     lock
 }
-fn locate(nodes: &V, id: &str, path: &str, locked: bool) -> Option<(String, usize, bool)> {
+pub(crate) fn locate(
+    nodes: &V,
+    id: &str,
+    path: &str,
+    locked: bool,
+) -> Option<(String, usize, bool)> {
     for (i, n) in a(nodes).iter().enumerate() {
         let lock = locked || n["locked"] == true;
         if n["id"] == id {
@@ -174,7 +179,7 @@ fn edit(b: &V) -> Reply {
     check(&d, "/document")?;
     Ok(json!({"changed":changed,"simulated":b["dryRun"],"document":d}))
 }
-fn isolate(nodes: &V, key: &str) -> Option<V> {
+pub(crate) fn isolate(nodes: &V, key: &str) -> Option<V> {
     for node in a(nodes) {
         if node["id"] == key && node["content"]["type"] == "layer" {
             return Some(node.clone());

@@ -45,7 +45,7 @@ D["Command"] = union(*(tagged(t, points=arr(num,n,n)) for t,n in [("M",2),("L",2
 children = arr(ref("Node"))
 D["Content"] = union(
     obj(dict(type=enum("layer","group"),children=children)),
-    tagged("rect",style=key,**size),
+    obj(dict(type=enum("rect"),style=key,**size),rx=dict(type="number",minimum=0,maximum=1e7),ry=dict(type="number",minimum=0,maximum=1e7)),
     tagged("path",style=key,commands=arr(ref("Command"),1),fillRule=enum("evenodd","nonzero")),
     tagged("text",style=key,value=text,family=s,fontSize=positive),
     obj(dict(type=enum("image"),asset=key,**size),aspect=enum("none","xMidYMid","xMidYMid meet","xMidYMid slice")), tagged("instance",component=key),
@@ -97,3 +97,10 @@ for route,request,response in [("import","Import","Imported"),("documents","Docu
     paths["/v1/"+route]={"post":dict(operationId=route.replace("/","_"),requestBody=dict(required=True,content=media(request)),responses=responses)}
 api = dict(openapi="3.1.0",info=dict(title="Motor de Diseño",version="0.3.0"),paths=paths,components=dict(schemas=D))
 save("openapi.json",json.loads(json.dumps(api).replace("#/$defs/","#/components/schemas/")))
+
+# Keep packages self-contained when installed outside this checkout.
+for folder in ("python/src/silu/specification","rust/specification"):
+    dest = BASE.parent / folder
+    dest.mkdir(exist_ok=True, parents=True)
+    for path in BASE.glob("*.json"):
+        (dest/path.name).write_bytes(path.read_bytes())

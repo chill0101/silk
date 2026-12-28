@@ -14,11 +14,12 @@ use std::{
     sync::LazyLock,
 };
 
-static OPTIONS: LazyLock<usvg::Options<'static>> = LazyLock::new(|| {
+static OPTIONS: LazyLock<std::sync::RwLock<usvg::Options<'static>>> = LazyLock::new(|| {
     let mut opts = usvg::Options::default();
+    #[cfg(not(target_arch = "wasm32"))]
     opts.fontdb_mut().load_system_fonts();
     opts.fontdb_mut().set_sans_serif_family("Liberation Sans");
-    opts
+    std::sync::RwLock::new(opts)
 });
 fn native(d: &V, b: &V, pix: &mut Pixmap) -> bool {
     let (w, h) = (pix.width(), pix.height());
@@ -32,6 +33,8 @@ fn native(d: &V, b: &V, pix: &mut Pixmap) -> bool {
         let c = &n["content"];
         let t = &n["transform"];
         if c["type"] != "rect"
+            || c["rx"].is_number()
+            || c["ry"].is_number()
             || !a(&n["effects"]).is_empty()
             || !n["mask"].is_null()
             || !n["clipPath"].is_null()
@@ -112,7 +115,7 @@ fn render(b: &V) -> Result<(Pixmap, V, &'static str), V> {
         s(&svg["data"]),
         r#" font-family="${1}, Liberation Sans, sans-serif""#,
     );
-    let tree = usvg::Tree::from_str(&xml, &OPTIONS).map_err(|_| err("OPERATION", "/render"))?;
+    let tree = usvg::Tree::from_str(&xml, &OPTIONS.read().unwrap()).map_err(|_| err("OPERATION", "/render"))?;
     let t = Transform::from_scale(
         w as f32 / tree.size().width(),
         h as f32 / tree.size().height(),
@@ -120,10 +123,113 @@ fn render(b: &V) -> Result<(Pixmap, V, &'static str), V> {
     resvg::render(&tree, t, &mut pix.as_mut());
     Ok((pix, svg["losses"].clone(), "resvg"))
 }
+pub fn import_raster(b: &V) -> Reply {
+    use image::{ImageFormat, ImageReader};
+    use std::io::Cursor;
+    let bad = || err("SHAPE", "/data");
+    let mut bytes = STANDARD.decode(s(&b["data"])).map_err(|_| bad())?;
+    let fmt = match s(&b["format"]) {
+        "jpeg" | "jpg" => ImageFormat::Jpeg,
+        "webp" => ImageFormat::WebP,
+        _ => ImageFormat::Png,
+    };
+    if image::guess_format(&bytes).map_err(|_| bad())? != fmt {
+        return Err(bad());
+    }
+    let (w, h) = ImageReader::with_format(Cursor::new(&bytes), fmt)
+        .into_dimensions()
+        .map_err(|_| bad())?;
+    if w.max(h) > 8192 || w * h > 16777216 {
+        return Err(err("LIMIT", "/data"));
+    }
+    if (fmt == ImageFormat::WebP
+        && bytes.get(12..16) == Some(b"VP8X")
+        && bytes.get(20).is_some_and(|v| v & 2 != 0))
+        || (fmt == ImageFormat::Png
+            && bytes
+                .windows(4)
+                .take_while(|w| *w != b"IDAT")
+                .any(|w| w == b"acTL"))
+    {
+        return Err(err("OPERATION", "/data"));
+    }
+    let im = image::load_from_memory_with_format(&bytes, fmt).map_err(|_| bad())?;
+    if fmt == ImageFormat::WebP {
+        bytes.clear();
+        im.write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
+            .map_err(|_| bad())?;
+    }
+    let mime = if fmt == ImageFormat::Jpeg {
+        "jpeg"
+    } else {
+        "png"
+    };
+    let uri = format!("data:image/{mime};base64,{}", STANDARD.encode(&bytes));
+    if uri.len() > 2097152 {
+        return Err(err("LIMIT", "/data"));
+    }
+    let mut doc = crate::Design::new(w as f64, h as f64)
+        .map_err(|x| x.0)?
+        .document;
+    doc["assets"] =
+        json!([{"id":"pixels","kind":"image","sha256":crate::project::digest(&bytes),"data":uri}]);
+    let img = crate::pipeline::node(
+        "image",
+        json!({"type":"image","asset":"pixels","width":w,"height":h}),
+        0.,
+        0.,
+    );
+    doc["artboards"][0]["children"] = json!([crate::pipeline::node(
+        "raster",
+        json!({"type":"layer","children":[img]}),
+        0.,
+        0.
+    )]);
+    valid(&doc)?;
+    Ok(
+        json!({"document":doc,"layers":["raster"],"inspection":{"source":"raster","inventory":"flattened","recoveredLayers":0}}),
+    )
+}
 pub fn output(b: &V, payload: &V) -> Reply {
     let (pix, losses, backend) = render(payload)?;
     let (mime, data) = if b["format"] == "pdf" {
         ("application/pdf", portable::write(b, &pix)?)
+    } else if matches!(s(&b["format"]), "webp" | "jpg" | "jpeg") {
+        let mut bytes = vec![];
+        if b["format"] == "webp" {
+            let raw: Vec<_> = pix
+                .pixels()
+                .iter()
+                .flat_map(|p| {
+                    let c = p.demultiply();
+                    [c.red(), c.green(), c.blue(), c.alpha()]
+                })
+                .collect();
+            image::codecs::webp::WebPEncoder::new_lossless(&mut bytes)
+                .encode(
+                    &raw,
+                    pix.width(),
+                    pix.height(),
+                    image::ExtendedColorType::Rgba8,
+                )
+                .map_err(|_| err("OPERATION", ""))?;
+            ("image/webp", bytes)
+        } else {
+            let rgb: Vec<_> = pix
+                .data()
+                .chunks_exact(4)
+                .flat_map(|p| [p[0], p[1], p[2]].map(|v| v.saturating_add(255 - p[3])))
+                .collect();
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 92)
+                .encode(
+                    &rgb,
+                    pix.width(),
+                    pix.height(),
+                    image::ExtendedColorType::Rgb8,
+                )
+                .map_err(|_| err("OPERATION", ""))?;
+            ("image/jpeg", bytes)
+        }
     } else {
         (
             "image/png",
@@ -198,7 +304,7 @@ pub fn measure(value: &str, font: &str) -> Result<f64, V> {
         esc(font),
         esc(value)
     );
-    let tree = usvg::Tree::from_str(&xml, &OPTIONS).map_err(|_| err("OPERATION", "/headline"))?;
+    let tree = usvg::Tree::from_str(&xml, &OPTIONS.read().unwrap()).map_err(|_| err("OPERATION", "/headline"))?;
     let mut pix = Pixmap::new(8192, 96).unwrap();
     resvg::render(&tree, Transform::identity(), &mut pix.as_mut());
     let right = pix
@@ -211,4 +317,15 @@ pub fn measure(value: &str, font: &str) -> Result<f64, V> {
         return Ok(1000000.);
     }
     Ok(((right as f64 - 4.) / 48. + 0.04).max(0.4))
+}
+
+#[cfg(target_arch="wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn register_font(data:&[u8])->bool{
+ if data.len()>16*1024*1024{return false;}
+ let mut opts=OPTIONS.write().unwrap();
+ let db=opts.fontdb_mut();
+ let before=db.len();
+ db.load_font_data(data.to_vec());
+ db.len()>before
 }

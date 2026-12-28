@@ -1,0 +1,21 @@
+{
+  "version": "draft-1",
+  "artboard": "front",
+  "source": "front.svg",
+  "inventory": "complete",
+  "bindings": [
+    {
+      "node": "group42",
+      "role": "payment-network-logo",
+      "component": "demo-network-v1",
+      "verification": "confirmed",
+      "evidence": "manual-demo"
+    },
+    {
+      "node": "chip",
+      "role": "chip",
+      "verification": "confirmed",
+      "evidence": "manual-demo"
+    }
+  ]
+}

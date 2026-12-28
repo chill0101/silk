@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"NodeNext","strict":true,"lib":["DOM","ES2022","DOM.Iterable"],"declaration":true,"outDir":"dist","rootDir":"src","noEmitOnError":true,"skipLibCheck":true},"include":["src"]}

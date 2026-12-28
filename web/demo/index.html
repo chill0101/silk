@@ -1,0 +1,18 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Silhouette Fridays · Tarjeta</title>
+<style>html,body{height:100%;margin:0}</style>
+<body><script type="module">
+import {mount} from '../dist/editor.js'
+import {Silu} from '../dist/index.js'
+import card from '../dist/example.js'
+const sdk=new Silu()
+const doc=await sdk.open(card.svg,'svg')
+const initial={name:'Tarjeta de ejemplo',doc,rules:card.rules,semantics:card.semantics,index:0,sel:null}
+const editor=mount(document.body,{initial,actor:'demo',policy:'warn',engine:sdk.engine})
+await editor.ready
+if(location.search==='?two'){
+ const second=mount(document.body,{initial,mode:'review'})
+ await second.ready
+}
+document.body.dataset.ready="yes"
+window.addEventListener('pagehide',()=>sdk.dispose(),{once:true})
+</script></body></html>

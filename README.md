@@ -2,6 +2,12 @@
 
 [Compatibilidad con Illustrator, efectos, tipografía y símbolos](ILLUSTRATOR.md) · [API](specification/openapi.json) · [MCP y composición](TRACK.md)
 
+## Silhouette Fridays
+
+[Plan de producto e implementación en 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Ejemplo de control de una tarjeta](docs/planning/tarjeta/front.svg)
+
+El plan describe la evolución prevista de Trazo. Las instrucciones de uso siguientes corresponden a la versión actual.
+
 ## Usar el editor local
 
 Abrí Docker Desktop en modo Linux y ejecutá **Iniciar-Trazo.cmd** con doble clic. El lanzador inicia ambos motores y comprueba que respondan. Con los servicios activos podés entrar directamente al [editor Python](http://127.0.0.1:8010/) o al [editor Rust](http://127.0.0.1:8001/). Para cerrar los dos ejecutá `docker compose stop` desde esta carpeta. Docker vuelve a iniciarlos al arrancar si estaban en ejecución.
