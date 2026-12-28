@@ -60,5 +60,6 @@ try{
  if(process.argv.includes('--editor'))await (await import('./manual-test.mjs')).default(page,base)
  if(process.argv.includes('--editor'))await (await import('./geometry-test.mjs')).default(page,base)
  if(process.argv.includes('--editor'))await (await import('./move-test.mjs')).default(page,base)
+ if(process.argv.includes('--editor')||process.argv.includes('--gestures'))await (await import('./gestures-test.mjs')).default(page,base)
  if(errors.length)throw Error(errors.join(';'))
 }finally{await browser?.close();server.close()}

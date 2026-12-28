@@ -34,7 +34,7 @@ export class SiluEditor extends HTMLElement{
   const cfg=this.options
   const engine=cfg.engine??(this.owner=new Wasm())
   const frame=this.frame=document.createElement('iframe')
-  frame.title="Silhouette Fridays"
+  frame.title="Silk Studio"
   frame.src=new URL('./studio/index.html',import.meta.url).href
   const style=document.createElement('style')
   style.textContent=':host{display:block;width:100%;height:100%;min-height:420px}iframe{display:block;width:100%;height:100%;border:0}'

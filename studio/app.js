@@ -233,19 +233,57 @@ function graphic(xml){
  root.setAttribute('width','100%');root.setAttribute('height','100%')
  return document.importNode(root,true)
 }
-function highlight(){
- const el=$('art-'+state.sel),h=$('highlight')
- h.style.display='none'
- $('paper').querySelectorAll('.alsoSelected').forEach(n=>n.remove())
- for(const id of state.selection||[]){
-  const other=$('art-'+id)
-  if(!other||id===state.sel)continue
-  const a=other.getBoundingClientRect(),b=$('paper').getBoundingClientRect()
-  Object.assign(make('div',$('paper'),null,'alsoSelected').style,{left:a.x-b.x+'px',top:a.y-b.y+'px',width:a.width+'px',height:a.height+'px'})
+function unionBox(elements){
+ let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity
+ for(const el of elements){
+  const r=el.getBoundingClientRect()
+  x=Math.min(x,r.left);y=Math.min(y,r.top)
+  right=Math.max(right,r.right);bottom=Math.max(bottom,r.bottom)
  }
- if(!el||!state.sel)return
- const a=el.getBoundingClientRect(),b=$('paper').getBoundingClientRect()
- if(a.width||a.height)Object.assign(h.style,{display:'block',left:a.x-b.x+'px',top:a.y-b.y+'px',width:a.width+'px',height:a.height+'px'})
+ return {x,y,width:right-x,height:bottom-y}
+}
+function selectionFrame(elements){
+ // A single object's handles follow its local axes even inside a rotated parent.
+ if(elements.length===1){
+  const el=elements[0],b=el.getBBox(),m=el.getScreenCTM()
+  const sx=Math.hypot(m.a,m.b),sy=Math.hypot(m.c,m.d)
+  if(sx*sy&&Math.abs(m.a*m.d-m.b*m.c)>1e-10){
+   const o=new DOMPoint(b.x,b.y).matrixTransform(m)
+   return {w:b.width*sx,h:b.height*sy,axes:new DOMMatrix([m.a/sx,m.b/sx,m.c/sy,m.d/sy,o.x,o.y])}
+  }
+ }
+ const b=unionBox(elements)
+ return {w:b.width,h:b.height,axes:new DOMMatrix().translate(b.x,b.y)}
+}
+const grips={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5],rotate:[.5,0]}
+function outline(rect,cls){
+ const paper=$('paper'),origin=paper.getBoundingClientRect()
+ const box=make('div',paper,null,cls)
+ Object.assign(box.style,{left:rect.x-origin.x+'px',top:rect.y-origin.y+'px',width:rect.width+'px',height:rect.height+'px'})
+ return box
+}
+function highlight(){
+ const h=$('highlight'),paper=$('paper')
+ h.style.display='none'
+ paper.querySelectorAll('.alsoSelected').forEach(n=>n.remove())
+ if(!state.sel)return
+ const ids=state.selection?.length?state.selection:[state.sel]
+ const elements=ids.map(id=>$('art-'+id)).filter(Boolean)
+ if(!elements.length)return
+ if(elements.length>1)for(const el of elements)outline(el.getBoundingClientRect(),'alsoSelected')
+ const {w,h:height,axes}=selectionFrame(elements)
+ if(!(w||height))return
+ const r=paper.getBoundingClientRect()
+ Object.assign(h.style,{display:'block',width:w+'px',height:height+'px',transform:new DOMMatrix().translate(-r.x,-r.y).multiply(axes).toString()})
+ h.replaceChildren()
+ if(bridge?.mode==='review'||bridge?.permissions?.edit===false||drag||!moveTargets(tree(),ids))return
+ for(const [key,[x,y]] of Object.entries(grips)){
+  if(key!=='rotate'&&((w<24&&x===.5)||(height<24&&y===.5)||(!w&&x!==.5)||(!height&&y!==.5)))continue
+  const handle=make('span',h,null,'grip')
+  handle.dataset.grip=key
+  handle.title=key==='rotate'?'Rotar · Shift para pasos de 15°':'Redimensionar · Shift conserva proporciones · Alt desde el centro'
+  Object.assign(handle.style,{left:x*100+'%',top:y*100+'%',cursor:key==='rotate'?'grab':key+'-resize'})
+ }
 }
 function resize(){
  if(!state)return
@@ -287,6 +325,9 @@ function choose(id,extend=false){
   selection=old.includes(id)?old.filter(x=>x!==id):[...old.filter(x=>!m.get(x)?.parents.includes(id)&&!m.get(id)?.parents.includes(x)),id]
   id=selection.at(-1)||null
  }
+ setSelection(id,selection)
+}
+function setSelection(id,selection){
  notify("selection",{id,selection})
  state={...state,sel:id,selection};resources=false
  for(const parent of selected()?.parents||[])expanded.add(parent)
@@ -655,7 +696,7 @@ function moveTargets(m,ids){
   if(!el||!item||item.locked||item.parents.some(p=>ids.includes(p))||[...nodes([item.n]).values()].some(x=>x.locked))return null
   const matrix=el.parentNode.getScreenCTM()?.inverse()
   if(!matrix||!Number.isFinite(matrix.a))return null
-  targets.push({id,el,matrix,t:[...item.n.transform]})
+  targets.push({id,el,matrix:DOMMatrix.fromMatrix(matrix),t:[...item.n.transform]})
  }
  return targets
 }
@@ -681,48 +722,161 @@ async function commitMove(targets){
   await edit((d,a,m)=>{for(const t of targets)m.get(t.id).n.transform=t.next})
  }catch(e){refresh();throw e}
 }
-canvas.onpointerdown=e=>{
- if(e.button!==0||drag||pendingEdit)return
- const m=tree()
+const pad=$('pad')
+function candidates(m,exclude=[]){
+ const ids=new Set(),out=[]
+ const paper=$('paper').getBoundingClientRect()
+ for(const [id,item] of m){
+  if(item.n.content.children?.length||!item.n.visible)continue
+  const target=canvasTarget(m,id,false)
+  if(ids.has(target))continue
+  ids.add(target)
+  const obj=m.get(target),el=$('art-'+target)
+  if(!el||exclude.some(k=>target===k||obj.parents.includes(k)||m.get(k)?.parents.includes(target)))continue
+  if(!obj.n.visible||obj.parents.some(k=>!m.get(k).n.visible))continue
+  const r=el.getBoundingClientRect()
+  if(!(r.width||r.height)||isBackdrop(r,paper))continue
+  out.push({id:target,r,locked:obj.locked})
+ }
+ return out
+}
+function isBackdrop(r,p){
+ return r.left<=p.left+1&&r.top<=p.top+1&&r.right>=p.right-1&&r.bottom>=p.bottom-1
+}
+function startDrag(e,options){
+ drag={...options,base:state,x:e.clientX,y:e.clientY,pointer:e.pointerId}
+ pad.setPointerCapture(e.pointerId)
+}
+function clearHints(){
+ $('paper').querySelectorAll('.snapLine,.marquee,.gestureHint').forEach(n=>n.remove())
+}
+function hint(text,e){
+ const el=outline({x:e.clientX+14,y:e.clientY+14,width:0,height:0},'gestureHint')
+ el.style.width=el.style.height='auto'
+ el.textContent=text
+}
+function alignDrag(d,dx,dy){
+ const b=d.box,delta=[dx,dy]
+ for(const i of [0,1]){
+  const axis=i?'y':'x',size=i?'height':'width'
+  let best=5,correction=0,line
+  for(const r of d.refs){
+   for(const a of [0,.5,1])for(const f of [0,.5,1]){
+    const pos=r[axis]+r[size]*a
+    const gap=pos-(b[axis]+b[size]*f+delta[i])
+    if(Math.abs(gap)<best){best=Math.abs(gap);correction=gap;line=pos}
+   }
+  }
+  if(line!==undefined){
+   delta[i]+=correction
+   const p=d.refs[0]
+   outline(i?{x:p.x,y:line,width:p.width,height:1}:{x:line,y:p.y,width:1,height:p.height},'snapLine')
+  }
+ }
+ return delta
+}
+function transformDrag(d,e){
+ const {axes,w,h}=d.frame
+ const inverse=axes.inverse(),point=new DOMPoint(e.clientX,e.clientY)
+ let delta
+ if(d.grip==='rotate'){
+  const center=axes.transformPoint(new DOMPoint(w/2,h/2))
+  const angle=(x,y)=>Math.atan2(y-center.y,x-center.x)
+  let degrees=(angle(point.x,point.y)-angle(d.x,d.y))*180/Math.PI
+  if(e.shiftKey)degrees=Math.round(degrees/15)*15
+  delta=new DOMMatrix().translate(center.x,center.y).rotate(degrees).translate(-center.x,-center.y)
+  hint(Math.round((degrees+540)%360-180)+'°',e)
+ }else{
+  const [u,v]=grips[d.grip]
+  const x=w*(e.altKey ? .5 : 1-u),y=h*(e.altKey ? .5 : 1-v)
+  const diff=new DOMPoint(point.x-d.x,point.y-d.y,0,0).matrixTransform(inverse)
+  let sx=u===.5||!w?1:1+diff.x/(w*u-x),sy=v===.5||!h?1:1+diff.y/(h*v-y)
+  if(e.shiftKey)sx=sy=Math.abs(sx-1)>Math.abs(sy-1)?sx:sy
+  sx=Math.max(.001,sx);sy=Math.max(.001,sy)
+  delta=axes.translate(x,y).scale(sx,sy).translate(-x,-y).multiply(inverse)
+  const scale=canvas.querySelector('svg').getScreenCTM().a
+  hint([w*sx,h*sy].map(n=>Math.round(n/scale*10)/10).join(' × ')+' '+doc().unit,e)
+ }
+ for(const t of d.targets){
+  // Convert the same screen-space gesture to each object's parent coordinate system.
+  const m=t.matrix.multiply(delta).multiply(t.matrix.inverse()).multiply(new DOMMatrix(t.t))
+  t.next=[m.a,m.b,m.c,m.d,m.e,m.f].map(n=>Math.abs(n)<1e-10?0:n)
+ }
+}
+pad.onpointerdown=e=>{
+ if(e.button!==0||drag||pendingEdit||!state)return
+ const m=tree(),old=state.selection?.length?state.selection:state.sel?[state.sel]:[]
+ const grip=e.target.dataset.grip
+ if(grip){
+  const targets=moveTargets(m,old)
+  if(targets?.length)startDrag(e,{targets,grip,frame:selectionFrame(targets.map(t=>t.el))})
+  return
+ }
  let el=e.target.closest('[data-oid]')
  while(el&&!m.has(el.dataset.oid))el=el.parentElement?.closest('[data-oid]')
  lastLeaf=el?.dataset.oid
  const direct=e.ctrlKey||e.metaKey
  let id=canvasTarget(m,lastLeaf,direct)
- const old=state.selection||[]
  if(!direct&&!e.shiftKey&&lastLeaf){
   const path=[...m.get(lastLeaf).parents,lastLeaf]
   const hit=old.find(x=>path.includes(x))
   if(hit)id=hit
  }
- if(!id||!old.includes(id)||e.shiftKey)choose(id,e.shiftKey)
- if(!id||e.shiftKey||bridge?.mode==='review'||bridge?.permissions?.edit===false)return
+ const paper=$('paper').getBoundingClientRect()
+ // Dragging the gap between selected shapes moves the whole selection.
+ if(old.length>1&&!direct&&!e.shiftKey&&$('highlight').style.display==='block'){
+  const rect=$('highlight').getBoundingClientRect()
+  if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)id=state.sel
+ }
+ if(!id||(!direct&&!old.includes(id)&&(m.get(id).locked||isBackdrop($('art-'+id).getBoundingClientRect(),paper)))){
+  startDrag(e,{marquee:true,items:candidates(m),old:e.shiftKey?old:[],clickId:id,extend:e.shiftKey})
+  return
+ }
+ if(!old.includes(id)||e.shiftKey)choose(id,e.shiftKey)
+ if(e.shiftKey||bridge?.mode==='review'||bridge?.permissions?.edit===false)return
  const targets=moveTargets(m,state.selection||[id])
- if(!targets){toast('La selección contiene un elemento protegido o no se puede mover.');return}
- drag={targets,base:state,x:e.clientX,y:e.clientY,pointer:e.pointerId}
- canvas.setPointerCapture(e.pointerId)
+ if(!targets?.length){toast('La selección contiene un elemento protegido o no se puede mover.');return}
+ startDrag(e,{targets,box:unionBox(targets.map(t=>t.el)),refs:[paper,...candidates(m,targets.map(t=>t.id)).map(o=>o.r)]})
 }
-canvas.onpointermove=e=>{
+pad.onpointermove=e=>{
  if(!drag||drag.pointer!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(!drag.moved&&Math.hypot(dx,dy)<3)return
  drag.moved=true
- translateTargets(drag.targets,dx,dy,true)
+ clearHints()
+ if(drag.marquee){
+  const x=Math.min(drag.x,e.clientX),y=Math.min(drag.y,e.clientY)
+  const right=x+Math.abs(dx),bottom=y+Math.abs(dy)
+  outline({x,y,width:Math.abs(dx),height:Math.abs(dy)},'marquee')
+  drag.picks=drag.items.filter(({locked,r})=>!locked&&r.right>=x&&r.left<=right&&r.bottom>=y&&r.top<=bottom)
+  for(const {r} of drag.picks)outline(r,'snapLine candidate')
+  return
+ }
+ if(drag.grip)transformDrag(drag,e)
+ else{
+  const [x,y]=e.altKey||state.grid?.snap?[dx,dy]:alignDrag(drag,dx,dy)
+  translateTargets(drag.targets,x,y,!e.altKey)
+ }
  for(const t of drag.targets)t.el.setAttribute('transform','matrix('+t.next.join(' ')+')')
  highlight()
 }
 function cancelMove(){
  if(!drag)return
- drag=null;refresh()
+ drag=null;clearHints();refresh()
 }
-canvas.onpointercancel=canvas.onlostpointercapture=cancelMove
-canvas.onpointerup=act(async e=>{
+pad.onpointercancel=pad.onlostpointercapture=cancelMove
+pad.onpointerup=act(async e=>{
  if(!drag||drag.pointer!==e.pointerId)return
- const hit=drag;drag=null
+ const hit=drag;drag=null;clearHints()
  if(state!==hit.base){refresh();return}
- if(hit.moved)await commitMove(hit.targets)
+ if(hit.marquee){
+  if(!hit.moved){choose(hit.clickId,hit.extend);return}
+  const m=tree(),all=new Set([...hit.old,...hit.picks.map(o=>o.id)])
+  const ids=[...all].filter(id=>!m.get(id).parents.some(k=>all.has(k)))
+  setSelection(ids.at(-1)||null,ids)
+ }else if(hit.moved)await commitMove(hit.targets)
 })
-canvas.ondblclick=()=>{
+pad.ondblclick=()=>{
  if(lastLeaf&&tree().has(lastLeaf))choose(canvasTarget(tree(),lastLeaf,true))
  $('copy')?.select()
 }
@@ -962,6 +1116,7 @@ window.onkeydown=act(e=>{
  if($('dialog').open)return
  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();document.activeElement.blur();$('save').click();return}
  if(e.target.matches('input,textarea,select'))return
+ if(drag&&e.key!=='Escape')return
  if(e.key==='Delete')return removeSelected()
  if(e.key==='Escape'){cancelMove();choose(null);return}
  const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
@@ -1587,15 +1742,16 @@ async function alignMany(ids,axis,vertical){
 }
 function gridSettings(){
  const p=modal('Guías y ajuste')
+ make('p',p,'Las guías rosas alinean bordes y centros con la mesa y otros objetos. Mantené Alt para mover libremente. El ajuste a la grilla tiene prioridad.')
  const fieldSize=field(p,'Separación de la grilla en '+doc().unit,state.grid?.step||8,null,'number')
- const snap=choice(p,'Al mover',[['yes','Ajustar a la grilla'],['no','Desplazamiento libre']])
+ const snap=choice(p,'Al mover',[['yes','Ajustar a la grilla'],['no','Ajustar a bordes y centros']])
  snap.value=state.grid?.snap===false?'no':'yes'
  btn(p,'Mostrar grilla',()=>{
   const step=fieldSize.valueAsNumber
   if(!Number.isFinite(step)||step<=0)throw Error('Ingresá una distancia positiva.')
   commit({...state,grid:{step,snap:snap.value==='yes'}});dismiss()
  },'primary wide')
- btn(p,'Desactivar',()=>{commit({...state,grid:null});dismiss()})
+ btn(p,'Ocultar grilla',()=>{commit({...state,grid:null});dismiss()})
 }
 click('gridSettings',gridSettings)
 

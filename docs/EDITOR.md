@@ -14,6 +14,16 @@ Usá Shift + clic para sumar o quitar objetos. Soltá Shift y arrastrá uno de l
 
 Las flechas desplazan una unidad del documento y Shift + flecha desplaza diez. Escape cancela el arrastre o limpia la selección. [Prueba del editor](../web/scripts/move-test.mjs).
 
+## Transformar desde el lienzo
+
+- Arrastrá desde una zona vacía, desde el margen exterior o desde un fondo que cubra la mesa para seleccionar los objetos que toca el rectángulo. Shift suma a la selección. Para mover el fondo seleccionalo primero desde Capas.
+- Arrastrá una esquina para cambiar ambas dimensiones o un tirador lateral para cambiar una. Shift mantiene las proporciones y Alt toma el centro como referencia. Durante el gesto se muestran las dimensiones en unidades del documento.
+- Girá con el control circular superior. Shift ajusta el giro en pasos de 15°. Una selección múltiple gira alrededor del centro común.
+- Al mover, las guías rosas ajustan los centros y bordes a menos de cinco píxeles en pantalla. Con la grilla activa se prioriza su ajuste. Alt suspende ambos imanes.
+- Escape cancela el gesto. La edición se confirma al soltar y se puede deshacer en un paso. Los marcos de selección se basan en las cajas SVG del navegador. La auditoría usa las medidas del motor.
+
+[Pruebas de gestos](../web/scripts/gestures-test.mjs).
+
 ## Aprobar correcciones juntas
 
 En **Controles → Probar cambios de logo y fondo** se abre una pieza local de ejemplo. Elegí **Probar warm** para inspeccionar una alternativa. Para corregir el conjunto, marcá **Incluir warm en el lote** e **Incluir photo en el lote**. Se puede elegir una variante por objeto y hasta 64 objetos. **Comparar lote** muestra los resultados por mesa y las propiedades modificadas. **Comparar píxeles** genera un mapa a 512 px de ancho en el motor activo. Un error de render estricto se informa en esa vista. Las fuentes locales pueden cambiar el resultado.

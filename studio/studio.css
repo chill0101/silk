@@ -131,3 +131,18 @@ dialog:has(.proofs){width:min(810px,94vw)}
 #reviewStatus[data-decision="approved"]{background:#e1f8ed;color:#0f6448}
 #reviewStatus:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 @media(max-width:1050px){#gridSettings{display:none}#reviewStatus{font-size:11px}#boards{max-width:80px}}
+
+#pad{touch-action:none;user-select:none}
+#highlight{left:0;top:0;transform-origin:0 0;z-index:3}
+#highlight:before,#highlight:after{display:none}
+.grip{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1.5px solid #285df4;background:white;border-radius:2px;width:9px;height:9px;box-shadow:0 1px 3px #1025502b}
+.grip:after{content:"";position:absolute;inset:-4px}
+.grip:hover{background:#3466ff}
+.grip[data-grip=rotate]{margin-top:-24px;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;color:#2455dc}
+.grip[data-grip=rotate]:before{content:"↻";line-height:14px;font-size:14px;font-weight:600}
+.grip[data-grip=rotate]:hover{color:white}
+.snapLine,.marquee,.gestureHint{position:absolute;pointer-events:none;z-index:4}
+.snapLine{background:#fa3369}
+.marquee{border:1px solid #2d67ec;background:#2d67ec1a}
+.snapLine.candidate{background:transparent;outline:1px solid #2d67ec}
+.gestureHint{background:#2457dc;color:white;padding:4px 8px;font-size:11px;font-weight:600;white-space:nowrap;border-radius:5px}
