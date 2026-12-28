@@ -319,3 +319,119 @@ dialog:has(.reviewList){width:min(540px,94vw)}
  .proposalReview .proofs{gap:10px}
  .proposalReview .proofs .proofValue{font-size:11px}
 }
+
+/* Shared workspace dialogs */
+#dialog{width:min(492px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow:visible;border-radius:9px;box-shadow:0 14px 54px #0f1c3533,0 2px 6px #0f1c3514}
+#dialog[open]{display:flex;flex-direction:column}
+#dialog::backdrop{background:rgb(12 21 35 / 38%);backdrop-filter:none}
+#dialog .paneltitle{height:50px;padding:0 15px 0 21px}
+#heading{font-size:15px;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#content{padding:18px 21px 20px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;border-radius:0 0 9px 9px}
+#content :is(p,small,h3,h4){overflow-wrap:anywhere}
+#content p:empty{display:none}
+#content>p:first-child,#content>label:first-child,#content>.row:first-child{margin-top:0}
+#content input:not([type=color],[type=checkbox]),#content select,#content textarea{border:1px solid #d9dfe6;padding:7px 9px;background:white;border-radius:5px;color:var(--ink)}
+#content input:focus,#content select:focus,#content textarea:focus{outline:2px solid #89a5fc;outline-offset:0}
+#content label{color:#475568;font-weight:500;line-height:1.35;gap:5px}
+#content label input,#content label select,#content textarea{font-weight:400}
+#content button{white-space:normal;line-height:1.35;border-radius:5px;font-size:12.5px;gap:6px}
+#content .primary,#content .secondary{min-height:34px;padding:7px 12px}
+#content .secondary{font-weight:500;border-color:#d7dde4}
+#content .secondary:hover{background:#f4f6f9}
+#content .link{background:none;font-weight:500;color:var(--blue);padding:5px 3px}
+#content .link:hover{text-decoration:underline}
+#content .dialogError{grid-column:1/-1;order:-10;background:#fff2ed;color:#942f1a;padding:9px 12px;margin:0 0 12px;line-height:1.5}
+#content>.block{padding:14px 0}
+#content .row{flex-wrap:wrap}
+#content .row>label{flex:1 1 110px;min-width:0}
+#content .batchOption{flex-direction:row;gap:10px;align-items:flex-start;font-weight:600;color:var(--ink)}
+#content .batchOption input{flex:none;margin:2px 0;width:16px;height:16px}
+#content summary{color:#34445d}
+#content .technical{margin:10px 0}
+#content pre{background:#f5f6f8;border-radius:4px;padding:12px;font-size:11.5px;overflow-wrap:anywhere}
+#dialog:has(.reviewList){width:min(565px,95vw)}
+#dialog:has(.brandGuide){width:min(596px,calc(100vw - 24px))}
+#dialog:has(.manualPanel,.layoutControls){width:min(682px,95vw)}
+#dialog:has(.proofs,.variants){width:min(810px,95vw)}
+#content.brandGuide{padding:0 22px 18px}
+.guideTabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:16px}
+#content .guideTabs button{min-height:41px;padding:0;border-radius:0;border-bottom:2px solid transparent;color:#546074;background:transparent}
+#content .guideTabs button[aria-pressed=true]{color:var(--ink);border-color:var(--blue);font-weight:650}
+.guideIntro,.paletteTitle,.actionBar,.inlineTools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.guideIntro{justify-content:space-between;margin-bottom:16px}
+.guideIntro h3{font-size:15px;letter-spacing:-.15px;margin:0}
+.guideIntro small,.paletteTitle small{color:#586679;font-size:12px}
+.brandFields{display:grid;gap:15px;padding:0;margin:0;border:0;min-width:0}
+.guidePalette{min-width:0}
+.paletteTitle{justify-content:space-between;gap:3px 8px;margin-bottom:8px}
+.paletteTitle b{font-size:12px}
+.guideColors{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:9px 7px}
+#content .guideColors label{gap:4px}
+.guideColors span{font:10.5px/1.35 Consolas,monospace;color:#42506a;text-align:center}
+.guideColors input[type=color]{max-width:none;width:100%;padding:0;height:42px;background:none;border-radius:5px;border:0}
+.guideColors input::-webkit-color-swatch-wrapper{padding:0}
+.guideColors input::-webkit-color-swatch{border-radius:5px;border:1px solid #0f244229}
+.guideColors input::-moz-color-swatch{border-radius:5px;border:1px solid #0f244229}
+.typePreview{display:flex;align-items:center;gap:16px;padding:11px 14px;border-radius:5px}
+#dialog .typePreview strong{font-size:35px;line-height:1.05}
+.typePreview b,.typePreview small{display:block;color:inherit;overflow-wrap:anywhere}
+.typePreview small{opacity:.8}
+#content .brandFields>.row{margin-top:0;align-items:flex-end}
+#content .brandFields>.row>label:first-child{flex-grow:1.5}
+.inlineTools{margin-top:10px;gap:4px 18px}
+.actionBar{margin-top:12px;padding-top:14px;border-top:1px solid var(--line);gap:6px 12px}
+.actionBar .primary{order:1;margin-left:auto}
+.guideSheet img{display:block;margin:12px auto 0}
+#content .guideSheet img{max-height:46dvh}
+.guideSheet button+button{float:right}
+.ruleLines>div{display:grid;grid-template-columns:minmax(105px,1fr) 2fr;border-top:1px solid var(--line);align-items:baseline;gap:10px;padding:10px 0;overflow-wrap:anywhere}
+#dialog .ruleLines strong{font-size:12.5px;font-weight:600}
+.ruleLines span{color:#4b5a71;font-size:12.5px}
+.resetGuide{border-top:1px solid var(--line);margin-top:14px}
+#content.insertForm .wide{justify-content:flex-start;padding:11px 6px;border:none;border-top:1px solid var(--line);border-radius:0;gap:12px;margin-top:3px}
+.insertForm button svg{color:var(--blue)}
+#content.createForm,#content.maskForm,#content.exportForm,#content.ruleForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px;align-items:end}
+#content:is(.createForm,.maskForm,.exportForm,.ruleForm)>*{margin:0;grid-column:1/-1}
+#content:is(.maskForm,.exportForm,.ruleForm)>label{grid-column:auto}
+#content.createForm>.primary{grid-column:2;grid-row:3;justify-self:end;width:auto;min-width:96px}
+#content.createForm>.secondary{grid-column:1;grid-row:3;padding:5px 0;border:0;color:var(--blue);justify-content:flex-start}
+#content:is(.maskForm,.exportForm,.ruleForm)>.primary{justify-self:end;width:auto;min-width:104px}
+#content.maskForm>.secondary{grid-column:auto}
+#content.variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#content.variants>.block{padding:0;border:0}
+#content.variants>p,#content.variants>details{grid-column:1/-1}
+#content.variants img{display:block;margin:auto;max-height:47dvh}
+#content .manualPanel>label{margin:10px 0}
+#content .manualPanel .finding{background:#f5f7f9;border:0;border-radius:5px}
+#content .manualPanel .finding:has(input:checked){background:#eff4ff}
+#content .manualPanel>.secondary:not(:only-child){font-weight:500}
+#content .manualPanel>.primary{margin-top:15px}
+#content .manualPanel .row{align-items:end}
+#content:not(.reviewList,.proposalReview,.createForm,.exportForm,.maskForm,.ruleForm,.insertForm,.brandGuide,.variants)>.secondary.wide{border:0;color:#2b56b9;padding:6px;background:none;min-height:30px;margin-top:6px}
+#content:not(.reviewList,.proposalReview)>.secondary.wide:hover{background:#edf2fa}
+@media(max-width:540px){
+ #dialog{max-height:calc(100dvh - 16px)}
+ #dialog .paneltitle{height:44px;padding:0 10px 0 15px}
+ #content,#content.brandGuide,#content.reviewList{padding:13px 15px}
+ #content.brandGuide{padding-top:0}
+ .guideTabs{gap:16px}
+ .guideColors{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .guideColors input[type=color]{height:32px}
+ .guideIntro{margin-bottom:12px}
+ .brandFields{gap:11px}
+ #content .brandFields>.row>label{flex-basis:100%}
+ .actionBar{gap:6px}
+ #content .actionBar button{font-size:12px}
+ #content.variants{grid-template-columns:1fr}
+ #content:is(.exportForm,.maskForm,.ruleForm)>label{grid-column:1/-1}
+ .ruleLines>div{grid-template-columns:1fr 1.5fr}
+}
+
+.fontLoader{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fontLoader small{flex:1;min-width:100px}
+#content .effectForm .block,.effectForm>div>.block{padding:6px 0 10px}
+#content .guideSheet img{width:100%;max-height:45dvh;object-fit:contain}
+#content .guideSheet{padding-top:10px}
+#content .guideSheet button+button{float:right}
+#content .reviewList .distance b,.reviewList>.finding.fail .distance b{color:var(--ink)}
+#content .manualPanel>.row:first-child{margin-top:0}

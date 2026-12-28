@@ -45,7 +45,7 @@ export class SiluEditor extends HTMLElement{
   if(this.frame!==frame)throw Error("Disposed")
   const child=frame.contentWindow as unknown as {mountSilu:(config:unknown)=>Promise<Controls>}
   const instance=await child.mountSilu({...cfg,engine:undefined,mode:cfg.mode??this.getAttribute('mode'),theme:cfg.theme??this.getAttribute('theme'),notify,
-   request:engine.call.bind(engine),...(engine instanceof Wasm?{pack:engine.pack.bind(engine),unpack:engine.unpack.bind(engine)}:{})})
+   request:engine.call.bind(engine),...(engine instanceof Wasm?{pack:engine.pack.bind(engine),unpack:engine.unpack.bind(engine),registerFont:engine.registerFont.bind(engine)}:{})})
   if(this.frame!==frame)throw Error('Disposed')
   this.instance=instance
   return instance

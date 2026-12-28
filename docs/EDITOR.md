@@ -6,6 +6,22 @@ Para usarlo ahora abrí la [demo](http://127.0.0.1:8030/) o el [editor con API](
 
 Con un objeto seleccionado y reglas cargadas en una pieza de una mesa, abrí **Controles → Explorar posiciones**. El editor compara miniaturas y permite aplicar una posición aprobada. [Ejemplo de uso y límites](CAMPAÑAS.md).
 
+## Guía de marca
+
+En **Reglas del diseño** revisá qué controles están cargados. Para comprobar que un logo está abajo a la derecha necesitás una regla de posición y el logo identificado en la pieza. Podés cargar reglas en JSON o trabajar desde un manual.
+
+![Reglas de la tarjeta](images/guia-reglas.png)
+
+En **Estilo visual** elegí **Extraer guía**. Revisá la paleta, las tipografías y el margen estimado antes de aprobarlos. La extracción parte del diseño actual, que puede tener errores. La posición observada del logo por sí sola no establece dónde debería ir.
+
+![Borrador de estilo visual](images/guia-estilo.png)
+
+**Aprobar guía** guarda una versión que podés usar con **Validar diseño**. Si editás los valores, la versión aprobada se conserva hasta que apruebes la siguiente. **Descargar guía JSON** incluye los cambios pendientes como borrador. Este archivo de estilo y las reglas del diseño se revisan por separado.
+
+Para generar variantes en el navegador, cargá la fuente local TTF u OTF si el motor la solicita. Se usa durante la sesión. La vista previa puede usar fuentes disponibles en el navegador aunque el motor todavía necesite el archivo para medir el texto.
+
+Las [pruebas web de la guía](../web/scripts/guide-test.mjs) cubren versiones, descarga y tamaños de pantalla. Las [pruebas del editor](../conformance/studio.cjs) verifican el flujo con las API de Python y Rust.
+
 ## Encontrar y revisar una pieza
 
 En **Capas**, buscá por nombre, texto, identificador o etiqueta del rol confirmado. Enter sobre un resultado selecciona el objeto. Escape dentro del buscador limpia el filtro. Los nombres visibles de los roles conservan los identificadores originales del archivo.

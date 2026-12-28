@@ -52,7 +52,14 @@ function error(e){
  const msg=e.message||String(e)
  notify("error",{message:msg})
  if(state&&!$('dialog').open)panels()
- if($('dialog').open){$('content').querySelector('.error')?.remove();make('p',$('content'),msg,'error')}
+ if($('dialog').open){
+  const panel=$('content')
+  panel.querySelector('.dialogError')?.remove()
+  const warning=make('p',panel,msg,'error dialogError')
+  warning.setAttribute('role','alert')
+  panel.prepend(warning)
+  panel.scrollTop=0
+ }
  else toast(msg)
  console.warn(e)
 }
@@ -67,7 +74,14 @@ const click=(id,fn)=>$(id).onclick=act(fn)
 function btn(parent,title,fn,cls='secondary wide',key){
  const b=make('button',parent,title,cls)
  if(key)icon(b,key)
- b.onclick=act(e=>{e.stopPropagation();return fn(e)})
+ b.onclick=act(async e=>{
+  e.stopPropagation()
+  const area=b.closest('.brandGuide')
+  if(!area)return fn(e)
+  if(area.inert)return
+  area.inert=true
+  try{return await fn(e)}finally{area.inert=false}
+ })
  return b
 }
 const row=p=>make('div',p,null,'row')
@@ -87,7 +101,10 @@ function choice(parent,label,items){
 function modal(title){
  $('heading').textContent=title
  const p=make('div');p.id='content';$('content').replaceWith(p)
- if(!$('dialog').open)$('dialog').showModal()
+ const dialog=$('dialog')
+ dialog.scrollTop=0
+ if(!dialog.open)dialog.showModal()
+ else $('dismiss').focus({preventScroll:true})
  return p
 }
 const dismiss=()=>$('dialog').close()
@@ -141,7 +158,7 @@ function nodes(list,locked=false,parents=[],map=new Map()){
 }
 const tree=()=>nodes(board().children),selected=()=>tree().get(state.sel)
 function assertCurrent(base){
- if(state.doc!==base.doc||state.index!==base.index||state.rules!==base.rules||state.semantics!==base.semantics)
+ if(state.doc!==base.doc||state.index!==base.index||state.rules!==base.rules||state.semantics!==base.semantics||state.guide!==base.guide)
   throw Error('El proyecto cambió. Repetí la operación.')
 }
 function policyChanged(next){
@@ -554,10 +571,12 @@ function symbolPanel(n,part){
 }
 function effectsPanel(n){
  const p=modal('Efectos')
+ p.classList.add('effectForm')
  const stack=structuredClone(n.effects||[]),box=make('div',p)
  const types=[['blur','Desenfoque'],['shadow','Sombra'],['glow','Resplandor'],['feather','Desvanecer borde']]
  function render(){
   box.replaceChildren()
+  if(!stack.length)make('p',box,'Sin efectos en '+layerTitle(n)+'.')
   stack.forEach((fx,i)=>{
    const b=make('div',box,null,'block')
    const r=row(b),kind=choice(r,'Efecto',types)
@@ -581,7 +600,9 @@ function effectsPanel(n){
   const preset=choice(p,'Estilo de Illustrator',records.map((r,i)=>[i,r.name]))
   btn(p,'Cargar efectos compatibles',()=>{stack.splice(0,stack.length,...structuredClone(records[+preset.value].filters.filter(f=>f.enabled&&f.effect).map(f=>f.effect).slice(0,8)));render()})
  }
- btn(p,'Aplicar efectos',()=>operate({type:'setEffects',target:n.id,effects:stack}),'primary wide')
+ const apply=btn(p,'Aplicar efectos',()=>operate({type:'setEffects',target:n.id,effects:stack}),'primary wide')
+ const sync=()=>{apply.hidden=!stack.length&&!n.effects?.length}
+ sync();new MutationObserver(sync).observe(box,{childList:true})
 }
 
 
@@ -716,7 +737,7 @@ function extract(n){
  const id=field(p,'Identificador','Elemento'+(doc().components.length+1))
  const box=$('art-'+n.id)?.getBBox()
  const fields=[...nodes([n]).values()].filter(x=>x.n.content.type==='text'&&!x.locked).map(x=>x.n.id)
- make('p',p,fields.length+' textos personalizables. Usá letras, números y guiones, empezando por una letra.')
+ make('p',p,(fields.length?fields.length+(fields.length===1?' texto personalizable. ':' textos personalizables. '):'')+'Empezá con una letra. Podés usar números y guiones.')
  btn(p,'Crear',async()=>{
   const base=state
   const out=await api('components/extract',{document:doc(),target:n.id,id:id.value,fields,bounds:[box?.width||1,box?.height||1]})
@@ -1007,6 +1028,7 @@ async function emit(format,opts={}){
 }
 click('export',()=>{
  const p=modal('Exportar diseño')
+ p.classList.add('exportForm')
  make('p',p,'Mesa actual · '+board().name)
  const format=choice(p,'Formato',[['png','PNG · imagen'],['svg','SVG · vector'],['jpg','JPG · fondo blanco'],['webp','WebP'],['pdf','PDF · publicación'],['vector','PDF · vectorial'],['vector-cmyk','PDF · solo CMYK'],['json','JSON · proyecto completo']])
  const width=field(p,'Ancho en píxeles',Math.min(4096,Math.max(1,Math.round(board().width))),null,'number')
@@ -1085,6 +1107,7 @@ async function demo(){
 }
 function create(extra){
  const p=modal(extra?'Agregar mesa':'Nuevo proyecto')
+ p.classList.add('createForm')
  const name=field(p,extra?'Mesa':'Proyecto',extra?'Mesa '+(doc().artboards.length+1):'Sin título')
  const r=row(p),w=field(r,'Ancho',extra?board().width:1080,null,'number'),h=field(r,'Alto',extra?board().height:1350,null,'number')
  btn(p,'Crear',async()=>{
@@ -1096,69 +1119,235 @@ function create(extra){
  if(!extra)btn(p,'Abrir ejemplo Marea',demo)
 }
 click('new',()=>create(false));click('addBoard',()=>create(true))
-function detail(p,data){make('pre',p,JSON.stringify(data,null,2))}
+function detail(p,data){
+ const details=make('details',p,null,'technical')
+ make('summary',details,'Detalles técnicos')
+ details.ontoggle=()=>{if(details.open&&!details.querySelector('pre'))make('pre',details,JSON.stringify(data,null,2))}
+}
 click('report',()=>{
  const p=modal('Detalles del proyecto')
- make('p',p,'Revisión '+doc().revision+' · '+doc().artboards.length+' mesas')
+ make('p',p,'Revisión '+doc().revision+' · '+doc().artboards.length+(doc().artboards.length===1?' mesa':' mesas'))
  if(!doc().losses.length)make('p',p,'Sin pérdidas registradas.')
  for(const l of doc().losses){make('h3',p,l.feature);detail(p,l)}
  if(state.inspection?.format==='ai')make('p',p,state.inspection.nativeRead?'Se leyeron los datos nativos de Illustrator.':'Se leyó la vista PDF. Puede faltar contenido editable de Illustrator.')
  if(state.inspection)btn(p,'Guardar informe',()=>jsonFile({inspection:state.inspection,losses:doc().losses},state.name+'-informe'))
  if(state.inspection){make('h3',p,'Lectura del archivo original');detail(p,state.inspection)}
 })
-function preview(p,d){
- return exportData(d,'png',d.artboards[0].id,{width:420}).then(result=>{
-  make('img',p).src='data:image/png;base64,'+result.data
- })
+async function preview(p,d){
+ const board=d.artboards[0]
+ const result=await exportData(d,'svg',board.id)
+ if(!p.isConnected)return
+ const svg=graphic(result.data)
+ svg.setAttribute('width',board.width)
+ svg.setAttribute('height',board.height)
+ const image=make('img',p)
+ image.alt='Vista previa de '+(board.name||d.id)
+ image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
+ await image.decode()
 }
-function guidePanel(){
- const p=modal('Guía de marca'),g=state.guide
- if(g){
-  make('h3',p,g.brand+' · '+(g.approved?'Aprobada':'Borrador')+' v'+g.version)
-  const colors=make('div',p,null,'swatches')
-  const draft=structuredClone(g)
-  for(const [i,c] of g.colors.entries())field(colors,'',hex(c),v=>draft.colors[i]=rgb(v),'color')
-  make('p',p,'El primer color se usa para los títulos. Fuentes · '+(g.fonts.join(', ')||'Arial'))
-  const fonts=field(p,'Tipografías · separadas por comas',g.fonts.join(', '))
-  const margin=field(p,'Margen',g.margin,null,'number')
-  btn(p,'Aprobar guía',async()=>{
-   draft.fonts=fonts.value.split(',').map(f=>f.trim()).filter(Boolean);draft.margin=margin.valueAsNumber;draft.approved=false
-   const guide=await api('guidelines/approve',{guide:draft,baseVersion:g.version})
-   commit({...state,guide});guidePanel()
-  },'primary wide')
-  btn(p,'Ver guía guardada',async()=>{
-   const d=await api('guidelines/preview',{guide:g})
-   if(!p.isConnected||!$('dialog').open)return
-   const v=modal(g.brand)
-   await preview(v,d)
-   btn(v,'Descargar SVG',async()=>download((await exportData(d)).data,g.brand+'.svg','image/svg+xml'))
-   btn(v,'Volver',guidePanel)
-  })
-  btn(p,'Validar diseño',async()=>{
-   const result=await api('guidelines/check',{document:doc(),guide:g})
-   if(!p.querySelector('button') || !dialog.open)return;const v=modal(result.blocked?'Revisar diseño':'Validación')
-   make('p',v,result.violations.length+' infracciones · '+result.unknown.length+' sin evaluar')
-   detail(v,result);btn(v,'Volver',guidePanel)
-  }).disabled=!g.approved
-  btn(p,'Descargar guía JSON',()=>jsonFile(g,g.brand+'-guia'))
+function guidePanel(initial){
+ const p=modal('Guía de marca'),base=state,g=base.guide,rules=base.rules
+ p.classList.add('brandGuide')
+ const canEdit=bridge?.mode!=='review'&&bridge?.permissions?.configure!==false
+ const tabs=make('div',p,null,'guideTabs')
+ const styleTab=btn(tabs,'Estilo visual',()=>switchTo(false),'')
+ const rulesTab=btn(tabs,'Reglas del diseño'+(rules?' ('+rules.rules.length+')':''),()=>switchTo(true),'')
+ const visual=make('div',p,null,'guidePage'),policy=make('div',p,null,'guidePage')
+ function switchTo(showRules){
+  styleTab.setAttribute('aria-pressed',String(!showRules))
+  rulesTab.setAttribute('aria-pressed',String(showRules))
+  visual.hidden=showRules;policy.hidden=!showRules
  }
- make('p',p,'Extraé colores, fuentes y márgenes del proyecto. También podés abrir una guía JSON desde Abrir.')
- const brand=field(p,'Marca · sin espacios',g?.brand||state.name.replace(/[^a-zA-Z0-9_-]/g,'').replace(/^[^a-zA-Z]+/,'').slice(0,64)||'Marca')
- btn(p,g?'Volver a extraer':'Extraer guía',async()=>{
-  const guide=await api('guidelines/infer',{brand:brand.value,documents:[doc()]})
+ switchTo(initial==='rules'||(!g&&!!rules&&initial!=='visual'))
+ const intro=make('div',policy,null,'guideIntro')
+ make('h3',intro,rules?'Reglas en uso':'Sin reglas en esta pieza')
+ if(rules){
+  const version=rules.publication?.versions?.map(v=>v.source+' · v'+v.version).join(', ')
+  make('small',intro,version||rules.id)
+  const list=make('div',policy,null,'ruleLines')
+  for(const rule of rules.rules){
+   const line=make('div',list)
+   const selector=rule.selector||rules.selector
+   const unit=rule.units||rules.units||doc().unit
+   make('strong',line,manualNames[rule.check]||rule.check)
+   let value=controlSummary({...rule,units:['count','characters','fontWeight'].includes(rule.check)?'':unit})
+   if(rule.check==='edgeDistances')value=Object.entries(manualEdges).filter(([k])=>rule[k]).map(([k,name])=>{
+    const r=rule[k]
+    return name+' '+(r.exact??(r.min!=null&&r.max!=null?r.min+'–'+r.max:r.min!=null?'≥ '+r.min:'≤ '+r.max))+' '+unit
+   }).join(' · ')
+   else if(rule.check==='fullyVisible')value='El elemento debe verse completo'
+   else if(rule.check==='minDistance'&&rule.other?.role==='chip')value='Al menos '+rule.minimum+' '+unit+' del chip'
+   else value=value.split(' · ').slice(1).join(' · ')
+   make('span',line,value||selector?.role||selector?.id||rule.id)
+  }
+  const actions=make('div',policy,null,'actionBar')
+  if(rules.publication)btn(actions,'Ver manual vigente',()=>showManual(rules),'link')
+  btn(actions,'Descargar reglas',()=>jsonFile(rules,'reglas'),'link','down')
+  btn(actions,'Revisar diseño',reviewPanel,'primary','check')
+ }else make('p',policy,'Las reglas controlan el diseño y permiten simular correcciones.')
+ if(canEdit){
+  const tools=make('div',policy,null,'inlineTools')
+  btn(tools,'Cargar reglas JSON',()=>pickFile(async f=>{
+   const data=JSON.parse(await f.text());assertCurrent(base)
+   await setControls(data,state.semantics);guidePanel('rules')
+  },'.json'),'link','folder')
+  if(selected())btn(tools,'Crear guía desde un manual',manualPanel,'link','book')
+  else make('small',policy,'Para crear reglas desde un manual, seleccioná primero un objeto del lienzo.')
+ }
+ const name=state.name||'Mi marca'
+ const brandKey=s=>s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_.-]+/g,'-').replace(/^[^a-zA-Z]+/,'').slice(0,64).replace(/-+$/,'')
+ const title=make('div',visual,null,'guideIntro')
+ make('h3',title,name)
+ const status=make('small',title,g?.approved?'Aprobada · v'+g.version:g?'Borrador':'Sin extraer')
+ const form=make('fieldset',visual,null,'brandFields')
+ form.disabled=!canEdit
+ const brand=field(form,'Marca',g?.brand===brandKey(name)?name:g?.brand||name)
+ brand.maxLength=64
+ function key(){
+  const id=brand.value===g?.brand?g.brand:brandKey(brand.value)
+  if(!id)throw Error('Ingresá una marca que incluya al menos una letra de la A a la Z.')
+  return id
+ }
+ async function extract(){
+  const guide=await api('guidelines/infer',{brand:key(),documents:[doc()]})
+  if(!p.isConnected||!$('dialog').open)return
+  assertCurrent(base)
   guide.colors.sort((a,b)=>a.channels.reduce((x,y)=>x+y)-b.channels.reduce((x,y)=>x+y))
-  commit({...state,guide});guidePanel()
- },g?'secondary wide':'primary wide')
+  if(g)guide.version=g.version
+  commit({...state,guide});guidePanel('visual')
+ }
+ if(!g){
+  make('p',visual,'Extraé la paleta, las tipografías y un margen sugerido del documento. Podés ajustarlos antes de aprobarlos para crear variantes.')
+  if(canEdit){
+   const bar=make('div',visual,null,'actionBar')
+   btn(bar,'Abrir guía JSON',()=>pickFile(async f=>{
+    const guide=JSON.parse(await f.text())
+    await api('guidelines/preview',{guide})
+    assertCurrent(base);commit({...state,guide});guidePanel('visual')
+   },'.json'),'link','folder')
+   btn(bar,'Extraer guía',extract,'primary')
+  }
+  return
+ }
+ const draft=structuredClone(g)
+ const palette=make('div',form,null,'guidePalette')
+ const type=make('div',form,null,'typePreview')
+ const sample=make('strong',type,'Aa')
+ const specimen=make('div',type)
+ const fontName=make('b',specimen)
+ make('small',specimen,'Tipografía y color de títulos')
+ const values=row(form)
+ const fonts=field(values,'Tipografías',g.fonts.join(', '))
+ fonts.placeholder='Arial, Inter'
+ fonts.title='Separá las familias con comas'
+ const margin=field(values,'Margen de componentes ('+doc().unit+')',g.margin,null,'number')
+ margin.min='0.001'
+ const bar=make('div',visual,null,'actionBar')
+ const tools=make('div',visual,null,'inlineTools')
+ visual.append(bar)
+ let changed=false
+ function readDraft(){
+  draft.brand=key()
+  draft.fonts=fonts.value.split(',').map(f=>f.trim()).filter(Boolean)
+  draft.margin=margin.valueAsNumber
+  if(!(draft.margin>0&&draft.margin<=1e7))throw Error('El margen debe ser mayor que cero y no superar 10 000 000.')
+  if(changed)draft.approved=false
+  return structuredClone(draft)
+ }
+ function specimenUpdate(){
+  const family=fonts.value.split(',')[0].trim()||'Arial'
+  fontName.textContent=family
+  sample.style.fontFamily=family
+  sample.style.color=hex(draft.colors[0])
+  const dark=draft.colors[0].channels.reduce((a,b)=>a+b)>1.9
+  type.style.background=dark?'#252d37':'#f2f4f6'
+  type.style.color=dark?'white':'var(--ink)'
+ }
+ const colorTitle=make('div',palette,null,'paletteTitle')
+ make('b',colorTitle,'Paleta')
+ make('small',colorTitle,'El primer color se usa en los títulos.')
+ const colors=make('div',palette,null,'guideColors')
+ for(const [i,c] of draft.colors.entries()){
+  const cell=make('label',colors)
+  const input=make('input',cell);input.type='color';input.value=hex(c)
+  input.setAttribute('aria-label',i?'Color '+(i+1):'Color de títulos')
+  const code=make('span',cell,input.value.toUpperCase())
+  input.oninput=()=>{draft.colors[i]=rgb(input.value);code.textContent=input.value.toUpperCase()}
+ }
+ specimenUpdate()
+ const approve=btn(bar,g.approved?'Aprobar nueva versión':'Aprobar guía',async()=>{
+  deny('approve');deny('configure')
+  const next=readDraft()
+  next.approved=false
+  const guide=await api('guidelines/approve',{guide:next,baseVersion:g.version})
+  if(!p.isConnected||!$('dialog').open)return
+  assertCurrent(base)
+  commit({...state,guide});guidePanel('visual')
+ },'primary','check')
+ approve.hidden=!canEdit||bridge?.permissions?.approve===false||g.approved
+ const validate=btn(bar,'Validar diseño',async()=>{
+  const result=await api('guidelines/check',{document:doc(),guide:g})
+  if(!p.isConnected||!$('dialog').open)return
+  assertCurrent(base)
+  const v=modal('Validación de estilo')
+  make('h3',v,result.violations.length+' infracciones · '+result.unknown.length+' sin evaluar')
+  make('p',v,'El estilo evalúa la paleta, las tipografías y el margen de las instancias de componentes.')
+  if(rules){
+   const report=await auditReport(base.doc,base)
+   if(!v.isConnected||!$('dialog').open)return
+   const verdictLine=make('div',v,null,'finding '+(report.decision==='approved'?'pass':'fail'))
+   make('b',verdictLine,'Reglas del diseño · '+verdict[report.decision])
+   make('p',verdictLine,report.coverage.passed+' de '+report.coverage.applicable+' controles superados.')
+   btn(verdictLine,'Revisar diseño',reviewPanel,'link','check')
+  }
+  for(const issue of result.violations){
+   const label={palette:'Color fuera de la paleta',font:'Tipografía fuera de la guía',margin:'Margen insuficiente'}[issue.rule]||issue.rule
+   make('p',v,[label,issue.target,hex(issue.observed)||issue.observed].filter(x=>x!=null).join(' · '),'finding fail')
+  }
+  for(const id of result.unknown)make('p',v,'Sin verificar · '+id,'finding unknown')
+  detail(v,result);btn(v,'Volver',()=>guidePanel('visual'))
+ },'primary','check')
+ validate.hidden=!g.approved
+ form.oninput=()=>{
+  p.querySelector('.dialogError')?.remove()
+  changed=true;status.textContent='Cambios sin aprobar'
+  approve.hidden=!canEdit||bridge?.permissions?.approve===false;validate.hidden=true;specimenUpdate()
+ }
+ btn(bar,'Descargar guía JSON',()=>jsonFile(readDraft(),key()+'-guia'),'link','down')
+ btn(tools,'Previsualizar',async()=>{
+  const current=readDraft()
+  const d=await api('guidelines/preview',{guide:current})
+  if(!p.isConnected||!$('dialog').open)return
+  const sheet=make('div',visual,null,'guideSheet')
+  form.hidden=bar.hidden=tools.hidden=tabs.hidden=true
+  btn(sheet,'Volver a editar',()=>{sheet.remove();form.hidden=bar.hidden=tools.hidden=tabs.hidden=false},'link','left')
+  btn(sheet,'Descargar SVG',async()=>download((await exportData(d)).data,current.brand+'.svg','image/svg+xml'),'link','down')
+  await preview(sheet,d)
+ },'link','eye')
+ if(canEdit)btn(tools,'Volver a extraer',()=>{
+  if(!changed&&!g.approved)return extract()
+  const confirm=make('div',visual,null,'resetGuide')
+  tools.hidden=bar.hidden=true
+  make('p',confirm,'Se reemplazará el estilo actual por un borrador extraído del diseño. Las reglas se conservan.')
+  btn(confirm,'Cancelar',()=>{confirm.remove();tools.hidden=bar.hidden=false},'link')
+  btn(confirm,'Reemplazar estilo',extract,'secondary')
+ },'link','undo')
 }
 click('guide',guidePanel)
 click('generate',()=>{
  const p=modal('Crear variantes')
  if(!state.guide?.approved){
   make('p',p,'Primero extraé y aprobá la guía de marca.')
-  btn(p,'Guía de marca',guidePanel,'primary wide');return
+  btn(p,'Guía de marca',()=>guidePanel('visual'),'primary wide');return
  }
  const parts=doc().components.filter(c=>c.bounds)
- if(!parts.length){make('p',p,'Seleccioná un objeto en la mesa y elegí Crear componente.');return}
+ if(!parts.length){
+  const item=selected()
+  make('p',p,'Para generar variantes necesitás un componente con dimensiones definidas.')
+  if(item&&!item.locked&&item.n.content.type!=='instance')btn(p,'Crear componente',()=>extract(item.n),'primary wide')
+  else btn(p,'Volver al lienzo y seleccionar un objeto',dismiss,'secondary wide')
+  return
+ }
  const part=choice(p,'Componente',parts.map(c=>[c.id,c.id]))
  const values=make('div',p)
  function fields(){
@@ -1172,13 +1361,36 @@ click('generate',()=>{
  part.onchange=fields;fields()
  const title=field(p,'Título',state.name),sub=field(p,'Bajada','')
  const r=row(p),w=field(r,'Ancho',1080,null,'number'),h=field(r,'Alto',1350,null,'number')
+ const note=make('div',p,null,'composeNotice')
+ const family=state.guide.fonts[0]||'Arial'
+ if(bridge?.registerFont){
+  const line=make('div',p,null,'fontLoader')
+  const info=make('small',line,'Tipografía de la guía · '+family)
+  btn(line,'Cargar fuente',()=>pickFile(async file=>{
+   if(file.size>16*1024*1024)throw Error('La fuente supera 16 MiB.')
+   if(!p.isConnected||!$('dialog').open)return
+   try{await bridge.registerFont(await file.arrayBuffer())}
+   catch{throw Error('No se pudo leer la fuente. Usá un archivo TTF u OTF válido.')}
+   info.textContent='Cargada en esta sesión · '+file.name
+   note.replaceChildren()
+  },'.ttf,.otf'),'link','folder')
+ }
  btn(p,'Generar',async()=>{
+  note.replaceChildren()
   const req={guide:state.guide,component:part.value,library:doc(),headline:title.value,variants:2,formats:[{width:w.valueAsNumber,height:h.valueAsNumber}]}
   req.values=Object.fromEntries([...values.querySelectorAll('input')].map(f=>[f.dataset.key,f.value]))
   if(sub.value)req.subtitle=sub.value
   const out=await api('compose',req)
   if(!p.isConnected||!$('dialog').open)return
+  if(!out.designs.length){
+   const space=out.conflicts.some(x=>x.reason==='NO_SPACE')
+   const cause=space?'El texto no se pudo medir o no entra en el formato. '+(bridge?.registerFont?'Cargá la fuente '+family+' en esta sesión o ':'')+'revisá el tamaño y el margen.':'La composición no cumple con la guía. Revisá los colores, el margen y la tipografía.'
+   make('p',note,cause,'error').setAttribute('role','alert')
+   detail(note,out.conflicts)
+   return
+  }
   const v=modal('Variantes')
+  v.classList.add('variants')
   if(out.conflicts.length){make('p',v,'Revisá los márgenes y el espacio disponible.');detail(v,out.conflicts)}
   for(const [i,d] of out.designs.entries()){
    const box=make('div',v,null,'block')
@@ -1270,11 +1482,12 @@ async function insertFile(file,mode='insert',target){
 }
 click('place',()=>{
  const p=modal('Insertar archivo')
+ p.classList.add('insertForm')
  make('p',p,'Se agrega a esta mesa. El resto del diseño se conserva.')
- btn(p,'Logo, imagen o diseño',()=>pickFile(f=>insertFile(f)),'primary wide','plus')
- btn(p,'Fondo con esquinas redondeadas',()=>pickFile(f=>insertFile(f,'background')))
+ btn(p,'Logo, imagen o diseño',()=>pickFile(f=>insertFile(f)),'secondary wide','image')
+ btn(p,'Fondo con esquinas redondeadas',()=>pickFile(f=>insertFile(f,'background')),'secondary wide','mask')
  const slot=selected()?.n
- if(slot?.frame)btn(p,'Reemplazar el contenido seleccionado',()=>pickFile(f=>insertFile(f,'replace',slot.id)))
+ if(slot?.frame)btn(p,'Reemplazar el contenido seleccionado',()=>pickFile(f=>insertFile(f,'replace',slot.id)),'secondary wide','image')
 })
 window.addEventListener('paste',act(e=>{
  if(e.target.matches('textarea,input'))return
@@ -1285,6 +1498,7 @@ async function framePanel(n){
  const f=n.frame
  const c=n.content
  const p=modal(f?'Ajustar máscara':'Crear máscara')
+ p.classList.add('maskForm')
  const kind=choice(p,'Forma',[...(f?[['keep','Mantener forma']]:[]),['rectangle','Rectángulo'],['circle','Círculo'],['ellipse','Elipse']])
  const size=row(p)
  const w=field(size,'Ancho',f?.width??c.width??board().width,null,'number')
@@ -1298,6 +1512,9 @@ async function framePanel(n){
  const offset=row(p)
  const x=field(offset,'Desplazar X',f?.offset?.[0]??0,null,'number')
  const y=field(offset,'Desplazar Y',f?.offset?.[1]??0,null,'number')
+ p.insertBefore(fit.parentElement,size)
+ const syncRadius=()=>{radius.parentElement.hidden=kind.value!=='rectangle'}
+ kind.onchange=syncRadius;syncRadius()
  const adjust=opts=>placement('frames/adjust',{target:n.id,...opts})
  btn(p,'Aplicar',()=>adjust({size:[w.valueAsNumber,h.valueAsNumber],fit:fit.value,rotation:rotation.valueAsNumber,zoom:scale.valueAsNumber/100,offset:[x.valueAsNumber,y.valueAsNumber],...(kind.value==='keep'?{}:{shape:{type:kind.value,radius:radius.valueAsNumber}})}),'primary wide')
  if(f){btn(p,'Centrar y restablecer',()=>adjust({reset:true}));btn(p,'Liberar máscara',()=>adjust({release:true}))}
@@ -1312,7 +1529,8 @@ async function setControls(rules,semantics){
 }
 function rulePanel(n){
  const p=modal('Crear control')
- make('p',p,'Elemento seleccionado · '+n.name)
+ p.classList.add('ruleForm')
+ make('p',p,'Elemento seleccionado · '+layerTitle(n))
  const kind=choice(p,'Control',[['edgeDistances','Ubicación en una esquina'],['width','Ancho'],['height','Alto'],['fullyVisible','Visibilidad completa'],['count','Presencia obligatoria'],['area','Área'],['minDistance','Separación mínima'],['noOverlap','Evitar superposición'],['containedBy','Mantener dentro de otro objeto']])
  const precision=choice(p,'Medición',[['box','Caja rectangular'],['outline','Contorno poligonal']])
  const other=choice(p,'Comparar con',[...tree().values()].filter(item=>item.n.id!==n.id).map(({n})=>[n.id,n.name+' · '+n.id]))
@@ -1403,8 +1621,9 @@ function manualPanel(){
  const binding=base.semantics?.bindings?.find(o=>o.node===target&&o.verification==='confirmed')
  const scopes=[['id','Elemento · '+target]]
  if(binding)scopes.push(['role','Rol confirmado · '+binding.role])
- const scope=choice(box,'Aplicar a',scopes)
- const source=field(box,'Nombre de la fuente','Manual de marca')
+ const head=row(box)
+ const scope=choice(head,'Aplicar a',scopes)
+ const source=field(head,'Nombre de la fuente','Manual de marca')
  const text=field(box,'Instrucciones · una por línea','',null,'area')
  text.placeholder='Ancho entre 150 y 170 px\nMargen derecho entre 24 y 40 px'
  let file=null
@@ -1566,10 +1785,14 @@ async function reviewPanel(){
    const label=checks[item.expected.check]||item.expected.check
    make('b',box,label+' · '+({pass:'Cumple',fail:'Falla',unknown:'Sin verificar',not_applicable:'No aplica'})[item.status])
    const target=objects.get(item.target)?.n
-   make('p',box,(target?layerTitle(target):item.target||item.rule)+' · '+measureText(item.observed))
-   if(item.explanation&&item.status!=='pass')make('p',box,item.explanation)
+   const position=item.status==='fail'&&item.expected.check==='edgeDistances'&&item.observed
+   const labelTarget=target?layerTitle(target):item.target
+   const metric=['width','height','minDistance','boardWidth','boardHeight'].includes(item.expected.check)?' '+item.units:''
+   if(!position)make('p',box,[labelTarget,measureText(item.observed)+metric].filter(Boolean).join(' · '))
+   else if(labelTarget)make('p',box,labelTarget)
+   if(item.explanation&&item.status!=='pass'&&!position)make('p',box,item.explanation)
    else if(item.explanation)box.title=item.explanation
-   if(item.suggestion)make('p',box,item.suggestion)
+   if(item.suggestion&&!position)make('p',box,item.suggestion)
    if(item.expected.precision){
     const metric=['noOverlap','area'].includes(item.expected.check)?item.units+'²':item.expected.check==='minDistance'?item.units:''
     const measure=item.expected.precision==='outline'?'Contorno':'Caja'
@@ -1577,10 +1800,17 @@ async function reviewPanel(){
     if(item.status==='unknown'&&item.expected.precision==='outline')make('p',box,'Revisá si ambos objetos tienen contornos poligonales medibles.')
    }
    if(item.expected.reference)make('small',box,item.expected.reference)
-   if(item.status==='fail'&&item.expected.check==='edgeDistances'){
+   if(position){
+    const head=make('div',box,null,'distance legend')
+    for(const name of ['Margen','Actual','Permitido'])make('span',head,name)
     for(const [k,label] of Object.entries({right:'Derecha',bottom:'Abajo',top:'Arriba',left:'Izquierda'})){
      const q=item.expected[k]
-     if(q)make('small',box,label+' · '+(q.exact??((q.min??'—')+' a '+(q.max??'—')))+' '+item.units+' ')
+     if(q){
+      const line=make('div',box,null,'distance')
+      make('span',line,label)
+      make('b',line,measureText(item.observed[k])+' '+item.units)
+      make('span',line,(q.exact??(q.min!=null&&q.max!=null?q.min+'–'+q.max:q.min!=null?'≥ '+q.min:'≤ '+q.max))+' '+item.units)
+     }
     }
    }
    if(item.target)btn(box,'Ver elemento',()=>{dismiss();if(item.artboard!==board().id)switchBoard(doc().artboards.findIndex(b=>b.id===item.artboard));choose(item.target)},'link')
@@ -1836,12 +2066,12 @@ function gridSettings(){
  const fieldSize=field(p,'Separación de la grilla en '+doc().unit,state.grid?.step||8,null,'number')
  const snap=choice(p,'Al mover',[['yes','Ajustar a la grilla'],['no','Ajustar a bordes y centros']])
  snap.value=state.grid?.snap===false?'no':'yes'
- btn(p,'Mostrar grilla',()=>{
+ btn(p,state.grid?'Actualizar grilla':'Mostrar grilla',()=>{
   const step=fieldSize.valueAsNumber
   if(!Number.isFinite(step)||step<=0)throw Error('Ingresá una distancia positiva.')
   commit({...state,grid:{step,snap:snap.value==='yes'}});dismiss()
  },'primary wide')
- btn(p,'Ocultar grilla',()=>{commit({...state,grid:null});dismiss()})
+ if(state.grid)btn(p,'Ocultar grilla',()=>{commit({...state,grid:null});dismiss()})
 }
 click('gridSettings',gridSettings)
 
