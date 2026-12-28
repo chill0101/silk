@@ -205,4 +205,7 @@ mod template;
 pub use template::Template;
 mod policy;
 mod workflows;
+mod layout;
+mod campaign;
+pub use campaign::CampaignPages;
 pub use policy::{excerpts, Asset, AuditReport, ChangeSet, Registry, RuleSet};

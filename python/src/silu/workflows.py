@@ -101,6 +101,11 @@ def evidence(b):
 
 
 def campaign(b):
+    from .campaign import fingerprint
+
+    identity = fingerprint(b)
+    if "resume" in b and b["resume"] != identity:
+        raise Fault("REVISION", "/resume")
     templates = b["templates"]
     rows = b["rows"]
     for group in (templates, rows):
@@ -111,8 +116,14 @@ def campaign(b):
     end = min(total, start + int(b.get("limit", 20)))
     results = []
     budget = 24 * 1024 * 1024
+    remaining = 256
     for i in range(start, end):
         t, row = templates[i % len(templates)], rows[i // len(templates)]
+        attempts = t.get("layout", {}).get("attempts", 32) if "layout" in t else 1
+        if attempts > remaining:
+            end = i
+            break
+        remaining -= attempts
         item = dict(id=row["id"] + "/" + t["id"], seed=b.get("seed", 0))
         try:
             doc = t["document"]
@@ -130,10 +141,22 @@ def campaign(b):
                         operations=ops,
                     ),
                 )["document"]
-            req = {k: v for k, v in t.items() if k in ("rules", "semantics")}
-            report = evaluate(dict(req, document=doc))
+            req = {k: v for k, v in t.items() if k in ("rules", "semantics", "context")}
+            if "layout" in t:
+                from .layout import search
+
+                doc, report, item["layout"] = search(
+                    dict(req, document=doc), t["layout"], int(item["seed"])
+                )
+            else:
+                report = evaluate(dict(req, document=doc))
             item.update(document=doc, audit=report)
             if report["decision"] == "approved" and "format" in b:
+                if len(doc["artboards"]) > 1 and not any(
+                    f["status"] == "pass" and f["artboard"] == doc["artboards"][0]["id"]
+                    for f in report["findings"]
+                ):
+                    raise Fault("LOCKED", "/artboard")
                 item["export"] = run(
                     "export",
                     dict(
@@ -156,7 +179,13 @@ def campaign(b):
             end = i
             break
         results.append(item)
-    return dict(total=total, results=results, next=end if end < total else None)
+    return dict(
+        total=total,
+        completed=end,
+        fingerprint=identity,
+        results=results,
+        next=end if end < total else None,
+    )
 
 
 def csv_rows(b):

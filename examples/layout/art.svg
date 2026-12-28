@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <rect id="back" width="320" height="180" fill="#10253b"/>
+  <rect id="reserved" x="10" y="10" width="96" height="42" fill="#33637c"/>
+  <g id="brand" transform="translate(20 15) scale(2)">
+    <rect id="badge" width="30" height="15" fill="#fa9649"/>
+  </g>
+  <rect id="stamp" x="185" y="95" width="35" height="35" fill="#e1ec95"/>
+</svg>

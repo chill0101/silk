@@ -10469,6 +10469,104 @@
       ],
       "additionalProperties": false
     },
+    "LayoutSearch": {
+      "type": "object",
+      "properties": {
+        "movable": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+                  },
+                  "positions": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000000
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                },
+                "required": [
+                  "target",
+                  "positions"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+                  },
+                  "grid": {
+                    "type": "object",
+                    "properties": {
+                      "columns": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 8
+                      },
+                      "rows": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 8
+                      },
+                      "inset": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000000
+                      }
+                    },
+                    "required": [
+                      "columns",
+                      "rows",
+                      "inset"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "target",
+                  "grid"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "prefer": {
+          "enum": [
+            "nearest",
+            "order"
+          ]
+        }
+      },
+      "required": [
+        "movable"
+      ],
+      "additionalProperties": false
+    },
     "Campaign": {
       "type": "object",
       "properties": {
@@ -10498,6 +10596,36 @@
                 },
                 "minItems": 0,
                 "maxItems": 32
+              },
+              "layout": {
+                "$ref": "#/$defs/LayoutSearch"
+              },
+              "context": {
+                "type": "object",
+                "properties": {
+                  "brand": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "format": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "date": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "pixelsPerInch": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -10581,6 +10709,14 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2147483647
+        },
+        "job": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+        },
+        "resume": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
@@ -10590,7 +10726,51 @@
       "additionalProperties": false
     },
     "CampaignResult": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "completed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "total",
+        "completed",
+        "fingerprint",
+        "results",
+        "next"
+      ],
+      "additionalProperties": false
     }
   },
   "$ref": "#/$defs/Document"

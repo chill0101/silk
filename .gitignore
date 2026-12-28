@@ -6,6 +6,10 @@ __pycache__/
 .ruff_cache/
 
 /work/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
 /examples/campaign/check.png
 .env
 .env.*

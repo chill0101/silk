@@ -48,6 +48,33 @@ export default async function check(page) {
  }
  return report
  }
+ const layout=await page.evaluate(async({art,template})=>{
+  const {Silu}=await import('/dist/index.js')
+  const sdk=new Silu()
+  try{
+   const document=await sdk.open(art,'svg')
+   const job={templates:[{...template,document}],rows:['r1','r2'].map(id=>({id,values:[]})),limit:1,job:'test',seed:0}
+   const pages=[]
+   for await(const page of sdk.campaignPages(job))pages.push(page)
+   const abort=new AbortController()
+   const stream=sdk.campaignPages(job,{signal:abort.signal})
+   await stream.next()
+   abort.abort()
+   let stopped=false
+   try{await stream.next()}catch(e){stopped=e.name==='AbortError'}
+   return {job,pages,stopped}
+  } finally {sdk.dispose()}
+ },{art:readFileSync('../examples/layout/art.svg','utf8'),template:JSON.parse(readFileSync('../examples/layout/template.json'))})
+ assert.ok(layout.stopped)
+ assert.equal(layout.pages.length,2)
+ assert.equal(layout.pages[1].completed,2)
+ assert.equal(layout.pages[0].results[0].layout.selected.index,1)
+ for(const exe of ['../rust/target/debug/silu',process.platform==='win32'?'../python/.venv/Scripts/silu.exe':'../python/.venv/bin/silu']){
+  const proc=spawnSync(exe,['call','campaign/run','-'],{input:JSON.stringify(layout.job),encoding:'utf8'})
+  assert.equal(proc.status,0,String(proc.error||proc.stderr))
+  assert.deepEqual(JSON.parse(proc.stdout),layout.pages[0])
+ }
+ console.log("Resumable layouts match both native engines")
  await run(svg,guide)
  const fine=await run(readFileSync('../examples/geometry/art.svg','utf8'),JSON.parse(readFileSync('../examples/geometry/rules.json')))
  assert.equal(fine.decision,'approved')

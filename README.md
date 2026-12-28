@@ -4,7 +4,7 @@ Motor gráfico y editor embebible para crear, revisar y corregir diseños. El id
 
 Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill0101/trazo`. El nombre del repositorio se conserva para mantener los enlaces.
 
-[Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
+[Plan de 12 etapas](docs/planning/SILHOUETTE-FRIDAYS.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Campañas](docs/CAMPAÑAS.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
 
 ## Probar una corrección
 

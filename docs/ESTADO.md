@@ -14,7 +14,7 @@ Esta matriz distingue recorridos probados y límites de uso. El [plan completo](
 | 8. Plataformas | [Worker y WASM](../web/scripts/test.mjs), [Tauri](../examples/desktop) | Chrome y flujo de fondo, corrección y PNG en Windows. [35 operadores comparados](../web/scripts/parity.mjs) sobre un documento. Las fuentes dependen del anfitrión |
 | 9. Editor | [Dos instancias](../web/scripts/editor-test.mjs), permisos, revisión e historial | Interfaz en español, integración React y Vue de ejemplo |
 | 10. Agentes | [Dos revisores restringidos y CLI](../conformance/agent_review.py), REST y MCP | [Permisos y resumen numérico](PERMISOS.md). El anfitrión conecta el proveedor |
-| 11. Lotes | [Veinte resultados editables](../conformance/workflows.py) y filas inválidas aisladas | Variantes por plantilla y composición con parámetros |
+| 11. Lotes | [Veinte resultados editables](../conformance/workflows.py) y filas inválidas aisladas | [Búsqueda de ubicaciones y reanudación](CAMPAÑAS.md) en plantillas de una mesa. [Prueba de restricciones](../conformance/layout.py) |
 | 12. Entrega | [Compilación y pruebas](OPERACION.md), [migración y recuperación](SDK.md#migrar-y-recuperar-una-pieza), paquetes privados y flujo manual de CI | Sin publicación en registros, firma de ejecutables ni certificación multiplataforma |
 
 ## Interpretación de la evidencia

@@ -87,10 +87,33 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
         obj(dict(csv=dict(type="string", minLength=1, maxLength=1048576))),
         obj(dict(rows=arr(item, 1, 100))),
     )
+    # Every movable target is explicitly authorized by the template author.
+    coord = dict(type="number", minimum=0, maximum=10_000_000)
+    steps = dict(type="integer", minimum=1, maximum=8)
+    grid = obj(dict(columns=steps, rows=steps, inset=coord))
+    movable = {
+        "oneOf": [
+            obj(dict(target=key, positions=arr(arr(coord, 2, 2), 1, 64))),
+            obj(dict(target=key, grid=grid)),
+        ]
+    }
+    d["LayoutSearch"] = obj(
+        dict(movable=arr(movable, 1, 4)),
+        attempts=dict(type="integer", minimum=1, maximum=64),
+        prefer=enum("nearest", "order"),
+    )
     template = obj(
         dict(id=key, document=ref("Document"), rules=ref("RuleSet")),
         semantics=ref("Semantics"),
         slots=arr(key, 0, 32),
+        layout=ref("LayoutSearch"),
+        context=obj(
+            {},
+            brand=s,
+            format=s,
+            date=s,
+            pixelsPerInch=dict(type="number", exclusiveMinimum=0, maximum=100000),
+        ),
     )
     route(
         "campaign/run",
@@ -102,6 +125,16 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
             offset=rev,
             limit=dict(type="integer", minimum=1, maximum=100),
             seed=rev,
+            job=key,
+            resume=dict(type="string", pattern="^[0-9a-f]{64}$"),
         ),
-        free,
+        obj(
+            dict(
+                total=rev,
+                completed=rev,
+                fingerprint=dict(type="string", pattern="^[0-9a-f]{64}$"),
+                results=arr(free, 0, 100),
+                next={"oneOf": [rev, {"type": "null"}]},
+            )
+        ),
     )

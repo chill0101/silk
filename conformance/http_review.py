@@ -23,6 +23,15 @@ records=[]
 for url in sys.argv[1:] or ("http://127.0.0.1:8010","http://127.0.0.1:8001"):
     paths=json.load(urlopen(url+"/openapi.json"))["paths"]
     assert len(post("agent/tools",{})["tools"])==len(paths)
+    layout_dir=root/"examples/layout"
+    template=json.loads((layout_dir/"template.json").read_bytes())
+    template["document"]=post("import",dict(format="svg",data=(layout_dir/"art.svg").read_text(encoding="utf8"),strict=True))["document"]
+    campaign=dict(templates=[template],rows=[dict(id=i,values=[]) for i in ("a","b")],seed=0,limit=1)
+    page=post("campaign/run",campaign)
+    assert page["results"][0]["layout"]["selected"]["index"]==1 and page["completed"]==1
+    continued=dict(campaign,offset=page["next"],resume=page["fingerprint"])
+    assert post("campaign/run",continued)["results"][0]["id"]=="b/banner"
+    assert post("campaign/run",dict(continued,seed=1),409)["code"]=="REVISION"
     label=json.loads((root/"examples/print/label.json").read_bytes())
     press=post("export",dict(document=label,artboard="label",format="pdf",pdfMode="vector-cmyk",strict=True,pdfBleed=3))
     assert press["backend"]=="vector-pdf"

@@ -2,6 +2,8 @@
 
 Para usarlo ahora abrí la [demo](http://127.0.0.1:8030/) o el [editor con API](http://127.0.0.1:8010/). La [guía de compilación](OPERACION.md) explica cómo iniciarlos. Para una prueba con dos instancias usá [esta página](http://127.0.0.1:8030/?two).
 
+Con un objeto seleccionado y reglas cargadas en una pieza de una mesa, abrí **Controles → Explorar posiciones**. El editor compara miniaturas y permite aplicar una posición aprobada. [Ejemplo de uso y límites](CAMPAÑAS.md).
+
 ## Integrar en una página
 
 Serví `web/dist` completo desde el mismo origen, con MIME `application/wasm` para el binario. Conservá la estructura relativa de scripts, Worker, estudio y WASM. Evitá `file://`. El paquete npm privado también contiene esa carpeta. Con un empaquetador que transforma URLs, copiá dist como archivos estáticos.

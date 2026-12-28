@@ -1096,6 +1096,7 @@ async function reviewPanel(){
    const suggestion=report.proposals.find(o=>o.id===item.id)
    if(suggestion)btn(box,'Ver propuesta',()=>proposalPanel(suggestion),'primary wide')
   }
+  if(selected()&&doc().artboards.length===1)btn(p,'Explorar posiciones',()=>layoutPanel(report))
   btn(p,'Descargar informe',()=>jsonFile(report,'controles'))
   btn(p,'Guardar reglas',()=>jsonFile(state.rules,'reglas'))
  }
@@ -1109,6 +1110,75 @@ async function reviewPanel(){
   commit({doc:out.document,index:0,name:'Tarjeta de ejemplo',rules:sample.rules,semantics:sample.semantics,sel:'group42'})
   await reviewPanel()
  })
+}
+function layoutPanel(report){
+ const base=state,target=selected().n.id,sheet=board().id
+ const p=modal('Explorar posiciones')
+ const object=selected().n
+ make('p',p,'Probá ubicaciones para '+(object.name||target)+' sin cambiar su tamaño. Se comprueban todas las reglas en cada posición.')
+ const controls=make('div',p,null,'layoutControls')
+ const inset=field(controls,'Margen en '+base.doc.unit,base.doc.unit==='mm'?5:24,null,'number')
+ inset.min='0'
+ const count=choice(controls,'Posiciones',[['2','Cuatro esquinas'],['3','Nueve posiciones'],['4','Dieciséis posiciones']])
+ const search=btn(controls,'Comparar posiciones',async()=>{
+  assertCurrent(base)
+  if(!Number.isFinite(inset.valueAsNumber)||inset.valueAsNumber<0)throw Error('Indicá un margen válido.')
+  const n=Number(count.value)
+  const layout={movable:[{target,grid:{columns:n,rows:n,inset:inset.valueAsNumber}}]}
+  const template={id:'design',document:base.doc,rules:base.rules,semantics:base.semantics,layout}
+  output.replaceChildren()
+  search.disabled=true
+  try{
+   const result=await api('campaign/run',{templates:[template],rows:[{id:'test',values:[]}]})
+   assertCurrent(base)
+   if(!p.isConnected)return
+   const item=result.results[0]
+   if(item.error){
+    const messages={'/layout/geometry':'La caja visible no se puede medir con precisión. Revisá máscaras y visibilidad.','/layout/noSpace':'El elemento no entra con ese margen.','/layout/target':'Verificá si el elemento o su grupo están bloqueados.'}
+    make('p',output,messages[item.error.pointer]||'No se pudo calcular la posición. '+item.error.code,'error')
+    return
+   }
+   const plan=item.layout
+   notify('layout',plan)
+   make('h4',output,plan.status==='solved'?'Encontramos una posición aprobada':'Ninguna de las posiciones probadas cumple todos los controles obligatorios.')
+   make('p',output,'Se evaluaron '+plan.evaluated+' posiciones. Primero se muestran las que cumplen más controles y requieren menos desplazamiento.')
+   const gallery=make('div',output,null,'proofs layoutGallery')
+   for(const option of [plan.selected,...plan.alternatives]){
+    const operations=option.operations
+    const args={document:base.doc,operations,baseRevision:base.doc.revision}
+    const candidate=(await api('operations',{...args,dryRun:true})).document
+    const svg=graphic((await exportData(candidate,'svg',sheet)).data)
+    if(!p.isConnected)return
+    const box=make('div',gallery)
+    make('h4',box,'Posición '+(option.index+1)+' · '+verdict[option.decision])
+    box.append(svg)
+    if(option.issues){
+     const audit=option===plan.selected?item.audit:await api('audit/run',{document:candidate,rules:base.rules,semantics:base.semantics})
+     const issues=audit.findings.filter(f=>['fail','unknown'].includes(f.status))
+     if(issues.length)make('p',box,issues[0].explanation,'proofValue')
+     if(issues.length>1){
+      const more=make('details',box)
+      make('summary',more,'Ver otros controles pendientes ('+(issues.length-1)+')')
+      for(const f of issues.slice(1,16))make('p',more,f.explanation,'proofValue')
+      if(issues.length>16)make('small',more,'El informe completo está disponible en el SDK.')
+     }
+    }
+    if(option.decision==='approved')btn(box,'Aplicar posición '+(option.index+1),async()=>{
+     deny('approve');deny('edit');assertCurrent(base)
+     const result=await api('operations',{...args,dryRun:false})
+     const after=await auditReport(result.document,base)
+     if(after.decision!=='approved')throw Error('La posición requiere revisión.')
+     await checkEdit(result.document,base);assertCurrent(base)
+     commit({...state,doc:result.document,sel:target})
+     notify('approval',{actor:bridge?.actor||'local',revision:doc().revision,baseRevision:base.doc.revision,
+      proposals:[],operations,before:report.record,after:after.record,layoutIndex:option.index})
+     dismiss();toast('Posición aplicada')
+    },'primary wide')
+   }
+  }finally{search.disabled=false}
+ },'primary wide')
+ const output=make('div',p)
+ btn(p,'Volver a controles',reviewPanel)
 }
 async function proposalPanel(item){
  const base=doc()

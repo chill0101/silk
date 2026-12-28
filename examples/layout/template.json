@@ -1,0 +1,21 @@
+{
+  "id": "banner",
+  "rules": {
+    "id": "launch", "version": "draft-1", "units": "px",
+    "rules": [
+      {"id":"right", "selector":{"id":"badge"}, "check":"edgeDistances", "right":{"exact":10}},
+      {"id":"lower", "selector":{"id":"stamp"}, "check":"edgeDistances", "bottom":{"exact":10}},
+      {"id":"clear", "selector":{"id":"badge"}, "check":"noOverlap", "other":{"id":"stamp"}},
+      {"id":"protected", "selector":{"id":"badge"}, "check":"noOverlap", "other":{"id":"reserved"}},
+      {"id":"size", "selector":{"id":"badge"}, "check":"width", "exact":60}
+    ]
+  },
+  "layout": {
+    "movable":[
+      {"target":"badge","grid":{"columns":2,"rows":2,"inset":10}},
+      {"target":"stamp","positions":[[275,135],[10,135]]}
+    ],
+    "attempts":8,
+    "prefer":"nearest"
+  }
+}

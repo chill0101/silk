@@ -122,6 +122,10 @@ pub fn evidence(b: &V) -> Reply {
     )
 }
 pub fn campaign(b: &V) -> Reply {
+    let identity = crate::campaign::fingerprint(b);
+    if b.get("resume").is_some_and(|v| v != &identity) {
+        return Err(err("REVISION", "/resume"));
+    }
     let templates = a(&b["templates"]);
     let rows = a(&b["rows"]);
     for group in [templates, rows] {
@@ -140,8 +144,19 @@ pub fn campaign(b: &V) -> Reply {
     let mut end = total.min(start + b["limit"].as_f64().unwrap_or(20.) as usize);
     let mut results = vec![];
     let mut budget = 24 * 1024 * 1024usize;
+    let mut remaining = 256usize;
     for i in start..end {
         let (t, row) = (&templates[i % templates.len()], &rows[i / templates.len()]);
+        let attempts = if t["layout"].is_object() {
+            t["layout"]["attempts"].as_f64().unwrap_or(32.) as usize
+        } else {
+            1
+        };
+        if attempts > remaining {
+            end = i;
+            break;
+        }
+        remaining -= attempts;
         let mut item = json!({"id":format!("{}/{}",s(&row["id"]),s(&t["id"])),"seed":b["seed"].as_f64().unwrap_or(0.)});
         let result = (|| -> Result<(), V> {
             let mut doc = t["document"].clone();
@@ -160,11 +175,29 @@ pub fn campaign(b: &V) -> Reply {
             if !t["semantics"].is_null() {
                 req["semantics"] = t["semantics"].clone()
             }
-            let report = evaluate(&req)?;
+            if let Some(ctx) = t.get("context") {
+                req["context"] = ctx.clone();
+            }
+            let report = if let Some(layout) = t.get("layout") {
+                let (design, audit, summary) =
+                    crate::layout::search(&req, layout, f(&item["seed"]) as usize)?;
+                doc = design;
+                item["layout"] = summary;
+                audit
+            } else {
+                evaluate(&req)?
+            };
             let approved = report["decision"] == "approved";
             item["audit"] = report;
             item["document"] = doc.clone();
             if approved && !b["format"].is_null() {
+                if a(&doc["artboards"]).len() > 1
+                    && !a(&item["audit"]["findings"]).iter().any(|f| {
+                        f["status"] == "pass" && f["artboard"] == doc["artboards"][0]["id"]
+                    })
+                {
+                    return Err(err("LOCKED", "/artboard"));
+                }
                 item["export"] = run(
                     "export",
                     &json!({"document":doc,"format":b["format"],"strict":true,"artboard":doc["artboards"][0]["id"],"width":b["width"].as_f64().unwrap_or(1024.) as u64}),
@@ -186,7 +219,9 @@ pub fn campaign(b: &V) -> Reply {
         budget -= size;
         results.push(item);
     }
-    Ok(json!({"total":total,"results":results,"next":(end<total).then_some(end)}))
+    Ok(
+        json!({"total":total,"completed":end,"fingerprint":identity,"results":results,"next":(end<total).then_some(end)}),
+    )
 }
 
 pub fn csv_rows(b: &V) -> Reply {

@@ -91,8 +91,9 @@ export type Evidence = {"id": string; "excerpts": Array<{"source": string; "kind
 export type EvidenceResult = Record<string, unknown>
 export type CsvRows = {"csv": string}
 export type CsvRowsResult = {"rows": Array<{"id": string; "values": Array<{"target": string; "value": string}>}>}
-export type Campaign = {"templates": Array<{"id": string; "document": Document; "rules": RuleSet; "semantics"?: Semantics; "slots"?: Array<string>}>; "rows": Array<{"id": string; "values": Array<{"target": string; "value": string}>}>; "format"?: "svg" | "png" | "jpg" | "webp" | "pdf" | "json"; "width"?: number; "offset"?: number; "limit"?: number; "seed"?: number}
-export type CampaignResult = Record<string, unknown>
+export type LayoutSearch = {"movable": Array<{"target": string; "positions": Array<Array<number>>} | {"target": string; "grid": {"columns": number; "rows": number; "inset": number}}>; "attempts"?: number; "prefer"?: "nearest" | "order"}
+export type Campaign = {"templates": Array<{"id": string; "document": Document; "rules": RuleSet; "semantics"?: Semantics; "slots"?: Array<string>; "layout"?: LayoutSearch; "context"?: {"brand"?: string; "format"?: string; "date"?: string; "pixelsPerInch"?: number}}>; "rows": Array<{"id": string; "values": Array<{"target": string; "value": string}>}>; "format"?: "svg" | "png" | "jpg" | "webp" | "pdf" | "json"; "width"?: number; "offset"?: number; "limit"?: number; "seed"?: number; "job"?: string; "resume"?: string}
+export type CampaignResult = {"total": number; "completed": number; "fingerprint": string; "results": Array<Record<string, unknown>>; "next": number | null}
 export interface Routes {
 "import": {input:Import;output:Imported}
 "documents": {input:Document;output:Document}

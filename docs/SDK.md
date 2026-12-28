@@ -2,6 +2,8 @@
 
 Usá la biblioteca en el proceso de la aplicación. Ambos motores trabajan con el [modelo](../specification/model.schema.json). Las operaciones compuestas también están disponibles mediante `execute` en Python y las rutas del [contrato](../specification/openapi.json). El adaptador HTTP es opcional.
 
+Las [campañas por páginas](CAMPAÑAS.md) se pueden ejecutar en ambos SDK y en el navegador con las mismas reglas de posicionamiento, cancelación y progreso.
+
 ## Python
 
 Desde la raíz ejecutá `uv sync --project python --locked` y `uv run --project python python examples/sdk/python_demo.py .`. Para instalar en otro proyecto usá `uv add /ruta/al/wheel.whl` con el archivo real. [Ejemplo completo](../examples/sdk/python_demo.py).

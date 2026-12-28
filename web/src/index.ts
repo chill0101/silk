@@ -101,6 +101,18 @@ export class Silu{
   const input={document,rules,semantics,proposals,baseRevision:document.revision}
   return approvedBy?this.request("audit/apply",{...input,actor:approvedBy,approved:true}):this.request("audit/preview",input)
  }
+ async *campaignPages(job:Routes['campaign/run']['input'],options:CallOptions={}){
+  const request=structuredClone(job)
+  for(;;){
+   options.signal?.throwIfAborted()
+   const page=await this.request('campaign/run',request,options)
+   const next=page.next
+   request.resume=page.fingerprint
+   yield page
+   if(next===null)return
+   request.offset=next
+  }
+ }
  async render(document:Document,format:ExportOptions['format'],options:Partial<Omit<ExportOptions,'document'|'format'>>={}){
   const result=await this.request("export",{document,format,strict:false,artboard:document.artboards[0].id,...options})
   const data=result.encoding==='base64'?Uint8Array.from(atob(result.data),v=>v.charCodeAt(0)):new TextEncoder().encode(result.data)
