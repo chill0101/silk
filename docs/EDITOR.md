@@ -6,6 +6,14 @@ Para usarlo ahora abrí la [demo](http://127.0.0.1:8030/) o el [editor con API](
 
 Con un objeto seleccionado y reglas cargadas en una pieza de una mesa, abrí **Controles → Explorar posiciones**. El editor compara miniaturas y permite aplicar una posición aprobada. [Ejemplo de uso y límites](CAMPAÑAS.md).
 
+## Encontrar y revisar una pieza
+
+En **Capas**, buscá por nombre, texto, identificador o etiqueta del rol confirmado. Enter sobre un resultado selecciona el objeto. Escape dentro del buscador limpia el filtro. Los nombres visibles de los roles conservan los identificadores originales del archivo.
+
+Con una guía activa y revisión automática, el primer error aparece bajo las capas si hay espacio. Para la tarjeta, la tabla muestra los márgenes actuales y permitidos. **Comparar cambio** abre la simulación cuando el motor tiene una propuesta. **Revisar diseño** abre el informe completo y muestra primero los errores y los controles sin verificar.
+
+En pantallas de hasta 980 px, abrí **Capas** o **Propiedades** desde la barra inferior. Cerrá la bandeja con la cruz para recuperar el alto completo del lienzo. La [prueba de interfaz](../web/scripts/studio-ui-test.mjs) cubre búsqueda, aplicación, deshacer y cambios de tamaño.
+
 ## Mover un logo entero
 
 En **Conjunto**, arrastrá desde cualquier letra o desde el fondo del logo. El editor prioriza un rol confirmado, un marco, el grupo exterior o la capa contenedora del trazado. Si hay varias piezas en la misma capa podés seleccionar la que te interesa desde **Capas**. Para editar un detalle hacé doble clic, Ctrl + clic (Cmd en Mac) o elegí **Elemento**. En modo simple el contenido de un marco se mueve con su máscara.

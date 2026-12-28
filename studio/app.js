@@ -13,6 +13,12 @@ const $=id=>document.getElementById(id), make=(tag,parent,text,cls)=>{
  return el
 }
 const paths={
+ image:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M16 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+ search:'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
+ check:'M3 6l2 2 4-4M12 6h9M3 16l2 2 4-4M12 16h9',
+ tune:'M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zM12 14h4v6h-4z',
+ compare:'M3 4h18v16H3zM12 2v20M6 12h3m6 0h3',
+ mask:'M3 3h13v13H3zM8 8h13v13H8z',
  plus:'M4 12h16M12 4v16', minus:'M4 12h16',close:'M6 6l12 12M6 18L18 6',
  folder:'M2 19V5h7l3 3h9v3M2 19l3-8h17l-3 8Z',
  undo:'M9 5L3 11l6 6M3 11h12q6 0 6 8',redo:'M15 5l6 6-6 6m6-6H9q-6 0-6 8',
@@ -151,6 +157,7 @@ function commit(next,remember=true){
   if(historyBack.length>25)historyBack.shift()
  }
  if(state?.doc.id!==next.doc.id||state.index!==next.index){
+  $('layerSearch').value=''
   zoom=null;expanded=new Set();resources=false
   for(const n of next.doc.artboards[next.index].children)if(n.content.children?.some(c=>c.content.type==='text'))expanded.add(n.id)
  }
@@ -161,15 +168,18 @@ function commit(next,remember=true){
  if(changed)notify('change',state)
  $('audit').lastChild.textContent=state.rules?'Revisar diseño':'Controles'
  const badge=$('reviewStatus')
+ updateReview(null)
+ delete badge.dataset.decision
  badge.hidden=!state.rules
  if(state.rules){
   badge.textContent='Revisar'
   if(bridge?.policy!=='review')auditReport().then(r=>{
-   if(next.doc!==doc()||next.rules!==state.rules)return
+   if(next.doc!==doc()||next.rules!==state.rules||next.semantics!==state.semantics||next.index!==state.index)return
+   updateReview(r,next)
    const count=r.coverage.applicable-r.coverage.passed
    badge.textContent=r.decision==='approved'?'Controles aprobados':count?count+(count===1?' control pendiente':' controles pendientes'):'Sin cobertura'
    badge.dataset.decision=r.decision
-  }).catch(e=>{badge.textContent='Revisión incompleta';notify('error',{message:e.message})})
+  }).catch(e=>{if(next.doc!==doc()||next.rules!==state.rules||next.semantics!==state.semantics)return;badge.textContent='Revisión incompleta';notify('error',{message:e.message})})
  }
 }
 const project=(doc,name,inspection)=>commit({doc,name,inspection,index:0,sel:null})
@@ -342,10 +352,52 @@ function setSelection(id,selection){
 click('clear',()=>choose(null));click('select',()=>choose(null))
 click('layers',()=>{resources=false;library()})
 click('assets',()=>{resources=true;library()})
+function layerTitle(n){
+ if(n.content.type==='text')return n.content.value
+ const role=state.semantics?.bindings?.find(b=>b.node===n.id&&b.verification==='confirmed')?.role
+ const label=role==='payment-network-logo'?'Logo de la red':role==='chip'?'Chip':null
+ return label&&(!n.name||n.name===n.id)?label:n.name||names[n.content.type]||n.id
+}
+function updateReview(report,source){
+ const area=$('reviewNote')
+ if(!report){area.hidden=true;area.replaceChildren();return}
+ const issue=report.findings.find(f=>f.status==='fail')||report.findings.find(f=>f.status==='unknown')
+ if(!issue)return
+ const node=tree().get(issue.target)?.n
+ const title=checks[issue.expected.check]||issue.expected.check
+ area.hidden=false
+ make('strong',area,node?title+' · '+layerTitle(node):title)
+ const action=report.proposals.find(o=>(o.findingId||o.id)===issue.id)
+ if(issue.expected.check==='edgeDistances'&&issue.observed){
+  const head=make('div',area,null,'distance legend')
+  for(const caption of ['Margen','Actual','Permitido'])make('span',head,caption)
+  for(const [key,name] of [['right','Derecha'],['bottom','Abajo'],['left','Izquierda'],['top','Arriba']]){
+   const rule=issue.expected[key],value=issue.observed[key]
+   if(!rule||typeof value!=='number')continue
+   const bounds=rule.exact??(rule.min!=null&&rule.max!=null?rule.min+'–'+rule.max:rule.min!=null?'≥ '+rule.min:'≤ '+rule.max)
+   const line=make('div',area,null,'distance')
+   make('span',line,name);make('b',line,measureText(value)+' '+issue.units)
+   make('span',line,bounds+' '+issue.units).title='Margen permitido'
+  }
+ }else make('p',area,issue.explanation||'Falta verificar este control.')
+ if(action)btn(area,'Comparar cambio',()=>{assertCurrent(source);return proposalPanel([action])},'compare','compare')
+}
+function tray(side){
+ const main=document.querySelector('main')
+ main.dataset.tray=main.dataset.tray===side?'':side
+ for(const id of ['left','right'])$('tray-'+id).setAttribute('aria-expanded',String(main.dataset.tray===id))
+}
+for(const id of ['left','right'])click('tray-'+id,()=>tray(id))
+click('tray-close',()=>{const side=document.querySelector('main').dataset.tray;if(side)tray(side)})
+$('layerSearch').oninput=()=>library()
+$('layerSearch').onkeydown=e=>{if(e.key==='Escape'){$('layerSearch').value='';library()}}
+
 function panels(){library();properties()}
 function library(){
  $('layers').classList.toggle('on',!resources);$('assets').classList.toggle('on',resources)
  const p=$('library');p.replaceChildren()
+ $('searchBox').hidden=resources
+ for(const key of ['layers','assets'])$(key).setAttribute('aria-pressed',String($(key).classList.contains('on')))
  if(resources){
   make('h4',p,'Componentes · '+doc().components.length)
   for(const c of doc().components){
@@ -370,17 +422,32 @@ function library(){
   }
   return
  }
+ const q=$('layerSearch').value.toLocaleLowerCase().trim()
+ const matches=new Set()
+ if(q)for(const [id,{n,parents}] of tree()){
+  if((layerTitle(n)+' '+n.name+' '+id).toLocaleLowerCase().includes(q)){
+   matches.add(id)
+   for(const ancestor of parents)matches.add(ancestor)
+  }
+ }
+ if(q&&!matches.size)make('p',p,'No hay capas que coincidan.')
  function branch(list,level=0,inherited=false){
   for(const n of [...list].reverse()){
-   const c=n.content,open=expanded.has(n.id)
+   if(q&&!matches.has(n.id))continue
+   const c=n.content,open=!!q||expanded.has(n.id)
    const r=make('div',p,null,'tree'+((n.id===state.sel||state.selection?.includes(n.id))?' active':'')+(n.visible?'':' dim'))
    r.style.paddingLeft=Math.min(60,level*13)+'px'
-   r.onclick=e=>choose(n.id,e.shiftKey)
+   r.onclick=e=>{
+    choose(n.id,e.shiftKey)
+    if(e.detail===0)$('library').querySelector('.tree.active .treeName')?.focus({preventScroll:true})
+   }
    if(c.children)btn(r,'',()=>{open?expanded.delete(n.id):expanded.add(n.id);library()},'',open?'unfold':'right').title='Desplegar'
    else make('span',r).style.width='21px'
    icon(make('span',r),({layer:'stack',group:'folder',rect:'square'})[c.type]||c.type)
-   const title=c.type==='text'?c.value:n.name||names[c.type]
-   make(c.children?'strong':'span',r,title,'treeName').title=n.name+' · '+n.id
+   const title=layerTitle(n)
+   const entry=make('button',r,title,'treeName')
+   entry.title=n.name+' · '+n.id
+   entry.setAttribute('aria-pressed',String(r.classList.contains('active')))
    for(const [prop,key,tip,show] of [['locked',n.locked?'lock':'unlock','Bloquear',n.locked],['visible','eye','Visibilidad',!n.visible]]){
     if(inherited||prop==='visible'&&n.locked)continue
     btn(r,'',()=>update(n.id,x=>x[prop]=!x[prop]),show?'always':'action',key).title=tip
@@ -531,7 +598,8 @@ function properties(){
  }
  if(state.selection?.length>1)return multiPanel(section)
  if(item&&!item.locked){
-  const p=section('Contenido')
+  const p=section('Herramientas')
+  p.classList.add('objectActions')
   if(item.n.frame){
    btn(p,'Reemplazar archivo',()=>pickFile(f=>insertFile(f,'replace',item.n.id)),'primary wide')
    btn(p,'Ajustar máscara',()=>framePanel(item.n))
@@ -539,8 +607,8 @@ function properties(){
     const r=await api('frames/coverage',{document:doc(),target:item.n.id})
     toast(r.status==='unknown'?'No se pudo comprobar la cobertura':r.status==='gap'?r.gaps+' píxeles sin cubrir de '+r.pixels:'Sin huecos en la muestra de '+r.width+' × '+r.height)
    })
-  }else btn(p,'Crear máscara',()=>framePanel(item.n))
-  btn(p,'Crear control',()=>rulePanel(item.n))
+  }else btn(p,'Crear máscara',()=>framePanel(item.n),'wide secondary','mask')
+  btn(p,'Crear control',()=>rulePanel(item.n),'wide secondary','check')
  }
  if(!item){
   let p=section('Mesa de trabajo')
@@ -560,6 +628,8 @@ function properties(){
  const {n,locked,inherited,list}=item,c=n.content
  const change=fn=>update(n.id,fn)
  let p=section(names[c.type]||c.type)
+ const actions=panel.querySelector('.objectActions')
+ if(actions)panel.append(actions)
  if(locked){
   make('p',p,inherited?'Desbloqueá la capa o el grupo superior.':'Objeto bloqueado.')
   if(!inherited)btn(p,'Desbloquear',()=>change(x=>x.locked=false))
@@ -584,6 +654,7 @@ function properties(){
   }
  }
  p=section('Transformación')
+ if(actions)panel.append(actions)
  const xy=row(p)
  for(const i of [4,5])field(xy,i===4?'X':'Y',+n.transform[i].toFixed(3),v=>change(x=>x.transform[i]=v),'number')
  if(c.width)dimensions(p,c,(k,v)=>change(x=>x.content[k]=v))
@@ -1467,6 +1538,7 @@ function manualDraft(base,box,out,source,evidence){
 }
 async function reviewPanel(){
  const p=modal('Controles de diseño')
+ p.classList.add('reviewList')
  if(selected()&&bridge?.mode!=='review'&&bridge?.permissions?.configure!==false)btn(p,'Crear guía desde un manual',manualPanel)
  if(state.rules?.publication){
   const publication=state.rules.publication
@@ -1487,12 +1559,16 @@ async function reviewPanel(){
   const multiple=new Set(report.proposals.map(o=>o.target)).size>1
   const show=items=>{assertCurrent(source);return proposalPanel(items)}
   make('h3',p,verdict[report.decision]+' · '+report.coverage.passed+' de '+report.coverage.applicable+' controles')
-  for(const item of report.findings){
+  const objects=tree()
+  const priority={fail:0,unknown:1,pass:2,not_applicable:3}
+  for(const item of [...report.findings].sort((a,b)=>priority[a.status]-priority[b.status])){
    const box=make('div',p,null,'finding '+item.status)
    const label=checks[item.expected.check]||item.expected.check
    make('b',box,label+' · '+({pass:'Cumple',fail:'Falla',unknown:'Sin verificar',not_applicable:'No aplica'})[item.status])
-   make('p',box,(item.target||item.rule)+' · '+measureText(item.observed))
-   if(item.explanation)make('p',box,item.explanation)
+   const target=objects.get(item.target)?.n
+   make('p',box,(target?layerTitle(target):item.target||item.rule)+' · '+measureText(item.observed))
+   if(item.explanation&&item.status!=='pass')make('p',box,item.explanation)
+   else if(item.explanation)box.title=item.explanation
    if(item.suggestion)make('p',box,item.suggestion)
    if(item.expected.precision){
     const metric=['noOverlap','area'].includes(item.expected.check)?item.units+'²':item.expected.check==='minDistance'?item.units:''
@@ -1536,8 +1612,10 @@ async function reviewPanel(){
  }
  if(selected())btn(p,'Crear control para la selección',()=>rulePanel(selected().n))
  if(!state.rules)make('p',p,'Seleccioná un objeto para definir un control o cargá las reglas de tu marca.')
+ make('h4',p,'Importar')
  btn(p,'Cargar reglas JSON',()=>pickFile(async f=>{await setControls(JSON.parse(await f.text()),state.semantics);return reviewPanel()},'.json'))
  btn(p,'Cargar roles JSON',()=>pickFile(async f=>{await setControls(state.rules,JSON.parse(await f.text()));return reviewPanel()},'.json'))
+ make('h4',p,'Ejemplos')
  btn(p,'Probar cambios de logo y fondo',async()=>{
   deny('edit');deny('configure')
   const base=state
@@ -1631,15 +1709,22 @@ async function proposalPanel(items){
  assertCurrent(source)
  notify('proposal',preview)
  const p=modal(items.length>1?'Revisar lote de cambios':'Propuesta de cambio')
+ p.classList.add('proposalReview')
  const ids=new Set(items.map(o=>o.findingId||o.id))
  const original=preview.before.findings.filter(f=>ids.has(f.id))
  const sheets=new Set(original.map(f=>f.artboard))
  for(const option of items){
-  make('p',p,option.target+' · '+option.action)
-  if(option.delta)make('p',p,'Mover '+option.target+' · X '+measureText(option.delta[0])+' · Y '+measureText(option.delta[1])+' '+doc().unit)
+  const target=tree().get(option.target)?.n
+  const name=target?layerTitle(target):option.target
+  if(option.delta){
+   const [x,y]=option.delta,parts=[]
+   if(x)parts.push(measureText(Math.abs(x))+' '+doc().unit+(x>0?' a la derecha':' a la izquierda'))
+   if(y)parts.push(measureText(Math.abs(y))+' '+doc().unit+(y>0?' hacia abajo':' hacia arriba'))
+   make('p',p,name+' · Mover '+parts.join(' y '),'changeSummary')
+  }else make('p',p,name+' · '+option.action,'changeSummary')
  }
  const names={left:'izquierdo',right:'derecho',top:'superior',bottom:'inferior'}
- if(original.some(f=>f.expected.check==='edgeDistances'))make('p',p,'El elemento está fuera de los márgenes permitidos. Revisá la ubicación antes de aplicar el cambio.')
+
  for(const sheet of sheets){
   if(sheets.size>1)make('h4',p,base.artboards.find(b=>b.id===sheet)?.name||sheet)
   const area=make('div',p,null,'proofs')
@@ -1670,10 +1755,10 @@ async function proposalPanel(items){
  }
  const fields={'content.component':'Componente','content.style':'Estilo','content.value':'Texto',transform:'Transformación',frame:'Encuadre'}
  const describe=v=>Array.isArray(v)?v.map(measureText).join(', '):v?.digest?v.characters+' caracteres':v?.width?(v.fit||'cover')+' · zoom '+(v.zoom??1):String(v)
- for(const change of preview.changes||[])make('p',p,change.target+' · '+fields[change.field]+' · '+describe(change.before)+' → '+describe(change.after),'proofValue')
+ for(const change of preview.changes||[])if(change.field!=='transform'||!items.some(v=>v.target===change.target&&v.delta))make('p',p,change.target+' · '+fields[change.field]+' · '+describe(change.before)+' → '+describe(change.after),'proofValue')
  assertCurrent(source)
  if(!p.isConnected)return
- make('b',p,'Resultado de la simulación · '+verdict[preview.after.decision])
+ make('b',p,'Simulación · '+verdict[preview.after.decision]+' · '+preview.after.coverage.passed+' de '+preview.after.coverage.applicable+' controles','simulation')
  if(preview.conflicts.length)make('p',p,'En conflicto con '+preview.conflicts.join(', '),'error')
  else btn(p,'Aprobar y aplicar',async()=>{
   deny('approve');deny('edit')
