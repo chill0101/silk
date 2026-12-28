@@ -720,6 +720,7 @@ pub(crate) fn evaluate(b: &V) -> Reply {
     } else {
         "approved"
     };
+    crate::feedback::enrich(&mut findings, &mut proposals, &d["revision"]);
     Ok(
         json!({"record":{"engine":"0.4.0-dev","document":crate::identity::fingerprint(d.clone()),"rules":crate::identity::fingerprint(book.clone()),"semantics":crate::identity::fingerprint(b.get("semantics").cloned().unwrap_or_else(||json!({}))),"unit":d["unit"],"context":b.get("context").cloned().unwrap_or_else(||json!({}))},"revision":d["revision"],"ruleSet":book["id"],"decision":decision,"states":states,"findings":findings,"proposals":proposals,"coverage":{"applicable":applicable,"evaluated":evaluated,"passed":passed}}),
     )

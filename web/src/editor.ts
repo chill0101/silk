@@ -4,6 +4,7 @@ export interface EditorOptions {
  engine?:Engine; initial?:Snapshot; mode?:'simple'|'designer'|'admin'|'review'; actor?:string
  theme?:'dark'|'light';policy?:'strict'|'warn'|'review'; requireApproval?:boolean
  permissions?:Partial<Record<'edit'|'configure'|'approve'|'save'|'export',boolean>>
+ reject?:(request:{baseRevision:number;proposal:string;reason:'wrongTarget'|'conflict'|'manualEdit'|'other'})=>Promise<void>
  save?:(state:Snapshot)=>Promise<void>;load?:()=>Promise<Snapshot|null>
 }
 export interface Controls{

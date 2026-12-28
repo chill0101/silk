@@ -145,6 +145,13 @@ with subprocess.Popen(
             assert item["box"] == exp["box"] and all(
                 item["observed"][k] == exp[k] for k in ("right", "bottom")
             )
+        proposal = before["proposals"][0]
+        failed = next(f for f in before["findings"] if f["id"] == proposal["id"])
+        assert proposal["baseRevision"] == before["revision"]
+        assert proposal["reason"] == failed["explanation"]
+        assert "Margen derecho 296 px (guía ≥ 24 y ≤ 40 px)" in proposal["reason"]
+        assert "Margen inferior 276 px" in proposal["reason"]
+        assert failed["suggestion"] and "sin cambiar su tamaño" in proposal["action"]
         assert before["proposals"][0]["delta"] == expected["proposal"]["delta"]
         assert (
             applied["document"]["revision"] == design.revision + 1

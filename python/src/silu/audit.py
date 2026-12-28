@@ -6,7 +6,7 @@ from datetime import date
 from .engine import Fault, check
 from .measure import measure
 from .scene import EPS
-from . import spatial
+from . import spatial, feedback
 from .sdk import decode
 
 EDGES = ("left", "top", "right", "bottom")
@@ -599,6 +599,7 @@ def evaluate(b):
         if "unknown" in blocking or not evaluated
         else "approved"
     )
+    feedback.enrich(findings, proposals, d["revision"])
     return dict(
         record=dict(
             engine="0.4.0-dev",

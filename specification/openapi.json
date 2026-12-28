@@ -11049,6 +11049,23 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "suggestion": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11063,7 +11080,9 @@
           "expected",
           "units",
           "evidence",
-          "reason"
+          "reason",
+          "explanation",
+          "suggestion"
         ],
         "additionalProperties": false
       },
@@ -11086,6 +11105,21 @@
               "setText",
               "setStyle"
             ]
+          },
+          "baseRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
           },
           "requiresApproval": {
             "type": "boolean"
@@ -11118,6 +11152,9 @@
           "id",
           "target",
           "type",
+          "baseRevision",
+          "action",
+          "reason",
           "requiresApproval",
           "operations"
         ],

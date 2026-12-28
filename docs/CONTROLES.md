@@ -2,6 +2,14 @@
 
 Una regla necesita un objeto medible, un criterio y evidencia. El motor nunca consulta un modelo de lenguaje para decidir si una medida cumple. El agente puede pedir recortes y aportar observaciones. Las observaciones no cambian los resultados del motor.
 
+## Cómo leer un resultado
+
+Cada hallazgo de `audit/run` incluye una explicación en español (`explanation`), una orientación para corregir incumplimientos (`suggestion`) y un código estable (`reason`). Si falta evidencia, la explicación indica qué verificar. El agente debe decidir sus siguientes consultas con `status`, `reason`, `expected`, `observed`, `units` y `target`. Los textos redondean las medidas a seis decimales y omiten el contenido del arte. El informe completo puede contener reglas y datos privados.
+
+En la tarjeta ficticia, `position/group42` informa “Márgenes · Incumple la guía. Margen derecho 296 px (guía ≥ 24 y ≤ 40 px). Margen inferior 276 px (guía ≥ 16 y ≤ 32 px).” La propuesta incluye `reason` con esa explicación, `action` con el cambio sugerido y `baseRevision`. El desplazamiento exacto está en `delta`. Al simular la operación los márgenes quedan en 32 y 24 px. Cambiar la guía cambia los valores que se comparan.
+
+La orientación puede requerir trabajo manual. Solo las entradas en `proposals` contienen operaciones ejecutables. Antes de aplicar hay que simular, comprobar conflictos y obtener aprobación. La [tabla compartida](../specification/feedback.json) define los mensajes de los 35 operadores. Python, Rust y WASM la incluyen localmente.
+
 ## Un sello de packaging
 
 Este ejemplo sirve para cualquier producto con un objeto de ID estable. Requiere exactamente un sello y ubicarlo en la esquina superior izquierda. Guardalo como YAML o JSON equivalente.

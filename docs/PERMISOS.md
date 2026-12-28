@@ -15,7 +15,7 @@ host = Workspace(Design.open(root / "front.svg"), {
     "semantics": json.loads((root / "semantics.json").read_bytes()),
     "grants": {
         "revisor": ["summary", "audit", "preview", "brief", "crop"],
-        "responsable": ["approve", "publish"]
+        "responsable": ["approve", "reject", "publish"]
     },
     "mode": "strict"
 })
@@ -72,6 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `audit`, `context` | Auditoría y contexto detallado con IDs, reglas y posibles textos sensibles. El contexto acepta `offset` y `limit` |
 | `crop` | PNG de una caja de hallazgo fallido o incierto, de 1 a 512 unidades por lado. Se toma la posición del informe. Revisá la posible presencia de datos de terceros dentro de la región |
 | `preview` | Simulación de una lista `proposals`. Incluye operaciones e informes detallados sin adjuntar el modelo completo |
+| `reject` | Registra el rechazo de una propuesta vigente y deja el diseño, la decisión y la revisión intactos |
 | `approve` | Aplica exclusivamente las propuestas recalculadas por el motor para esa revisión. No admite operaciones enviadas por el agente |
 | `fill` | Acepta `changes` para los `slots` declarados por el anfitrión. Usalo para un operador limitado a campos y fondos |
 | `edit` | Edición general mediante `operations`. Reservala para diseñadores de confianza |

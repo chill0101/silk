@@ -1,4 +1,5 @@
 #![recursion_limit = "256"]
+mod feedback;
 mod identity;
 mod measure;
 mod spatial;

@@ -17,6 +17,7 @@ fn fields(action: &str) -> Option<&'static [&'static str]> {
         "crop" => &["finding"],
         "context" => &["offset", "limit"],
         "approve" | "preview" => &["proposals"],
+        "reject" => &["proposal", "reason"],
         "edit" => &["operations"],
         "fill" => &["changes"],
         "publish" => &["artboard", "format"],
@@ -128,6 +129,23 @@ impl Workspace {
             }
             "brief" | "externalBrief" => return brief(&report, req),
             "audit" => return Ok(report),
+            "reject" => {
+                if !matches!(
+                    req["reason"].as_str(),
+                    Some("wrongTarget" | "conflict" | "manualEdit" | "other")
+                ) {
+                    return Err(err("SHAPE", "/reason").into());
+                }
+                if !crate::engine::a(&report["proposals"])
+                    .iter()
+                    .any(|p| p["id"] == req["proposal"])
+                {
+                    return Err(err("REFERENCE", "/proposal").into());
+                }
+                let entry = json!({"actor":actor,"action":action,"revision":rev,"proposal":req["proposal"],"reason":req["reason"],"record":report["record"],"decision":report["decision"]});
+                limited(&mut self.journal, entry.clone(), 256);
+                return Ok(entry);
+            }
             "crop" => {
                 let f = crate::engine::a(&report["findings"])
                     .iter()

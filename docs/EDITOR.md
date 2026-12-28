@@ -50,4 +50,8 @@ Usá `await session.undo()`, `await session.redo()` y `await session.publish("pn
 
 Con `requireApproval: true` el editor audita antes de descargar el diseño o el proyecto. Los borradores que recibe el callback de persistencia siguen siendo editables aunque fallen controles. La descarga se cancela si cambian la revisión, los vínculos o las reglas durante la comprobación. Para limitar la distribución de proyectos completos o datos internos, desactivá la exportación en el cliente y usá `host.call(actor, "publish", payload)` en el proceso autorizado.
 
+Si el anfitrión proporciona `reject(request)`, el panel de propuesta permite elegir un motivo y registrar el rechazo. El callback recibe `{baseRevision, proposal, reason}`. Enviá esos campos a `Workspace.call` con la acción `reject` y el actor autenticado. Los motivos disponibles son `wrongTarget`, `conflict`, `manualEdit` y `other`. Si falla el registro, rechazá la promesa para conservar el panel y permitir reintentar. El evento `silu-rejection` se emite tras la confirmación. La demo conserva estas decisiones en memoria. Volver sin aplicar solo cierra la propuesta.
+
+El rechazo registra una decisión sobre una sugerencia. Mantiene vigentes la infracción y la posibilidad de reconsiderar la propuesta. Para conservar las decisiones entre sesiones guardá los recibos en el almacenamiento del anfitrión.
+
 El evento `silu-approval` incluye actor declarado, revisión de origen, revisión resultante, propuestas, operaciones y registros de auditoría. `silu-saved` confirma un guardado exitoso del anfitrión. Los eventos del navegador son informativos. Para la trazabilidad autoritativa registrá la acción en el servicio que autentica al actor.

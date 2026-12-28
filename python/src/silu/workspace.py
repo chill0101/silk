@@ -16,6 +16,7 @@ FIELDS = {
     "context": ("offset", "limit"),
     "preview": ("proposals",),
     "approve": ("proposals",),
+    "reject": ("proposal", "reason"),
     "edit": ("operations",),
     "fill": ("changes",),
     "undo": (),
@@ -122,6 +123,24 @@ class Workspace:
             return {k: report[k] for k in ("revision", "decision", "coverage")}
         if action == "audit":
             return deepcopy(report)
+        if action == "reject":
+            reason = req.get("reason")
+            if reason not in ("wrongTarget", "conflict", "manualEdit", "other"):
+                raise Fault("SHAPE", "/reason")
+            proposal = req.get("proposal")
+            if not any(p["id"] == proposal for p in report["proposals"]):
+                raise Fault("REFERENCE", "/proposal")
+            entry = dict(
+                actor=actor,
+                action=action,
+                revision=rev,
+                proposal=proposal,
+                reason=reason,
+                record=report["record"],
+                decision=report["decision"],
+            )
+            self._journal.append(entry)
+            return deepcopy(entry)
         if action == "preview":
             result = execute("audit/preview", dict(base, **req))
             result.pop("document", None)

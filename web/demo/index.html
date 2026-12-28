@@ -7,7 +7,8 @@ import card from '../dist/example.js'
 const sdk=new Silu()
 const doc=await sdk.open(card.svg,'svg')
 const initial={name:'Tarjeta de ejemplo',doc,rules:card.rules,semantics:card.semantics,index:0,sel:null}
-const editor=mount(document.body,{initial,actor:'demo',policy:'warn',engine:sdk.engine})
+const decisions=[]
+const editor=mount(document.body,{initial,reject:async entry=>{decisions.push(entry)},actor:'demo',policy:'warn',engine:sdk.engine})
 await editor.ready
 if(location.search==='?two'){
  const second=mount(document.body,{initial,mode:'review'})

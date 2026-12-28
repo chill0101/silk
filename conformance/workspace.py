@@ -15,7 +15,7 @@ rules, roles = [
 grants = {
     "external": ["externalBrief"],
     "auditor": ["brief", "summary", "context", "audit", "preview", "crop"],
-    "lead": ["approve", "edit", "undo", "redo", "publish"],
+    "lead": ["reject", "approve", "edit", "undo", "redo", "publish"],
     "operator": ["fill"],
 }
 policy = dict(grants=grants, rules=rules, semantics=roles)
@@ -109,6 +109,22 @@ steps = [
     ("lead", "publish", dict(publish, baseRevision=1), None),
     ("auditor", "crop", dict(baseRevision=1, finding=proposal), "REFERENCE"),
 ]
+decline = dict(baseRevision=0, proposal=proposal, reason="manualEdit")
+review = check(
+    card,
+    policy,
+    [
+        ("auditor", "reject", decline, "LOCKED"),
+        ("lead", "reject", dict(decline, reason=""), "SHAPE"),
+        ("lead", "reject", dict(decline, proposal="unknown"), "REFERENCE"),
+        ("lead", "reject", decline, None),
+        ("auditor", "summary", dict(baseRevision=0), None),
+        ("lead", "publish", publish, "LOCKED"),
+        ("lead", "approve", fix, None),
+        ("lead", "reject", decline, "REVISION"),
+    ],
+)
+assert review[3]["reason"] == "manualEdit" and review[4]["decision"] == "blocked"
 out = check(card, policy, steps)
 assert (
     set(out[0]) == {"decision", "revision", "coverage"}

@@ -7,6 +7,12 @@ export default async function(page,base){
  await frame.locator('#audit').click()
  await frame.getByText('Ver propuesta',{exact:true}).click()
  await frame.locator('.proofs svg').first().waitFor()
+ await page.evaluate(()=>document.addEventListener('silu-rejection',e=>window.declined=e.detail,{once:true}))
+ await frame.getByText('Rechazar propuesta',{exact:true}).click()
+ await frame.getByText('Ver propuesta',{exact:true}).waitFor()
+ assert.deepEqual(await page.evaluate(()=>window.declined),{baseRevision:0,proposal:'position/group42',reason:'manualEdit'})
+ assert.equal(await page.evaluate(async()=>(await document.querySelector('silu-editor').session.audit()).decision),'blocked')
+ await frame.getByText('Ver propuesta',{exact:true}).click()
  await frame.getByText('Aprobar y aplicar',{exact:true}).click()
  await frame.locator('#dialog').waitFor({state:'hidden'})
  const result=await page.evaluate(async()=>{

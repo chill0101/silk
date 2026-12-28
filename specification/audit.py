@@ -191,6 +191,8 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
             units=common["units"],
             evidence={"oneOf": [s, {"type": "null"}]},
             reason=s,
+            explanation=dict(type="string", minLength=1, maxLength=2048),
+            suggestion={"oneOf": [s, {"type": "null"}]},
         )
     )
     d["Proposal"] = obj(
@@ -198,6 +200,9 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
             id=s,
             target=key,
             type=enum("translate", "scale", "setText", "setStyle"),
+            baseRevision=rev,
+            action=s,
+            reason=dict(type="string", minLength=1, maxLength=2048),
             requiresApproval=flag,
             operations=arr(ref("Operation"), 1, 64),
         ),

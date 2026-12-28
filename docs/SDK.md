@@ -48,6 +48,20 @@ Un ZIP se abre con un descompresor común. `project.json` identifica las partes 
 
 Conservá una copia original antes de editar una mesa por fuera. Al detectar cambios externos el lector reconstruye desde SVG y descarta asociaciones o resultados que ya no puede garantizar. Reasigná roles, auditá y guardá como una revisión nueva. El lector limita la expansión a 96 MiB y 2048 entradas y rechaza rutas inseguras. [Prueba cruzada](../conformance/portable_project.py).
 
+### Migrar y recuperar una pieza
+
+Los dos ejecutables `silu` aceptan un documento JSON compatible o un ZIP `open-design/1`. Usá nombres de destino nuevos. Con la guía y las asociaciones verificadas para esa pieza, ejecutá desde la carpeta de trabajo que contiene los archivos originales.
+
+```sh
+silu pack original.json nueva.zip --rules rules.json --semantics semantics.json
+silu audit nueva.zip
+silu inspect nueva.zip
+```
+
+Para actualizar un proyecto archivado, sustituí `original.json` por el ZIP de origen. Al indicar reglas o asociaciones de forma explícita, `pack` descarta la auditoría anterior. `audit` calcula un informe nuevo por la salida estándar. El código de salida 2 indica que la pieza sigue pendiente o bloqueada. Guardá ese informe separado. Si cambió un SVG fuera de la aplicación, volvé a confirmar los roles antes de pasar `--semantics`.
+
+Para recuperar el modelo con otra herramienta, extraé `document.json` del ZIP y compará `silu inspect document.json` con el inventario inicial. Las guías y los roles están en `guidelines/`. Cada mesa en `artboards/` se puede abrir como SVG. Si las comprobaciones difieren, retomá el original. La [prueba de migración](../conformance/migration.py) recorre ambos sentidos, incluye un informe obsoleto y verifica que los bytes de origen queden intactos.
+
 Para migrar un flujo anterior conservá los originales, reemplazá las importaciones locales por `from silu import Design`, abrí el JSON validado, exportá un ZIP nuevo y compará inventario, imágenes y auditoría. La compatibilidad de versiones futuras requiere una migración explícita. Mantené las versiones de SDK y esquema juntas.
 
 El modo PDF de publicación predeterminado contiene una imagen por salida. Para conservar trazados y canales CMYK consultá [perfiles PDF y sangrado](IMPRESION.md). `embedModel=True` adjunta datos editables que pueden incluir otras mesas o capas ocultas. Reservá esa opción para intercambio interno. Para AI revisá `inspection` antes de inferir roles. Una imagen aplanada conserva una sola capa raster.

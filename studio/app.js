@@ -1077,6 +1077,8 @@ async function reviewPanel(){
    const label=checks[item.expected.check]||item.expected.check
    make('b',box,label+' · '+({pass:'Cumple',fail:'Falla',unknown:'Sin verificar',not_applicable:'No aplica'})[item.status])
    make('p',box,(item.target||item.rule)+' · '+measureText(item.observed))
+   if(item.explanation)make('p',box,item.explanation)
+   if(item.suggestion)make('p',box,item.suggestion)
    if(item.expected.precision){
     const metric=['noOverlap','area'].includes(item.expected.check)?item.units+'²':item.expected.check==='minDistance'?item.units:''
     const measure=item.expected.precision==='outline'?'Contorno':'Caja'
@@ -1114,6 +1116,7 @@ async function proposalPanel(item){
  const preview=await api('audit/preview',request)
  notify('proposal',preview)
  const p=modal('Propuesta de cambio')
+ if(item.action)make('p',p,item.action)
  const sheet=preview.before.findings.find(x=>x.id===item.id).artboard
  const original=preview.before.findings.find(v=>v.id===item.id)
  const revised=preview.after.findings.find(v=>v.id===item.id)
@@ -1142,6 +1145,17 @@ async function proposalPanel(item){
    proposals:request.proposals,operations:item.operations,before:preview.before.record,after:result.after.record})
   dismiss();toast('Cambio aplicado · '+verdict[result.after.decision])
  },'primary wide')
+ if(bridge?.reject){
+  const why=choice(p,'Motivo del rechazo',[['manualEdit','Prefiero editar a mano'],['wrongTarget','Elemento equivocado'],['conflict','Conflicto con otra regla'],['other','Otro motivo']])
+  const reject=btn(p,'Rechazar propuesta',async()=>{
+   if(base!==doc()||state.rules!==request.rules||state.semantics!==request.semantics)throw Error('El proyecto cambió.')
+   const reply={baseRevision:base.revision,proposal:item.id,reason:why.value}
+   reject.disabled=true
+   try{await bridge.reject(structuredClone(reply))}catch(e){reject.disabled=false;throw e}
+   notify('rejection',reply)
+   if(reject.isConnected){await reviewPanel();toast('Rechazo registrado. El diseño sigue igual.')}
+  })
+ }
  btn(p,'Volver sin aplicar',reviewPanel)
 }
 click('audit',reviewPanel)

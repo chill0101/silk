@@ -55,6 +55,10 @@ with tempfile.TemporaryDirectory() as folder:
         )
         assert proc.returncode == 2, proc.stderr
         reports.append(json.loads(proc.stdout))
+    for report in reports:
+        proposal = report["proposals"][0]
+        assert "Margen derecho 296 px" in proposal["reason"]
+        assert proposal["baseRevision"] == report["revision"]
     assert reports[0]["states"] == reports[1]["states"]
     assert reports[0]["states"]["position"] == "fail"
     assert reports[0]["decision"] == reports[1]["decision"] == "blocked"
