@@ -14,6 +14,7 @@ def resolve(b):
     sources = {}
     resolved = {}
     tokens = {}
+    priorities = {}
     conflicts = []
     seen = set()
 
@@ -54,16 +55,27 @@ def resolve(b):
             sources[rid] = versions[-1]
             resolved[rid] = {"reference": g["source"], **rule}
         for k, v in g.get("tokens", {}).items():
-            if k in tokens and v != tokens[k] and k not in g.get("overrides", []):
+            if (
+                k in tokens
+                and v != tokens[k]
+                and (
+                    k not in g.get("overrides", []) or priorities[k] == g["precedence"]
+                )
+            ):
                 conflicts.append(dict(token=k, incoming=key))
             else:
                 tokens[k] = v
+                priorities[k] = g["precedence"]
     if not resolved or len(resolved) > 256:
         raise Fault("LIMIT", "/controls")
     book = dict(version="draft-1", id=b["id"], rules=list(resolved.values()))
+    book["publication"] = dict(effective=b["date"], versions=versions)
     for k in ("units", "scope"):
         if k in b:
             book[k] = b[k]
+    from .manual import contradictions
+
+    conflicts.extend(contradictions(book))
     return dict(
         rules=None if conflicts else book,
         tokens=tokens,
@@ -72,22 +84,27 @@ def resolve(b):
         effective=b["date"],
         sources=sources,
         manual=[
-            dict(id=k, check=v["check"], reference=v["reference"])
+            dict(id=k, check=v["check"], reference=v["reference"], control=v)
             for k, v in resolved.items()
         ],
     )
 
 
 def evidence(b):
+    from .manual import extract, interpret, learn
+
+    rows = extract(b)
     colors = {}
     lengths = []
-    for i, item in enumerate(b["excerpts"]):
+    for i, item in enumerate(rows):
         for col in re.findall(r"#[0-9A-Fa-f]{6}\b", item["text"]):
             colors.setdefault(col.upper(), set()).add(i)
         for amount, unit in re.findall(
-            r"\b([0-9]{1,5}(?:[.][0-9]{1,3})?) *(mm|px|pt)\b", item["text"]
+            r"\b([0-9]{1,6}(?:[.,][0-9]{1,4})?) *(mm|px|pt)\b", item["text"]
         ):
-            lengths.append(dict(value=float(amount), unit=unit, excerpt=i))
+            lengths.append(
+                dict(value=float(amount.replace(",", ".")), unit=unit, excerpt=i)
+            )
         if len(lengths) + len(colors) > 2048:
             raise Fault("LIMIT", "/excerpts")
     return dict(
@@ -96,7 +113,9 @@ def evidence(b):
         approved=False,
         colors=[dict(value=k, excerpts=sorted(v)) for k, v in sorted(colors.items())],
         measurements=lengths,
-        excerpts=b["excerpts"],
+        excerpts=rows,
+        observations=learn(b),
+        **interpret(rows, b.get("selector", {})),
     )
 
 

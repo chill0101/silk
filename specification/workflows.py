@@ -76,7 +76,37 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
     route(
         "guidelines/evidence",
         "Evidence",
-        obj(dict(id=key, excerpts=arr(evidence, 1, 64))),
+        obj(
+            dict(id=key),
+            selector=ref("Selector"),
+            excerpts=arr(evidence, 1, 64),
+            samples=arr(
+                obj(
+                    dict(
+                        source=s,
+                        kind=enum("approved", "rejected"),
+                        document=ref("Document"),
+                    ),
+                    semantics=ref("Semantics"),
+                ),
+                1,
+                8,
+            ),
+            file=obj(
+                dict(
+                    source=s,
+                    format=enum("txt", "md", "pdf", "svg", "ai", "eps"),
+                    data=dict(type="string", minLength=1, maxLength=33554432),
+                )
+            ),
+        )
+        | {
+            "anyOf": [
+                {"required": ["samples"]},
+                {"required": ["excerpts"]},
+                {"required": ["file"]},
+            ]
+        },
         free,
     )
     change = obj(dict(target=key, value=dict(type="string", maxLength=65536)))

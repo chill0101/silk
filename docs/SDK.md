@@ -1,5 +1,7 @@
 # SDK nativos y datos portables
 
+[Extraer y versionar reglas desde los SDK](MANUALES.md#interfaces).
+
 Usá la biblioteca en el proceso de la aplicación. Ambos motores trabajan con el [modelo](../specification/model.schema.json). Las operaciones compuestas también están disponibles mediante `execute` en Python y las rutas del [contrato](../specification/openapi.json). El adaptador HTTP es opcional.
 
 Las [campañas por páginas](CAMPAÑAS.md) se pueden ejecutar en ambos SDK y en el navegador con las mismas reglas de posicionamiento, cancelación y progreso.

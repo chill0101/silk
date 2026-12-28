@@ -11220,6 +11220,57 @@
             "minItems": 1,
             "maxItems": 256
           },
+          "publication": {
+            "type": "object",
+            "properties": {
+              "effective": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "precedence": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "source": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version",
+                    "precedence",
+                    "source"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 16
+              }
+            },
+            "required": [
+              "effective",
+              "versions"
+            ],
+            "additionalProperties": false
+          },
           "scope": {
             "type": "object",
             "properties": {
@@ -13116,6 +13167,9 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
+          "selector": {
+            "$ref": "#/components/schemas/Selector"
+          },
           "excerpts": {
             "type": "array",
             "items": {
@@ -13163,13 +13217,93 @@
             },
             "minItems": 1,
             "maxItems": 64
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "kind": {
+                  "enum": [
+                    "approved",
+                    "rejected"
+                  ]
+                },
+                "document": {
+                  "$ref": "#/components/schemas/Document"
+                },
+                "semantics": {
+                  "$ref": "#/components/schemas/Semantics"
+                }
+              },
+              "required": [
+                "source",
+                "kind",
+                "document"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 8
+          },
+          "file": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "format": {
+                "enum": [
+                  "txt",
+                  "md",
+                  "pdf",
+                  "svg",
+                  "ai",
+                  "eps"
+                ]
+              },
+              "data": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 33554432
+              }
+            },
+            "required": [
+              "source",
+              "format",
+              "data"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
-          "id",
-          "excerpts"
+          "id"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "samples"
+            ]
+          },
+          {
+            "required": [
+              "excerpts"
+            ]
+          },
+          {
+            "required": [
+              "file"
+            ]
+          }
+        ]
       },
       "EvidenceResult": {
         "type": "object"

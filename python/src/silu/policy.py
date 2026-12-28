@@ -156,36 +156,45 @@ def excerpts(path: str | Path, ocr: Callable[[bytes], str] | None = None) -> lis
     p = Path(path)
     if p.stat().st_size > 24 * 1024 * 1024:
         raise Fault("LIMIT", "/source")
-    kind = p.suffix.lower()
+    return read_manual(p.read_bytes(), p.name, p.suffix.lower(), ocr)
+
+
+def read_manual(raw, source, kind, ocr=None):
+    import io
+
+    if len(raw) > 24 * 1024 * 1024:
+        raise Fault("LIMIT", "/source")
     if kind == ".pdf":
         from pypdf import PdfReader
 
-        reader = PdfReader(p)
+        reader = PdfReader(io.BytesIO(raw))
+        if reader.is_encrypted:
+            raise Fault("LOSS", "/source")
         if len(reader.pages) > 64:
             raise Fault("LIMIT", "/source")
         texts = [page.extract_text() for page in reader.pages]
     elif kind in (".png", ".jpg", ".jpeg", ".webp"):
         if not ocr:
             raise Fault("OPERATION", "/ocr")
-        texts = [ocr(p.read_bytes())]
+        texts = [ocr(raw)]
     elif kind in (".svg", ".ai", ".eps"):
         from .pipeline import nodes
 
         texts = [
             "\n".join(
                 n["content"]["value"]
-                for n in nodes(Design.open(p).document)
+                for n in nodes(Design.from_bytes(raw, kind).document)
                 if n["content"]["type"] == "text"
             )
         ]
     else:
-        texts = [p.read_text(encoding="utf-8-sig")]
+        texts = [raw.decode("utf-8-sig")]
     result = []
     for i, text in enumerate(texts):
         for j in range(0, len(text), 32768):
             result.append(
                 dict(
-                    source=p.name,
+                    source=source,
                     kind="ocr"
                     if kind in (".jpg", ".jpeg", ".png", ".webp")
                     else "manual",

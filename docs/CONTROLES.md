@@ -83,6 +83,8 @@ Los vínculos manuales tienen `node`, `role`, `verification` y opcionalmente `co
 
 ## Manuales y versiones
 
+[Convertir un manual y piezas previas en controles revisables](MANUALES.md).
+
 1. Extraé texto con `excerpts` o entregá los fragmentos a `guidelines/evidence`. Para imágenes se admite una función OCR del anfitrión. Conservá referencia, página, región y procedencia de cada fragmento.
 2. Usá `guidelines/infer` sobre documentos aprobados para sugerir colores, tipografías, márgenes y grillas. El resultado inicial es borrador. Las observaciones de ejemplos rechazados quedan como evidencia.
 3. El administrador revisa y aprueba las reglas. `guidelines/resolve` combina `guides` con ID, versión, referencia `source`, `approved`, prioridad `precedence` y controles. Ordena de menor a mayor prioridad. Un control repetido requiere `overrides` y una prioridad mayor. Con conflictos, `rules` es nulo. `effective` permite fijar una fecha de entrada en vigor. Una excepción individual registra `author`, `reason` y `until` inclusivo. Pasá una fecha ISO explícita en `context.date`.

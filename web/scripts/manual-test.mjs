@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+export default async function manual(page,base){
+ await page.goto(base+'/demo/index.html')
+ await page.locator('body[data-ready=yes]').waitFor()
+ await page.evaluate(()=>document.querySelector('silu-editor').session.select('group42'))
+ const frame=page.locator('silu-editor').frameLocator('iframe')
+ const click=label=>frame.getByText(label,{exact:true}).click()
+ await frame.locator('#audit').click()
+ await click('Crear guía desde un manual')
+ const original=await page.evaluate(()=>document.querySelector('silu-editor').session.snapshot().rules)
+ const picker=page.waitForEvent('filechooser')
+ await click('Cargar manual')
+ await (await picker).setFiles('../examples/manual/brand.txt')
+ await frame.getByText('Quitar brand.txt',{exact:true}).waitFor()
+ await click('Preparar borrador')
+ await frame.getByText('1 línea sin convertir',{exact:true}).waitFor()
+ const boxes=frame.locator('.manualPanel input[type=checkbox]')
+ assert.equal(await boxes.count(),4)
+ for(let i=0;i<4;i++){
+  assert.equal(await boxes.nth(i).isChecked(),false)
+  await boxes.nth(i).check()
+ }
+ await frame.getByLabel('Derecha máximo px',{exact:true}).fill('38')
+ await click('Simular en el diseño')
+ await frame.getByText('Simulación · Hay errores',{exact:true}).waitFor()
+ assert.deepEqual(await page.evaluate(()=>document.querySelector('silu-editor').session.snapshot().rules),original)
+ await click('Aprobar y reemplazar guía')
+ await click('Ver manual vigente')
+ await frame.getByText('Derecha ≥ 24 px · ≤ 38 px',{exact:true}).waitFor()
+ const snapshot=await page.evaluate(()=>document.querySelector('silu-editor').session.snapshot())
+ assert.equal(snapshot.rules.publication.versions[0].version,1)
+ assert.equal(snapshot.rules.rules[2].reference,'brand.txt · p. 1 · L3')
+ const pending=page.waitForEvent('download')
+ await click('Descargar manual de texto')
+ const manual=readFileSync(await (await pending).path(),'utf8')
+ assert.ok(manual.includes('≤ 38 px')&&manual.includes('brand.txt · p. 1 · L3'))
+ await page.evaluate(()=>document.querySelector('silu-editor').remove())
+ console.log("Source review, edits, simulation and approved manual export OK")
+}

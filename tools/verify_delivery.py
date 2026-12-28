@@ -61,6 +61,23 @@ with tempfile.TemporaryDirectory() as folder:
         proposals=["logoVersion/logo/option2", "background/photo"],
     )
     for binary in (scripts / "silu", cli):
+        manual = dict(
+            id="brand",
+            excerpts=[
+                dict(source="Guide", kind="manual", text="Ancho mínimo de 24 mm")
+            ],
+        )
+        evidence = json.loads(
+            run(
+                binary,
+                "call",
+                "guidelines/evidence",
+                "-",
+                input=json.dumps(manual).encode(),
+                capture_output=True,
+            ).stdout
+        )
+        assert evidence["drafts"][0]["control"]["min"] == 24
         preview = json.loads(
             run(
                 binary,

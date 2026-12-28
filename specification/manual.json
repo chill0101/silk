@@ -1,0 +1,71 @@
+{
+  "labels": {
+    "width": "ancho|anchura|width",
+    "height": "alto|altura|height",
+    "boardWidth": "ancho de (?:la )?mesa|artboard width",
+    "boardHeight": "alto de (?:la )?mesa|artboard height",
+    "fontSize": "tamaño de (?:la )?(?:fuente|letra|tipografía)|cuerpo|font size",
+    "leading": "interlineado|line height|leading",
+    "right": "margen derecho|right margin",
+    "left": "margen izquierdo|left margin",
+    "top": "margen superior|top margin",
+    "bottom": "margen inferior|bottom margin",
+    "bleed": "sangrado|bleed",
+    "grid": "cuadrícula|grilla|grid",
+    "effectiveDpi": "resolución(?: efectiva)?|resolution",
+    "fontWeight": "peso tipográfico|font weight",
+    "characters": "caracteres|characters",
+    "count": "cantidad|count"
+  },
+  "corners": {
+    "bottom,right": "inferior derecha|bottom right|abajo a la derecha",
+    "bottom,left": "inferior izquierda|bottom left|abajo a la izquierda",
+    "top,right": "superior derecha|top right|arriba a la derecha",
+    "top,left": "superior izquierda|top left|arriba a la izquierda"
+  },
+  "numeric": "^(?:(?:el )?(?:logo|logotipo|sello|texto) (?:debe tener (?:un |una )?)?)?(?:(mínim[oa]|minim[oa]|máxim[oa]|maxim[oa]|minimum|maximum) )?({labels})(?: del (?:logo|logotipo|sello|texto))?(?: (mínim[oa]|minim[oa]|máxim[oa]|maxim[oa]|minimum|maximum|exact[oa]))? *(?::|=|debe ser|de|is)? *(?:(al menos|como mínimo|como máximo|no más de|at least|at most|entre|between|>=|<=|≥|≤) )?([0-9]{1,6}(?:[.,][0-9]{1,4})?) *(px|mm|pt|%|dpi|ppp)?(?: *(?:y|a|and|to|–|-) *([0-9]{1,6}(?:[.,][0-9]{1,4})?) *(px|mm|pt|%|dpi|ppp)?)?$",
+  "corner": "^(?:(?:el )?(?:logo|logotipo|sello) (?:debe (?:estar|ubicarse) )?)?(?:en )?(?:la )?(?:esquina )?({corners})(?: con| a|,|:)? (?:un margen de |margen )?([0-9]{1,6}(?:[.,][0-9]{1,4})?) *(px|pt|mm|%)(?: de (?:los )?bordes)?$",
+  "minimum": [
+    "mínimo",
+    "minimo",
+    "mínima",
+    "minima",
+    "minimum",
+    "al menos",
+    "como mínimo",
+    "at least",
+    ">=",
+    "≥"
+  ],
+  "maximum": [
+    "máximo",
+    "maximo",
+    "máxima",
+    "maxima",
+    "maximum",
+    "como máximo",
+    "no más de",
+    "at most",
+    "<=",
+    "≤"
+  ],
+  "palette": "^(?:paleta(?: permitida)?|colores permitidos|allowed colors|palette) *: *(#[0-9a-f]{6}(?: *, *#[0-9a-f]{6}){0,15})$",
+  "fontFamily": "^(?:familia tipográfica|tipografía|fuente|font family) *: *([0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ._-]{1,80})$",
+  "requiredText": "^(?:texto obligatorio|leyenda obligatoria|required text) *: *\"([^\"]{1,200})\"$",
+  "flags": {
+    "fullyVisible": [
+      "visibilidad completa",
+      "el logo debe ser totalmente visible",
+      "fully visible"
+    ],
+    "insideArtboard": [
+      "dentro de la mesa",
+      "inside artboard"
+    ],
+    "noOverflow": [
+      "sin desborde de texto",
+      "no text overflow"
+    ]
+  },
+  "quadrant": "^(?:(?:el )?(?:logo|logotipo|sello) (?:debe (?:estar|ubicarse) )?)?(?:en )?(?:la )?(?:esquina )?({corners})$"
+}

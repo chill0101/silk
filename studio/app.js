@@ -1048,6 +1048,7 @@ function rulePanel(n){
   }else if(kind.value==='count')rule.exact=1
   else if(kind.value!=='fullyVisible')Object.assign(rule,{exact:x.valueAsNumber,tolerance:tolerance.valueAsNumber})
   if(!precision.parentElement.hidden)rule.precision=precision.value
+  delete rules.publication
   rules.rules.push(rule)
   await setControls(rules,state.semantics);await reviewPanel()
  },'primary wide')
@@ -1067,8 +1068,179 @@ function measureText(value){
  if(value?.right!=null)return 'Derecha '+measureText(value.right)+' · Abajo '+measureText(value.bottom)+' · Izquierda '+measureText(value.left)+' · Arriba '+measureText(value.top)
  return String(value)
 }
+const manualNames={...checks,grid:'Cuadrícula',characters:'Caracteres',requiredText:'Texto obligatorio',bleed:'Sangrado',effectiveDpi:'Resolución',fontSize:'Tamaño de letra',leading:'Interlineado',fontWeight:'Peso tipográfico',boardWidth:'Ancho de mesa',boardHeight:'Alto de mesa',noOverflow:'Sin desborde',insideArtboard:'Dentro de la mesa'}
+const manualEdges={left:'Izquierda',right:'Derecha',top:'Arriba',bottom:'Abajo'}
+function controlSummary(r){
+ const units=r.units?' '+r.units:r.check==='effectiveDpi'?' dpi':''
+ const range=q=>['exact','min','max','step','minimum'].filter(k=>q[k]!=null).map(k=>({exact:'',min:'≥ ',max:'≤ ',step:'',minimum:'≥ '})[k]+q[k]+units).join(' · ')
+ if(r.check==='edgeDistances')return Object.entries(manualEdges).filter(([k])=>r[k]).map(([k,label])=>label+' '+range(r[k])).join(' / ')
+ return [manualNames[r.check]||r.check,range(r),r.allowed?.map(x=>x.id??x).join(', '),r.value].filter(Boolean).join(' · ')
+}
+function showManual(rules){
+ const p=modal('Manual vigente')
+ for(const v of rules.publication.versions)make('h3',p,v.source+' · versión '+v.version)
+ make('p',p,'Vigente desde '+rules.publication.effective)
+ const lines=[]
+ for(const r of rules.rules){
+  const item=make('div',p,null,'finding')
+  const line=controlSummary(r)
+  make('b',item,line)
+  const source=[r.selector?.role||r.selector?.id,r.reference].filter(Boolean).join(' · ')
+  make('p',item,source)
+  lines.push(line+' — '+source)
+ }
+ btn(p,'Descargar manual de texto',()=>download([rules.id,rules.publication.effective,...rules.publication.versions.map(v=>v.source+' v'+v.version),'',...lines].join('\n'),'manual.txt','text/plain'))
+ btn(p,'Descargar reglas',()=>jsonFile(rules,'reglas'))
+ btn(p,'Volver a controles',reviewPanel)
+}
+function manualPanel(){
+ deny('configure')
+ const base=state,target=selected().n.id,p=modal('Crear guía desde un manual')
+ const box=make('div',p,null,'manualPanel')
+ const binding=base.semantics?.bindings?.find(o=>o.node===target&&o.verification==='confirmed')
+ const scopes=[['id','Elemento · '+target]]
+ if(binding)scopes.push(['role','Rol confirmado · '+binding.role])
+ const scope=choice(box,'Aplicar a',scopes)
+ const source=field(box,'Nombre de la fuente','Manual de marca')
+ const text=field(box,'Instrucciones · una por línea','',null,'area')
+ text.placeholder='Ancho entre 150 y 170 px\nMargen derecho entre 24 y 40 px'
+ let file=null
+ const samples=[]
+ const list=make('div',box)
+ function refreshFiles(){
+  list.replaceChildren()
+  if(file)btn(list,'Quitar '+file.source,()=>{file=null;refreshFiles()},'link')
+  samples.forEach((item,i)=>btn(list,'Quitar '+(item.kind==='approved'?'ejemplo aprobado':'ejemplo rechazado')+' · '+item.source,()=>{samples.splice(i,1);refreshFiles()},'link'))
+ }
+ btn(box,'Cargar manual',()=>pickFile(async f=>{
+  if(f.size>24*1024*1024)throw Error('El manual supera 24 MiB.')
+  const format=f.name.split('.').pop().toLowerCase()
+  const data=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(',')[1]);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(f)})
+  file={source:f.name,format,data}
+  source.value=f.name
+  refreshFiles()
+ },'.pdf,.txt,.md,.svg,.ai,.eps'))
+ const extra=make('details',box)
+ make('summary',extra,'Comparar con piezas de referencia')
+ make('p',extra,'Se buscan coincidencias en dos o más ejemplos aprobados con el mismo ID de elemento. Las piezas rechazadas sirven de contraste.')
+ for(const [kind,name] of [['approved','Sumar pieza aprobada'],['rejected','Sumar pieza rechazada']]){
+  btn(extra,name,()=>pickFile(async f=>{
+   if(samples.length>=8)throw Error('Se admiten hasta ocho piezas.')
+   samples.push({source:f.name,kind,document:await readSource(f)})
+   refreshFiles()
+  }))
+ }
+ const out=make('div',p)
+ const analyze=btn(box,'Preparar borrador',async()=>{
+  assertCurrent(base)
+  const name=source.value.trim()
+  if(!name)throw Error('Indicá la fuente.')
+  if(!text.value.trim()&&!file&&!samples.length)throw Error('Agregá instrucciones, un manual o piezas de referencia.')
+  if(scope.value==='role'&&samples.length)throw Error('Para comparar archivos elegí el ID del elemento.')
+  const request={id:'manual',selector:scope.value==='role'?{role:binding.role}:{id:target}}
+  if(file)request.file=file
+  if(text.value.trim())request.excerpts=[{source:name,kind:'manual',text:text.value}]
+  if(samples.length)request.samples=samples
+  analyze.disabled=true
+  out.replaceChildren()
+  try{
+   const evidence=await api('guidelines/evidence',request)
+   assertCurrent(base)
+   if(!p.isConnected)return
+   box.hidden=true
+   manualDraft(base,box,out,name,evidence)
+  }finally{analyze.disabled=false}
+ },'primary wide')
+ btn(p,'Volver a controles',reviewPanel)
+}
+function manualDraft(base,box,out,source,evidence){
+ out.className='manualPanel'
+ btn(out,'Editar fuentes',()=>{out.replaceChildren();box.hidden=false},'link')
+ make('h3',out,'Revisá los controles sugeridos')
+ make('p',out,'Se aplicarán únicamente los controles que marques. Podés ajustar los valores antes de aprobarlos.')
+ if(evidence.pending.length){
+  const pending=make('details',out)
+  make('summary',pending,evidence.pending.length===1?'1 línea sin convertir':evidence.pending.length+' líneas sin convertir')
+  for(const item of evidence.pending.slice(0,50)){
+   const line=evidence.excerpts[item.excerpt].text.split(/\r\n?|\n/)[item.line-1]
+   make('p',pending,'L'+item.line+' · '+line.slice(0,512))
+  }
+  if(evidence.pending.length>50)make('p',pending,'Se muestran las primeras 50 líneas.')
+ }
+ const entries=[]
+ function edit(control,description){
+  const rule=structuredClone(control),card=make('div',out,null,'finding')
+  const label=make('label',card,null,'batchOption')
+  const active=make('input',label)
+  active.type='checkbox'
+  label.append(description)
+  if(rule.check==='edgeDistances'&&rule.units==='%'&&Object.keys(manualEdges).every(k=>rule[k])){
+   make('p',card,'Interpretación propuesta · el objeto completo debe quedar dentro del cuadrante indicado. Verificá los porcentajes antes de aprobar.')
+  }
+  make('small',card,rule.reference+' · '+(rule.selector.role||rule.selector.id))
+  const fields=make('div',card,null,'manualFields')
+  for(const [key,q] of [['',rule],...Object.keys(manualEdges).filter(k=>rule[k]).map(k=>[k,rule[k]])]){
+   for(const k of ['exact','min','max','step','minimum']){
+    if(q[k]==null)continue
+    const title=[manualEdges[key]||manualNames[rule.check]||rule.check,({exact:'valor',min:'mínimo',max:'máximo',step:'paso',minimum:'mínimo'})[k],rule.units||''].join(' ').trim()
+    const input=field(fields,title,q[k],null,'number')
+    input.oninput=()=>{q[k]=input.valueAsNumber}
+   }
+  }
+  if(rule.allowed||rule.value!=null){
+   const input=field(fields,manualNames[rule.check],rule.allowed?.join(', ')??rule.value)
+   input.oninput=()=>{if(rule.allowed)rule.allowed=input.value.split(',').map(v=>v.trim());else rule.value=input.value}
+  }
+  entries.push({rule,active})
+ }
+ for(const draft of evidence.drafts)edit(draft.control,draft.text)
+ const facts=evidence.observations
+ if(facts.sources.length){
+  make('h4',out,'Coincidencias entre piezas aprobadas')
+  if(facts.missing.length)make('p',out,'Sin coincidencia única y visible en '+facts.missing.map(i=>facts.sources[i].source).join(', '))
+  for(const group of facts.groups.filter(g=>g.suggested))edit(group.control,controlSummary(group.control)+' · también observado en '+group.rejected.length+' rechazadas')
+  if(!facts.groups.some(g=>g.suggested))make('p',out,'No hay rasgos comunes verificables en dos o más piezas aprobadas.')
+ }
+ if(!entries.length)return
+ const previous=Math.max(0,...(base.rules?.publication?.versions||[]).map(v=>v.version))
+ const version=field(out,'Versión de la guía',previous+1,null,'number')
+ const read=()=>{
+  const controls=entries.filter(x=>x.active.checked).map(x=>structuredClone(x.rule))
+  if(!controls.length||controls.length>128)throw Error('Elegí entre 1 y 128 controles.')
+  if(!Number.isInteger(version.valueAsNumber)||version.valueAsNumber<=previous)throw Error('Elegí una versión posterior a la vigente.')
+  return controls
+ }
+ const status=make('div',out)
+ btn(out,'Simular en el diseño',async()=>{
+  assertCurrent(base)
+  const report=await api('audit/run',{document:base.doc,semantics:base.semantics,rules:{version:'draft-1',id:'manual',rules:read()}})
+  status.replaceChildren()
+  make('h4',status,'Simulación · '+verdict[report.decision])
+  for(const f of report.findings)make('p',status,f.explanation)
+ })
+ out.oninput=()=>status.replaceChildren()
+ if(base.rules)make('p',out,'Al aprobar se reemplazan las reglas actuales de esta pieza. Podés deshacer el cambio.')
+ btn(out,base.rules?'Aprobar y reemplazar guía':'Aprobar guía',async()=>{
+  deny('configure');deny('approve');assertCurrent(base)
+  const date=new Date().toISOString().slice(0,10)
+  const guide={id:'manual',version:version.valueAsNumber,source,approved:true,precedence:1,effective:date,controls:read()}
+  const result=await api('guidelines/resolve',{id:'manual',date,guides:[guide]})
+  if(!result.rules)throw Error('Hay controles incompatibles. Revisá '+result.conflicts.map(c=>c.field||c.rule).join(', ')+'.')
+  assertCurrent(base)
+  if(!out.isConnected)return
+  await setControls(result.rules,base.semantics)
+  notify('guideline',{actor:bridge?.actor||'local',guide,publication:result.rules.publication})
+  await reviewPanel()
+ },'primary wide')
+}
 async function reviewPanel(){
  const p=modal('Controles de diseño')
+ if(selected()&&bridge?.mode!=='review'&&bridge?.permissions?.configure!==false)btn(p,'Crear guía desde un manual',manualPanel)
+ if(state.rules?.publication){
+  const publication=state.rules.publication
+  make('small',p,publication.versions.map(v=>v.source+' · versión '+v.version).join(' / ')+' · '+publication.effective)
+  btn(p,'Ver manual vigente',()=>showManual(state.rules))
+ }
  if(state.rules){
   const source=state
   const report=await auditReport()

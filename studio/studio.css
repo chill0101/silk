@@ -111,6 +111,12 @@ body[data-theme="dark"] header{background:#101725}
 .alsoSelected{pointer-events:none;position:absolute;outline:1.5px dashed #3261fa}
 .gridded:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#4585dc55 1px,transparent 1px),linear-gradient(to bottom,#4585dc55 1px,transparent 1px);background-size:var(--step) var(--step)}
 
+dialog:has(.manualPanel){width:min(675px,94vw)}
+.manualPanel textarea{min-height:100px}
+.manualPanel .finding{padding:13px 16px}
+.manualPanel .batchOption{font-size:14px;font-weight:600;margin:0 0 6px}
+.manualFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.manualPanel small{overflow-wrap:anywhere}
 dialog:has(.proofs){width:min(810px,94vw)}
 .proofs{gap:20px;margin-bottom:20px}
 .layoutControls{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:12px;align-items:end}

@@ -23,6 +23,13 @@ records=[]
 for url in sys.argv[1:] or ("http://127.0.0.1:8010","http://127.0.0.1:8001"):
     paths=json.load(urlopen(url+"/openapi.json"))["paths"]
     assert len(post("agent/tools",{})["tools"])==len(paths)
+    draft=post("guidelines/evidence",dict(id="example",selector={"id":"group42"},excerpts=[dict(source="Brand",kind="manual",page=2,text="El logo debe estar abajo a la derecha")]))
+    assert draft["approved"] is False
+    control=draft["drafts"][0]["control"]
+    assert control["left"]["min"]==50 and control["top"]["min"]==50
+    guide=dict(id="demo",version=3,approved=True,source="Brand",precedence=1,controls=[control])
+    book=post("guidelines/resolve",dict(id="brand",date="2026-07-01",guides=[guide]))["rules"]
+    assert book["publication"]["versions"][0]["version"]==3
     case=json.load(urlopen(url+"/studio/corrections.json"))
     options=post("agent/context",dict(case,limit=1))["audit"]["proposals"]
     assert len(options)==2 and options[1]["findingId"]=="logoVersion/logo"
@@ -51,10 +58,12 @@ for url in sys.argv[1:] or ("http://127.0.0.1:8010","http://127.0.0.1:8001"):
     assert [round(f["observed"],6) for f in check_shapes["findings"]]==[10,0,3600,10,0,1000]
     doc=post("import",dict(format="svg",data=sample["svg"],strict=True))["document"]
     args=dict(document=doc,rules=sample["rules"],semantics=sample["semantics"])
+    assert post("audit/run",dict(document=doc,rules=book))["decision"]=="blocked"
     report=post("audit/run",args)
     assert report["decision"]=="blocked"
     params=dict(args,baseRevision=doc["revision"],proposals=[report["proposals"][0]["id"]])
     preview=post("audit/preview",params)
+    assert post("audit/run",dict(document=preview["document"],rules=book))["decision"]=="approved"
     assert preview["after"]["decision"]=="approved"
     change=post("audit/apply",dict(params,actor="qa",approved=True))
     assert change["after"]["record"]["document"]==post("audit/run",dict(args,document=change["document"]))["record"]["document"]

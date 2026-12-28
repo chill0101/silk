@@ -12,6 +12,7 @@ pub fn resolve(b: &V) -> Reply {
     let mut resolved = json!({});
     let mut order = vec![];
     let mut tokens = json!({});
+    let mut priorities = json!({});
     let mut conflicts = vec![];
     let mut seen = HashSet::new();
     let today = s(&b["date"]);
@@ -65,11 +66,12 @@ pub fn resolve(b: &V) -> Reply {
             for (k, v) in map {
                 if tokens.get(k).is_some()
                     && tokens[k] != *v
-                    && !a(&g["overrides"]).contains(&json!(k))
+                    && (!a(&g["overrides"]).contains(&json!(k)) || priorities[k] == g["precedence"])
                 {
                     conflicts.push(json!({"token":k,"incoming":key}))
                 } else {
-                    tokens[k] = v.clone()
+                    tokens[k] = v.clone();
+                    priorities[k] = g["precedence"].clone()
                 }
             }
         }
@@ -78,15 +80,17 @@ pub fn resolve(b: &V) -> Reply {
         return Err(err("LIMIT", "/controls"));
     }
     let mut book = json!({"version":"draft-1","id":b["id"],"rules":order.iter().map(|k|&resolved[*k]).collect::<Vec<_>>()});
+    book["publication"] = json!({"effective":today,"versions":versions});
     for k in ["units", "scope"] {
         if !b[k].is_null() {
             book[k] = b[k].clone()
         }
     }
+    conflicts.extend(crate::manual::contradictions(&book));
     let manual: Vec<_> = order
         .iter()
         .map(
-            |k| json!({"id":k,"check":resolved[*k]["check"],"reference":resolved[*k]["reference"]}),
+            |k| json!({"id":k,"control":resolved[*k],"check":resolved[*k]["check"],"reference":resolved[*k]["reference"]}),
         )
         .collect();
     Ok(
@@ -94,11 +98,13 @@ pub fn resolve(b: &V) -> Reply {
     )
 }
 pub fn evidence(b: &V) -> Reply {
+    let rows = crate::manual::extract(b)?;
+    let (drafts, pending) = crate::manual::interpret(&rows, &b["selector"])?;
     let mut colors: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
     let mut lengths = vec![];
     let hex = regex::Regex::new(r"#[0-9A-Fa-f]{6}\b").unwrap();
-    let measure = regex::Regex::new(r"\b([0-9]{1,5}(?:[.][0-9]{1,3})?) *(mm|px|pt)\b").unwrap();
-    for (i, item) in a(&b["excerpts"]).iter().enumerate() {
+    let measure = regex::Regex::new(r"\b([0-9]{1,6}(?:[.,][0-9]{1,4})?) *(mm|px|pt)\b").unwrap();
+    for (i, item) in rows.iter().enumerate() {
         let text = s(&item["text"]);
         for color in hex.find_iter(text) {
             colors
@@ -107,7 +113,7 @@ pub fn evidence(b: &V) -> Reply {
                 .insert(i);
         }
         for x in measure.captures_iter(text) {
-            lengths.push(json!({"value":x[1].parse::<f64>().unwrap(),"unit":&x[2],"excerpt":i}))
+            lengths.push(json!({"value":x[1].replace(',',".").parse::<f64>().unwrap(),"unit":&x[2],"excerpt":i}))
         }
         if lengths.len() + colors.len() > 2048 {
             return Err(err("LIMIT", "/excerpts"));
@@ -118,7 +124,7 @@ pub fn evidence(b: &V) -> Reply {
         .map(|(k, v)| json!({"value":k,"excerpts":v}))
         .collect();
     Ok(
-        json!({"id":b["id"],"version":0,"approved":false,"colors":values,"measurements":lengths,"excerpts":b["excerpts"]}),
+        json!({"id":b["id"],"version":0,"approved":false,"colors":values,"measurements":lengths,"excerpts":rows,"drafts":drafts,"pending":pending,"observations":crate::manual::learn(b)?}),
     )
 }
 pub fn campaign(b: &V) -> Reply {

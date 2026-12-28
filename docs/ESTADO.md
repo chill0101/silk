@@ -10,7 +10,7 @@ Esta matriz distingue recorridos probados y límites de uso. El [plan completo](
 | 4. Auditoría | [Guías y reglas](CONTROLES.md), seis reglas de tarjeta, variantes y ejemplo YAML de packaging | [Explicaciones y sugerencias](CONTROLES.md#cómo-leer-un-resultado) para los 37 controles dentro del perfil medible |
 | 5. Correcciones | [Prueba HTTP](../conformance/http_review.py) de vista previa, conflictos, aprobación y nueva auditoría | [Aceptación y rechazo](PERMISOS.md) por actor. [Alternativas, encuadre y lotes](../conformance/corrections.py) con [historial SQLite](../conformance/review_store.py) |
 | 6. Edición | [Controles](../conformance/controls.py) de encuadre, sustitución, plantillas y protección | La cobertura de transparencia se muestrea |
-| 7. Manuales | [Combinación y conflictos](../conformance/workflows.py), tokens y evidencia | El OCR y la confirmación editorial dependen del anfitrión |
+| 7. Manuales | [Manuales, ejemplos y aprobación](MANUALES.md), [resolución de conflictos](../conformance/workflows.py) y tokens | El OCR y la confirmación editorial dependen del anfitrión |
 | 8. Plataformas | [Worker y WASM](../web/scripts/test.mjs), [Tauri](../examples/desktop) | Chrome y flujo de fondo, corrección y PNG en Windows. [37 operadores comparados](../web/scripts/parity.mjs) sobre un documento. Las fuentes dependen del anfitrión |
 | 9. Editor | [Dos instancias](../web/scripts/editor-test.mjs), permisos, revisión e historial | Interfaz en español, integración React y Vue de ejemplo |
 | 10. Agentes | [Dos revisores restringidos y CLI](../conformance/agent_review.py), REST y MCP | [Permisos y resumen numérico](PERMISOS.md). El anfitrión conecta el proveedor |

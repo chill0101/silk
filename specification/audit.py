@@ -147,6 +147,14 @@ def install(d, route, ref, obj, arr, enum, key, s, flag, rev):
     d["Control"] = {"oneOf": kinds}
     d["RuleSet"] = obj(
         dict(version=enum("draft-1"), id=key, rules=arr(ref("Control"), 1, 256)),
+        publication=obj(
+            dict(
+                effective=s,
+                versions=arr(
+                    obj(dict(id=key, version=rev, precedence=rev, source=s)), 1, 16
+                ),
+            )
+        ),
         scope=selector,
         selector=selector,
         units=common["units"],

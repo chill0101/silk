@@ -1,5 +1,7 @@
 # Revisión asistida y automatización
 
+[Preparar un borrador desde evidencia](MANUALES.md#interfaces). Conservá las líneas pendientes para revisión y mantené la aprobación en manos de un actor autorizado.
+
 La misma auditoría sirve al editor, a una tarea programada y a un agente. El proceso que conecta al agente administra credenciales, contexto y autorización. La biblioteca funciona sin proveedor de IA.
 
 ## Elegir entre alternativas

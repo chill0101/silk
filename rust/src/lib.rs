@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 mod feedback;
+mod manual;
 mod corrections;
 mod identity;
 mod measure;

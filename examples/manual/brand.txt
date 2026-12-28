@@ -1,0 +1,5 @@
+Visibilidad completa
+Ancho entre 150 y 170 px
+Margen derecho entre 24 y 40 px
+Margen inferior entre 16 y 32 px
+El fondo debe acompañar el tono de la campaña.
