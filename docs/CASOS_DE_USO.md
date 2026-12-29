@@ -14,7 +14,7 @@ Silk aporta más cuando una organización repite la misma revisión sobre muchas
 
 ## Caso completo. Tarjetas y marcas de pago
 
-Un emisor quiere evitar que una tarjeta llegue a producción con el logo equivocado, oculto o en una esquina incorrecta. La [tarjeta ficticia](planning/tarjeta/) usa una marca de ejemplo. Sus medidas no son normas oficiales de Visa, de un banco ni de una red de pagos.
+Un emisor quiere evitar que una tarjeta llegue a producción con el logo equivocado, oculto o en una esquina incorrecta. La [tarjeta ficticia](planning/tarjeta/) usa una marca de ejemplo. Las medidas son ilustrativas. Para una tarjeta real us? las reglas vigentes del emisor y de la red de pagos.
 
 1. **Entrada.** Guardá el original y la revisión. Importá el diseño y revisá las pérdidas. Si solo llega una imagen plana, la posición de los píxeles no identifica las capas originales.
 2. **Identidad.** Un responsable vincula el grupo gráfico con el rol de marca y la versión del componente permitido. La palabra «logo» en el nombre de la capa no alcanza.
