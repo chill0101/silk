@@ -1,9 +1,11 @@
 [project]
 name = "silk-studio"
-version = "0.4.0.dev0"
+version = "0.4.0b1"
 description = "Embeddable Silk Studio editor and local WebAssembly engine for FastAPI"
 requires-python = ">=3.11"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["starlette>=0.38"]
 
 [project.urls]

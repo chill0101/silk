@@ -34,7 +34,7 @@ Guardá este ejemplo como `request.json`.
 ```python
 import json
 from pathlib import Path
-from silu import execute
+from silk_engine import execute
 
 request = json.loads(Path("request.json").read_text(encoding="utf8"))
 result = execute("guidelines/evidence", request)
@@ -43,7 +43,7 @@ print(result["drafts"], result["pending"])
 
 ```rust
 let request: serde_json::Value = serde_json::from_slice(&std::fs::read("request.json").unwrap()).unwrap();
-let result = silu::execute("guidelines/evidence", &request).unwrap();
+let result = silk_engine::execute("guidelines/evidence", &request).unwrap();
 println!("{}", result["drafts"]);
 ```
 
@@ -51,7 +51,7 @@ En el SDK web pasá el mismo objeto a `await new Silk().request("guidelines/evid
 
 ### Fuentes y trazabilidad
 
-- Podés combinar `excerpts`, `file` y `samples`. El archivo lleva `source`, `format` y `data` en base64, hasta 24 MiB decodificados. Se admiten TXT, MD, PDF, SVG, AI y EPS dentro de los perfiles del lector. Para material escaneado el anfitrión puede aportar OCR mediante `silu.excerpts(path, ocr=fn)` en Python o `silu::excerpts(&bytes, name, format, Some(&callback))` en Rust. El navegador necesita el texto extraído si el PDF solo contiene imágenes.
+- Podés combinar `excerpts`, `file` y `samples`. El archivo lleva `source`, `format` y `data` en base64, hasta 24 MiB decodificados. Se admiten TXT, MD, PDF, SVG, AI y EPS dentro de los perfiles del lector. Para material escaneado el anfitrión puede aportar OCR mediante `silu.excerpts(path, ocr=fn)` en Python o `silk_engine::excerpts(&bytes, name, format, Some(&callback))` en Rust. El navegador necesita el texto extraído si el PDF solo contiene imágenes.
 - Conservá los fragmentos con tipo de fuente, página y región. Cada borrador señala `excerpt` desde cero y `line` desde uno dentro del fragmento. Guardá el original y los índices junto con la cita corta para desambiguar páginas divididas en varios fragmentos.
 - La [gramática local](../specification/manual.json) reconoce frases acotadas en español e inglés sobre dimensiones, márgenes, grilla, sangrado, resolución, tipografía, cantidad, paletas hexadecimales, texto literal y visibilidad. Usá una condición por línea y la misma unidad en ambos extremos. El motor admite punto o coma decimal. Revisá el texto sin convertir en `pending`, incluidos ejemplos y líneas por encima de la capacidad. Hay límites de 64 fragmentos de 32 768 caracteres, 4096 líneas no vacías y 128 propuestas de hasta 512 caracteres de entrada cada una.
 - Los textos de OCR y agentes se tratan como evidencia. Una línea sin interpretar nunca equivale a un control aprobado.

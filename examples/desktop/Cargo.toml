@@ -1,6 +1,6 @@
 [package]
 name="silk-studio"
-version="0.4.0"
+version="0.4.0-beta.1"
 edition="2021"
 publish=false
 
@@ -12,7 +12,7 @@ tauri-build="2"
 [dependencies]
 tauri="2"
 serde_json="1"
-silu={path="../../rust"}
+silk-engine={path="../../rust"}
 [features]
 default=["custom-protocol"]
 custom-protocol=["tauri/custom-protocol"]

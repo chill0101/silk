@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from silu import Design, Fault
+from silk_engine import Design, Fault
 
 from .application import InvalidDesign, Review
 

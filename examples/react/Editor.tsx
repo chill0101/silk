@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react'
-import {mount,type EditorOptions} from '@silk-studio/engine/editor'
+import {mount,type EditorOptions} from 'silk-studio'
 
 export function Editor({options}:{options:EditorOptions}){
  const container=useRef<HTMLDivElement>(null)

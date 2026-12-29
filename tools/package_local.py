@@ -22,8 +22,12 @@ for name in ("silu", "mcp", "silk-studio"):
     files.append(Path(shutil.copy2(root / "rust/target/debug" / binary, out)))
     if name == "silu":
         files.append(Path(shutil.copy2(files[-1],out / ("silk" + Path(binary).suffix))))
-files.append(Path(shutil.copy2(root / "rust/target/package/silu-0.4.0-dev.crate", out)))
-for name in ("silu-0.4.0.dev0-py3-none-any.whl","silu-0.4.0.dev0.tar.gz","silk-studio-engine-0.4.0-dev.0.tgz"):
+for name in (
+    "silk-engine-0.4.0-beta.1.crate",
+    "silk_engine-0.4.0b1-py3-none-any.whl", "silk_engine-0.4.0b1.tar.gz",
+    "silk_studio-0.4.0b1-py3-none-any.whl", "silk_studio-0.4.0b1.tar.gz",
+    "silk-engine-0.4.0-beta.1.tgz", "silk-studio-0.4.0-beta.1.tgz",
+):
     if not (out/name).is_file():
         raise SystemExit("Missing package: " + name)
     files.append(out/name)

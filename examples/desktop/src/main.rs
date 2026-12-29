@@ -8,7 +8,7 @@ async fn design(route: String, payload: Value) -> Result<Value, Value> {
     if payload.to_string().len() > 50331648 {
         return Err(json!({"code":"LIMIT"}));
     }
-    tauri::async_runtime::spawn_blocking(move || silu::execute(&route, &payload))
+    tauri::async_runtime::spawn_blocking(move || silk_engine::execute(&route, &payload))
         .await
         .map_err(|_| json!({"code":"OPERATION"}))?
 }

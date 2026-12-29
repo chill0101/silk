@@ -1,5 +1,5 @@
 use serde_json::Value;
-use silu::{validate, SCHEMA};
+use silk_engine::{validate, SCHEMA};
 fn legacy() {
     if let Some(path) = std::env::args().nth(1).filter(|x| x != "self-test") {
         let raw = std::fs::read_to_string(path).expect("file");
@@ -31,13 +31,13 @@ fn legacy() {
 }
 
 use serde_json::json;
-use silu::{execute, load_rules, Design, Project};
+use silk_engine::{execute, load_rules, Design, Project};
 use std::{io::Read, path::Path};
 fn command(args: &[String]) -> Result<Value, Box<dyn std::error::Error>> {
     let cmd = args[0].as_str();
     let arg = |i: usize| args.get(i).map(String::as_str).ok_or("missing argument");
     if cmd == "tools" {
-        return Ok(silu::agent::registry());
+        return Ok(silk_engine::agent::registry());
     }
     if cmd == "call" {
         let route = arg(1)?;
@@ -51,7 +51,7 @@ fn command(args: &[String]) -> Result<Value, Box<dyn std::error::Error>> {
         if data.len() > 50331648 {
             return Err("LIMIT".into());
         }
-        return Ok(execute(route, &serde_json::from_slice(&data)?).map_err(silu::Error)?);
+        return Ok(execute(route, &serde_json::from_slice(&data)?).map_err(silk_engine::Error)?);
     }
     let path = Path::new(arg(1)?);
     let mut p = if path.is_dir()
@@ -109,7 +109,7 @@ fn command(args: &[String]) -> Result<Value, Box<dyn std::error::Error>> {
                 },
                 &req,
             )
-            .map_err(silu::Error)?)
+            .map_err(silk_engine::Error)?)
         }
         _ => Err("invalid command".into()),
     }
@@ -136,7 +136,7 @@ fn main() {
             }
         }
         Err(e) => {
-            if let Some(fault) = e.downcast_ref::<silu::Error>() {
+            if let Some(fault) = e.downcast_ref::<silk_engine::Error>() {
                 eprintln!("{fault}")
             } else {
                 eprintln!("{}", json!({"code":"IO","message":e.to_string()}))

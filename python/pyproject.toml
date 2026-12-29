@@ -1,7 +1,7 @@
 [project]
-name = "silu"
+name = "silk-engine"
 description = "Silk design engine and auditing SDK"
-version = "0.4.0.dev0"
+version = "0.4.0b1"
 requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0.2",
@@ -14,6 +14,8 @@ dependencies = [
 ]
 
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 
 [project.urls]
 Repository = "https://github.com/chill0101/silk"
@@ -21,6 +23,9 @@ Repository = "https://github.com/chill0101/silk"
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["silu", "silk_engine"]
 
 [project.optional-dependencies]
 server = ["fastapi>=0.168.5", "uvicorn>=0.58.0"]

@@ -15,7 +15,7 @@ Este ejemplo usa [un sello dentro de un grupo escalado](../examples/layout/art.s
 ```python
 from pathlib import Path
 import json
-from silu import Design, campaign_pages
+from silk_engine import Design, campaign_pages
 
 folder = Path("examples/layout")
 template = json.loads((folder / "template.json").read_bytes())
@@ -75,10 +75,10 @@ Guardá cada página y su punto de reanudación en la misma transacción del anf
 - En web, `campaignPages` acepta `AbortSignal`. Un servidor remoto puede terminar la página ya iniciada aunque el cliente descarte la respuesta. Las llamadas siguientes se detienen.
 
 ```rust
-use silu::CampaignPages;
+use silk_engine::CampaignPages;
 use serde_json::Value;
 
-fn procesar(job: Value) -> Result<(), silu::Error> {
+fn procesar(job: Value) -> Result<(), silk_engine::Error> {
     for page in CampaignPages::new(job) {
         let page = page?;
         println!("{} / {}", page["completed"], page["total"]);
@@ -88,7 +88,7 @@ fn procesar(job: Value) -> Result<(), silu::Error> {
 ```
 
 ```ts
-import { Silk, type Campaign } from '@silk-studio/engine'
+import { Silk, type Campaign } from 'silk-engine'
 
 async function procesar(job: Campaign, signal: AbortSignal) {
   const sdk = new Silk()

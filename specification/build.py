@@ -111,7 +111,7 @@ for route,request,response in [("import","Import","Imported"),("documents","Docu
         "export":"Render one artboard, optionally cropped to a region. PDF omits the model by default.",
         "geometry/measure":"Measure object bounds, transforms, uncertainty and visibility on each artboard.",
     }.get(route,route.replace("/"," ").replace("_"," "))
-api = dict(openapi="3.1.0",info=dict(title="Silk",version="0.4.0-dev"),paths=paths,components=dict(schemas=D))
+api = dict(openapi="3.1.0",info=dict(title="Silk",version="0.4.0-beta.1"),paths=paths,components=dict(schemas=D))
 save("openapi.json",json.loads(json.dumps(api).replace("#/$defs/","#/components/schemas/")))
 
 # Keep packages self-contained when installed outside this checkout.

@@ -612,7 +612,7 @@ def evaluate(b):
     feedback.enrich(findings, proposals, d["revision"])
     return dict(
         record=dict(
-            engine="0.4.0-dev",
+            engine="0.4.0-beta.1",
             document=digest(d),
             rules=digest(book),
             semantics=digest(sem),

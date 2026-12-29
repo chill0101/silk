@@ -1,4 +1,4 @@
-# Compilación, verificación y entrega privada
+# Compilación, verificación y entrega local
 
 [Instalar el motor y Silk Studio desde paquetes](PAQUETES.md) · [Casos de uso](CASOS_DE_USO.md)
 
@@ -60,23 +60,19 @@ Para cambios de contrato editá `specification/`, ejecutá `python/.venv/Scripts
 Después de las pruebas anteriores, en una nueva consola desde la raíz, con escritorio y CLI compilados en el mismo directorio de destino.
 
 ```powershell
-$out = Join-Path (Split-Path $PWD) '_Entregas/Silk'
+$out = Join-Path (Split-Path $PWD) '_Entregas/Silk/beta-escritorio'
 New-Item -Force -ItemType Directory $out | Out-Null
 $env:CARGO_TARGET_DIR = "$PWD/rust/target"
 $env:CARGO_PROFILE_DEV_DEBUG = '0'
 cargo build --manifest-path examples/desktop/Cargo.toml --locked
 rust/target/debug/silk-studio.exe --smoke-test
-uv build python --out-dir $out
-cargo package --manifest-path rust/Cargo.toml --locked
-Push-Location web
-npm pack --pack-destination $out
-Pop-Location
+python/.venv/Scripts/python.exe tools/build_packages.py $out
 python/.venv/Scripts/python.exe tools/package_local.py $out
 ```
 
-El script requiere los nombres exactos de la versión 0.4 de desarrollo. Usá una carpeta dedicada, porque reemplaza las entregas del mismo nombre. El ZIP web contiene el servidor estático, HTML y archivos ya compilados. Extraelo y ejecutá `node scripts/serve.mjs`. La etiqueta `etiqueta-cmyk.json` tiene una prueba vectorial `etiqueta-cmyk.pdf` generada con 3 mm de sangrado. `tarjeta.zip` se abre como proyecto y también se puede inspeccionar con un descompresor. `silu.exe` y `mcp.exe` son los ejecutables Rust. Para verificar integridad compará `Get-FileHash` con `SHA256SUMS.txt`. Para revertir una actualización conservá el juego de paquetes anterior junto con las copias originales y sus esquemas.
+El script requiere los nombres exactos de la versión 0.4.0-beta.1. Usá una carpeta nueva o vacía y compilá antes web/dist con tools/build-web.ps1. El ZIP web contiene el servidor estático, HTML y archivos ya compilados. Extraelo y ejecutá `node scripts/serve.mjs`. La etiqueta `etiqueta-cmyk.json` tiene una prueba vectorial `etiqueta-cmyk.pdf` generada con 3 mm de sangrado. `tarjeta.zip` se abre como proyecto y también se puede inspeccionar con un descompresor. `silu.exe` y `mcp.exe` son los ejecutables Rust. Para verificar integridad compará `Get-FileHash` con `SHA256SUMS.txt`. Para revertir una actualización conservá el juego de paquetes anterior junto con las copias originales y sus esquemas.
 
-`dependencies.json` registra metadatos de Cargo para el host, el lock de npm y el entorno de Python. Una licencia vacía requiere revisión. Es un inventario técnico parcial, sin dictamen sobre redistribución. Las fuentes cargadas por el anfitrión y los diseños del usuario quedan a su cargo. Esta entrega se mantiene privada. Los comandos no publican en npm, crates.io ni PyPI.
+`dependencies.json` registra metadatos de Cargo para el host, el lock de npm y el entorno de Python. Una licencia vacía requiere revisión. Es un inventario técnico parcial, sin dictamen sobre redistribución. Las fuentes cargadas por el anfitrión y los diseños del usuario quedan a su cargo. Esta entrega se genera localmente. Los comandos no publican en npm, crates.io ni PyPI.
 
 ### Verificar los paquetes en una instalación temporal
 

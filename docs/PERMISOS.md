@@ -7,7 +7,7 @@
 ```python
 from pathlib import Path
 import json
-from silu import Design, Workspace
+from silk_engine import Design, Workspace
 
 root = Path("docs/planning/tarjeta")
 host = Workspace(Design.open(root / "front.svg"), {
@@ -42,7 +42,7 @@ print(host.journal())
 
 ```rust
 use serde_json::{json, Value};
-use silu::{Design, Workspace};
+use silk_engine::{Design, Workspace};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = std::path::Path::new("docs/planning/tarjeta");
@@ -95,7 +95,7 @@ feedback = host.advise("revisor", {"baseRevision": 0}, model="demo-local",
                        provider=local_model, remote=False)
 ```
 
-En Rust la firma de uso es `host.advise(actor, &request, model, remote, provider)`. El proveedor recibe `&serde_json::Value` y devuelve `Result<serde_json::Value, silu::Error>`. La aplicación controla las credenciales, transporte, plazos, versión del modelo y destino. Python exige permiso externo por defecto. Rust requiere elegir explícitamente el destino. Los dos SDK comprueban el permiso antes de invocar al proveedor.
+En Rust la firma de uso es `host.advise(actor, &request, model, remote, provider)`. El proveedor recibe `&serde_json::Value` y devuelve `Result<serde_json::Value, silk_engine::Error>`. La aplicación controla las credenciales, transporte, plazos, versión del modelo y destino. Python exige permiso externo por defecto. Rust requiere elegir explícitamente el destino. Los dos SDK comprueban el permiso antes de invocar al proveedor.
 
 La respuesta conserva las mediciones y separa hasta 25 notas de tipo `observation`, `hypothesis` o `suggestion`. Cada nota debe referirse a una medición de la página, incluir un texto de hasta 1024 caracteres y una confianza entre 0 y 1. Nunca apliques el texto de una nota como instrucciones de ejecución. Las decisiones se calculan en el motor. Las pruebas usan proveedores simulados sin red.
 
@@ -116,7 +116,7 @@ El [ejemplo SQLite](../tools/review_store.py) guarda cada revisión y su recibo 
 ```python
 import json
 from pathlib import Path
-from silu import Design
+from silk_engine import Design
 from tools.review_store import ReviewStore
 
 source = json.loads(Path("studio/corrections.json").read_bytes())

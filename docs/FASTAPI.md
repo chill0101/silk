@@ -44,7 +44,7 @@ La demo solo tiene roles validados para los bytes de la tarjeta de referencia. O
 
 ## Integración en tu aplicación
 
-Instalá el wheel privado desde tu proyecto con `uv add /ruta/silu-0.4.0.dev0-py3-none-any.whl` o usá `uv add --editable /ruta/al/repositorio/python` en desarrollo. Conservá FastAPI en el anfitrión. El extra `server` es para ejecutar el ejemplo con el entorno del repositorio.
+Instalá el wheel desde tu proyecto con `uv add /ruta/silk_engine-0.4.0b1-py3-none-any.whl` o usá `uv add --editable /ruta/al/repositorio/python` en desarrollo. Conservá FastAPI en el anfitrión. El extra `server` es para ejecutar el ejemplo con el entorno del repositorio.
 
 Copiá el paquete de ejemplo a tu estructura o importalo desde el checkout. En la composición de tu app podés usar el siguiente patrón.
 

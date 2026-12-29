@@ -1,9 +1,9 @@
 # Silk · SDK Python
 
-Instalá el wheel silu de la entrega con uv add y Python 3.11 o superior.
+Instalá el wheel silk-engine de la entrega con uv add y Python 3.11 o superior.
 
 ```python
-from silu import Design
+from silk_engine import Design
 design = Design.open("pieza.svg")
 print(design.layers, design.inspection)
 design.export("vista.png")

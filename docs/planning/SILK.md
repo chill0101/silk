@@ -234,7 +234,7 @@ Los siguientes fragmentos son objetivos de ergonomía, no comandos disponibles h
 ### Python
 
 ```python
-from silu import Design, RuleSet
+from silk_engine import Design, RuleSet
 
 design = Design.open("front.ai")
 rules = RuleSet.load("guidelines/rules.yaml")

@@ -28,7 +28,7 @@ Desde la raíz del repo, con el wheel del motor instalado en el entorno activo, 
 ```python
 import json
 from pathlib import Path
-from silu import Design
+from silk_engine import Design
 
 base = Path("docs/planning/tarjeta")
 card = Design.open(base / "front.svg")

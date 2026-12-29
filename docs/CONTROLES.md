@@ -125,7 +125,7 @@ La huella normaliza el contenido visual admitido para comparar formas, rellenos 
 ```python
 import json
 from pathlib import Path
-from silu import execute
+from silk_engine import execute
 
 sample = json.loads(Path("studio/corrections.json").read_bytes())
 report = execute("audit/run", sample)

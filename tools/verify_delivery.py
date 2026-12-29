@@ -28,7 +28,7 @@ def run(*args, **kw):
 
 with tempfile.TemporaryDirectory() as folder:
     tmp = Path(folder)
-    wheel = release / "silu-0.4.0.dev0-py3-none-any.whl"
+    wheel = release / "silk_engine-0.4.0b1-py3-none-any.whl"
     scripts = tmp / ".venv" / ("Scripts" if os.name == "nt" else "bin")
     run("uv", "venv", "--offline", "--python", sys.executable)
     run(
@@ -143,13 +143,13 @@ with tempfile.TemporaryDirectory() as folder:
         "--ignore-scripts",
         "--no-audit",
         "--no-fund",
-        release / "silk-studio-engine-0.4.0-dev.0.tgz",
+        release / "silk-engine-0.4.0-beta.1.tgz",
     )
     run(
         "node",
         "--input-type=module",
         "-e",
-        "import {Silk} from '@silk-studio/engine'; new Silk().dispose()",
+        "import {Silk} from 'silk-engine'; new Silk().dispose()",
     )
     with zipfile.ZipFile(release / "editor-web.zip") as archive:
         for name in archive.namelist():
@@ -157,21 +157,21 @@ with tempfile.TemporaryDirectory() as folder:
                 assert (
                     archive.read(name)
                     == (
-                        tmp / "node_modules/@silk-studio/engine" / name
+                        tmp / "node_modules/silk-engine" / name
                     ).read_bytes()
                 ), name
 
-    with tarfile.open(release / "silu-0.4.0-dev.crate") as archive:
+    with tarfile.open(release / "silk-engine-0.4.0-beta.1.crate") as archive:
         archive.extractall(tmp, filter="data")
     if os.environ.get("SILK_VERIFY_TARGET"):
         # Crate archives normalize timestamps. Never reuse a previous local SDK.
-        os.utime(tmp / "silu-0.4.0-dev/src/lib.rs")
+        os.utime(tmp / "silk-engine-0.4.0-beta.1/src/lib.rs")
     demo = root / "examples/sdk/rust"
     shutil.copytree(demo / "src", tmp / "src")
     (tmp / "Cargo.toml").write_text(
         (demo / "Cargo.toml")
         .read_text(encoding="utf8")
-        .replace("../../../rust", "silu-0.4.0-dev"),
+        .replace("../../../rust", "silk-engine-0.4.0-beta.1"),
         encoding="utf8",
     )
     run(

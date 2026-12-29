@@ -60,7 +60,7 @@ Desde la raíz de tu app instalá **una** de estas opciones. El wheel se genera 
 # Desarrollo con los dos repositorios en carpetas hermanas
 uv add --editable ../Motor-Diseno/python
 # Alternativa para una entrega versionada
-uv add ./vendor/silu-0.4.0.dev0-py3-none-any.whl
+uv add ./vendor/silk_engine-0.4.0b1-py3-none-any.whl
 ```
 
 Copiá los módulos de la tabla respetando las importaciones relativas o adaptalas a tu paquete. Usá tu propia instancia de FastAPI. Para montar las rutas del ejemplo con prefijo, transformá los decoradores de **studio.py** en rutas de un `APIRouter`, mové la creación de `Drafts` a tu composición e inyectala por proyecto. El siguiente fragmento conecta la revisión de archivos y los recursos estáticos una vez que tenés esos módulos en tu paquete.
@@ -110,7 +110,7 @@ const report = await editor.session.audit()
 // Al desmontar la vista, llamá a editor.remove()
 ```
 
-El contenedor necesita altura. El componente tiene un mínimo de 420 px. Si usás el paquete privado, instalá el tarball con `npm install ./vendor/silk-studio-engine-0.4.0-dev.0.tgz`. El import del editor es `@silk-studio/engine/editor`. Verificá que tu empaquetador conserve el iframe y los recursos relativos, o usá la distribución estática anterior. Hay ejemplos para [React](../examples/react/) y [Vue](../examples/vue/).
+El contenedor necesita altura. El componente tiene un mínimo de 420 px. Si usás los módulos npm, instalá ambos con `npm install ./vendor/silk-engine-0.4.0-beta.1.tgz ./vendor/silk-studio-0.4.0-beta.1.tgz`. El import del editor es `silk-studio`. Verificá que tu empaquetador conserve el iframe y los recursos relativos, o usá la distribución estática anterior. Hay ejemplos para [React](../examples/react/) y [Vue](../examples/vue/).
 
 - `initial` recibe nombre, documento, índice de mesa, selección, reglas y vínculos semánticos. Si configurás `load`, un estado recuperado tiene prioridad.
 - `save` recibe una copia del estado en cada autoguardado. Rechazá la promesa si falla. **Guardar** descarga una copia editable. El evento `silu-saved` indica que terminó el autoguardado. Escuchá `silu-error` para errores y `silu-findings` para hallazgos de la revisión.

@@ -1,4 +1,4 @@
-# Silk y Silk Studio · Estado de la versión 0.4 de desarrollo
+# Silk y Silk Studio · Estado de la versión 0.4.0-beta.1
 
 La versión permite un piloto local y una [integración con FastAPI](FASTAPI.md). Para desplegarla como servicio multiusuario el anfitrión debe resolver identidad, permisos, almacenamiento, aislamiento y límites de carga. Probá los archivos y las guías de tu organización antes de habilitar publicación automática.
 
@@ -17,7 +17,7 @@ Esta matriz distingue recorridos probados y límites de uso. El [plan completo](
 | 9. Editor | [Dos instancias](../web/scripts/editor-test.mjs), permisos, revisión e historial | Interfaz en español, integración React y Vue de ejemplo |
 | 10. Agentes | [Dos revisores restringidos y CLI](../conformance/agent_review.py), REST y MCP | [Permisos y resumen numérico](PERMISOS.md). El anfitrión conecta el proveedor |
 | 11. Lotes | [Veinte resultados editables](../conformance/workflows.py) y filas inválidas aisladas | [Búsqueda de ubicaciones y reanudación](CAMPAÑAS.md) en plantillas de una mesa. [Prueba de restricciones](../conformance/layout.py) |
-| 12. Entrega | [Compilación y pruebas](OPERACION.md), [migración y recuperación](SDK.md#migrar-y-recuperar-una-pieza), paquetes privados y flujo manual de CI | Sin publicación en registros, firma de ejecutables ni certificación multiplataforma |
+| 12. Entrega | [Compilación y pruebas](OPERACION.md), [migración y recuperación](SDK.md#migrar-y-recuperar-una-pieza), paquetes instalables y flujo manual de CI | Sin publicación en registros, firma de ejecutables ni certificación multiplataforma |
 
 ## Interpretación de la evidencia
 

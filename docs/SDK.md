@@ -17,7 +17,7 @@ Las [campañas por páginas](CAMPAÑAS.md) se pueden ejecutar en ambos SDK y en 
 Desde la raíz ejecutá `uv sync --project python --locked` y `uv run --project python python examples/sdk/python_demo.py .`. Para instalar en otro proyecto usá `uv add /ruta/al/wheel.whl` con el archivo real. [Ejemplo completo](../examples/sdk/python_demo.py).
 
 ```python
-from silu import Design, Project, Session
+from silk_engine import Design, Project, Session
 d = Design.open("fixtures/advanced.ai")
 print(d.inspection, d.layers, d.components)
 s = Session(d)
@@ -34,12 +34,12 @@ previous = s.undo()
 
 ## Rust
 
-Desde la raíz ejecutá `cargo run --locked --manifest-path examples/sdk/rust/Cargo.toml -- .`. En otro proyecto agregá `silu = { path = "../Motor-Diseno/rust" }` y `serde_json = "1"` a las dependencias. También podés descomprimir el archivo .crate como tar.gz y apuntar a la carpeta resultante. [Programa completo](../examples/sdk/rust/src/main.rs).
+Desde la raíz ejecutá `cargo run --locked --manifest-path examples/sdk/rust/Cargo.toml -- .`. En otro proyecto agregá `silk-engine = { path = "../Motor-Diseno/rust" }` y `serde_json = "1"` a las dependencias. También podés descomprimir el archivo .crate como tar.gz y apuntar a la carpeta resultante. [Programa completo](../examples/sdk/rust/src/main.rs).
 
 ```rust
-use silu::{Design, Format, Session};
+use silk_engine::{Design, Format, Session};
 use serde_json::json;
-fn main() -> Result<(), silu::Error> {
+fn main() -> Result<(), silk_engine::Error> {
     let d = Design::open("fixtures/advanced.ai")?;
     let mut session = Session::new(d);
     let edit = json!({"type":"setText","target":"text1","value":"Viernes"});
@@ -72,7 +72,7 @@ Para actualizar un proyecto archivado, sustituí `original.json` por el ZIP de o
 
 Para recuperar el modelo con otra herramienta, extraé `document.json` del ZIP y compará `silu inspect document.json` con el inventario inicial. Las guías y los roles están en `guidelines/`. Cada mesa en `artboards/` se puede abrir como SVG. Si las comprobaciones difieren, retomá el original. La [prueba de migración](../conformance/migration.py) recorre ambos sentidos, incluye un informe obsoleto y verifica que los bytes de origen queden intactos.
 
-Para migrar un flujo anterior conservá los originales, reemplazá las importaciones locales por `from silu import Design`, abrí el JSON validado, exportá un ZIP nuevo y compará inventario, imágenes y auditoría. La compatibilidad de versiones futuras requiere una migración explícita. Mantené las versiones de SDK y esquema juntas.
+Para migrar un flujo anterior conservá los originales, reemplazá las importaciones locales por `from silk_engine import Design`, abrí el JSON validado, exportá un ZIP nuevo y compará inventario, imágenes y auditoría. La compatibilidad de versiones futuras requiere una migración explícita. Mantené las versiones de SDK y esquema juntas.
 
 El modo PDF de publicación predeterminado contiene una imagen por salida. Para conservar trazados y canales CMYK consultá [perfiles PDF y sangrado](IMPRESION.md). `embedModel=True` adjunta datos editables que pueden incluir otras mesas o capas ocultas. Reservá esa opción para intercambio interno. Para AI revisá `inspection` antes de inferir roles. Una imagen aplanada conserva una sola capa raster.
 

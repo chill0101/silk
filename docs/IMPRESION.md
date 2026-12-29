@@ -13,7 +13,7 @@ En el editor, abrí **Exportar** y elegí el perfil adecuado. La misma opción f
 [Etiqueta editable](../examples/print/label.json) con mesa de 96 × 56 mm y tres colores definidos en CMYK. El siguiente ejemplo usa 3 mm de sangrado por lado. El tamaño final de corte es de 90 × 50 mm.
 
 ```python
-from silu import Design
+from silk_engine import Design
 label = Design.open("examples/print/label.json")
 proof = label.render("pdf", pdfMode="vector-cmyk", pdfBleed=3, strict=True)
 assert proof.data.startswith(b"%PDF-1.7") and not proof.losses
@@ -21,8 +21,8 @@ assert proof.data.startswith(b"%PDF-1.7") and not proof.losses
 
 ```rust
 use serde_json::json;
-use silu::{Design, Format};
-fn main() -> Result<(), silu::Error> {
+use silk_engine::{Design, Format};
+fn main() -> Result<(), silk_engine::Error> {
     let label = Design::open("examples/print/label.json")?;
     let pdf = label.render(Format::Pdf, &json!({
         "pdfMode":"vector-cmyk", "pdfBleed":3, "strict":true

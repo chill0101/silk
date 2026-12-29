@@ -1,8 +1,8 @@
-"""Run with Python and an installed silu wheel, from any directory."""
+"""Run with Python and an installed silk-engine wheel, from any directory."""
 
 import sys
 from pathlib import Path
-from silu import Design, Session, Fault, Registry, Workspace
+from silk_engine import Design, Session, Fault, Registry, Workspace
 
 root = Path(sys.argv[1])
 card = Design.open(root / "docs/planning/tarjeta/front.svg", strict=True)

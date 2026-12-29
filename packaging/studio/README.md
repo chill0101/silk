@@ -14,6 +14,6 @@ mount_studio(app)
 Abrí http://127.0.0.1:8000/silk/ para editar la tarjeta de ejemplo en memoria.
 El navegador ejecuta Rust con WebAssembly. Para embeber el editor importá
 mount desde /silk/editor.js en la misma aplicación. Para validar en el servidor
-instalá además el wheel silu. El paquete no configura usuarios ni persistencia.
+instalá además el wheel silk-engine. El paquete no configura usuarios ni persistencia.
 
 [Ejemplo y arquitectura](https://github.com/chill0101/silk/blob/main/docs/STUDIO_FASTAPI.md)

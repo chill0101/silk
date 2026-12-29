@@ -1,13 +1,17 @@
 [package]
 default-run = "silu"
-name = "silu"
-version = "0.4.0-dev"
+name = "silk-engine"
+version = "0.4.0-beta.1"
 edition = "2021"
-publish = false
+license = "MIT"
 description = "Silk native design, import and review engine"
 repository = "https://github.com/chill0101/silk"
 readme = "README.md"
-include = ["README.md", "src/**", "specification/**", "Cargo.toml", "Cargo.lock"]
+include = ["LICENSE", "README.md", "src/**", "specification/**", "Cargo.toml", "Cargo.lock"]
+[[bin]]
+name = "silu"
+path = "src/main.rs"
+
 [lib]
 crate-type = ["rlib","cdylib"]
 

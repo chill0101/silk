@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-use silu::{execute, CampaignPages, Design, Format};
+use silk_engine::{execute, CampaignPages, Design, Format};
 
 #[test]
 fn cancel_and_resume() {

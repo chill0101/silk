@@ -1,6 +1,6 @@
 //! Test host for trusted conformance fixtures. Its input includes the host policy.
 use serde_json::{json, Value};
-use silu::{Design, Workspace};
+use silk_engine::{Design, Workspace};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let fixture: Value = serde_json::from_reader(std::io::stdin())?;
     let mut w = if fixture.get("checkpoint").is_some() {

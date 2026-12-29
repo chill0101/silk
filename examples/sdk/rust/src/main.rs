@@ -1,6 +1,6 @@
 use serde_json::json;
-use silu::{Design, Format, Registry, Session};
-fn main() -> Result<(), silu::Error> {
+use silk_engine::{Design, Format, Registry, Session};
+fn main() -> Result<(), silk_engine::Error> {
     let root = std::path::PathBuf::from(std::env::args().nth(1).expect("path to fixtures root"));
     let card = Design::open(root.join("docs/planning/tarjeta/front.svg"))?;
     let svg = card.render(Format::Svg, &json!({"strict":true}))?;
@@ -49,7 +49,7 @@ fn main() -> Result<(), silu::Error> {
         Format::Svg,
     )?;
     assert_eq!(guide.audit(&wide, &roles)?.decision(), "blocked");
-    let mut host = silu::Workspace::new(
+    let mut host = silk_engine::Workspace::new(
         package,
         json!({"rules":guide.rules(),"grants":{"agent":["summary"]}}),
     )?;

@@ -4,6 +4,6 @@ version="0.1.0"
 edition="2021"
 publish=false
 [dependencies]
-silu={path="../../../rust"}
+silk-engine={path="../../../rust"}
 serde_json="1"
 [workspace]

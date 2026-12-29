@@ -1,0 +1,29 @@
+{
+  "name": "silk-studio",
+  "version": "0.4.0-beta.1",
+  "description": "Embed Silk Studio in a browser application",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chill0101/silk.git",
+    "directory": "packaging/npm-studio"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "dependencies": {
+    "silk-engine": "0.4.0-beta.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

@@ -23,6 +23,11 @@ jobs:
         working-directory: web
       - run: uv run --no-project --python 3.12 python tools/build_packages.py packages
       - run: uv run --no-project --python 3.12 python tools/check_packages.py packages
+      - run: uv publish --dry-run packages/*.whl packages/*.tar.gz
+      - run: |
+          for file in packages/*.tgz; do
+            npm publish "$file" --dry-run --ignore-scripts --tag beta --access public
+          done
       - run: git diff --exit-code
       - uses: actions/upload-artifact@v4
         with:
