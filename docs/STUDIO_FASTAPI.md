@@ -1,5 +1,7 @@
 # Integrar Silk Studio y Silk en una app FastAPI hexagonal
 
+[Instalar el motor y Silk Studio desde paquetes](PAQUETES.md) · [Casos de uso](CASOS_DE_USO.md)
+
 La [demo ejecutable](../examples/hexagonal/studio.py) sirve la interfaz, el motor web y la API desde un solo origen. Usa la tarjeta de referencia del repositorio. Si tu aplicación solo recibe archivos, empezá por el [endpoint de revisión sin interfaz](FASTAPI.md).
 
 ![Silk Studio con el informe de Python sobre la tarjeta](images/studio-fastapi.png)

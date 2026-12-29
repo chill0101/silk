@@ -13,6 +13,11 @@ dependencies = [
     "regex>=2024.11.6",
 ]
 
+readme = "README.md"
+
+[project.urls]
+Repository = "https://github.com/chill0101/silk"
+
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"

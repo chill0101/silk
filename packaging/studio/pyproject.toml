@@ -1,0 +1,14 @@
+[project]
+name = "silk-studio"
+version = "0.4.0.dev0"
+description = "Embeddable Silk Studio editor and local WebAssembly engine for FastAPI"
+requires-python = ">=3.11"
+readme = "README.md"
+dependencies = ["starlette>=0.38"]
+
+[project.urls]
+Repository = "https://github.com/chill0101/silk"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"

@@ -1,0 +1,31 @@
+name: Build and verify Silk packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.25"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: uv python install 3.12
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - run: ./tools/build-web.ps1
+        shell: pwsh
+      - run: npx playwright install chromium --with-deps
+        working-directory: web
+      - run: uv run --no-project --python 3.12 python tools/build_packages.py packages
+      - run: uv run --no-project --python 3.12 python tools/check_packages.py packages
+      - run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silk-packages
+          path: packages/
+          if-no-files-found: error

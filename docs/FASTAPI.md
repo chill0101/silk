@@ -1,5 +1,7 @@
 # Silk dentro de una aplicación FastAPI
 
+[Instalar el motor y Silk Studio desde paquetes](PAQUETES.md) · [Casos de uso](CASOS_DE_USO.md)
+
 [Montar Silk Studio en FastAPI con autoguardado, revisión en Python y control de versiones](STUDIO_FASTAPI.md).
 
 El SDK de Python se ejecuta en el proceso del anfitrión. La aplicación decide quién puede revisar cada archivo, qué guía está aprobada y si admite cambios. Silk Studio es opcional. El ejemplo funciona sin Docker, sin procesos MCP y sin otro servicio de diseño.

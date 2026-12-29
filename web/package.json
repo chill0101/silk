@@ -3,6 +3,8 @@
   "version":"0.4.0-dev.0",
   "type":"module",
   "private":true,
+  "description":"Silk Studio editor and design SDK for WebAssembly",
+  "repository":{"type":"git","url":"git+https://github.com/chill0101/silk.git","directory":"web"},
   "files":["dist"],
   "exports":{".":{"types":"./dist/index.d.ts","default":"./dist/index.js"},"./editor":{"types":"./dist/editor.d.ts","default":"./dist/editor.js"}},
   "scripts":{"build":"node scripts/generate.mjs && tsc","test":"node scripts/test.mjs"},

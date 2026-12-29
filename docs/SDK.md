@@ -1,5 +1,7 @@
 # Silk · SDK nativos y datos portables
 
+[Instalar el motor y Silk Studio desde paquetes](PAQUETES.md) · [Casos de uso](CASOS_DE_USO.md)
+
 [Montar Silk Studio en FastAPI con autoguardado, revisión en Python y control de versiones](STUDIO_FASTAPI.md).
 
 [Ejemplo de integración con FastAPI y arquitectura hexagonal](FASTAPI.md).

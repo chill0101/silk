@@ -5,7 +5,9 @@ version = "0.4.0-dev"
 edition = "2021"
 publish = false
 description = "Silk native design, import and review engine"
-include = ["src/**", "specification/**", "Cargo.toml", "Cargo.lock"]
+repository = "https://github.com/chill0101/silk"
+readme = "README.md"
+include = ["README.md", "src/**", "specification/**", "Cargo.toml", "Cargo.lock"]
 [lib]
 crate-type = ["rlib","cdylib"]
 

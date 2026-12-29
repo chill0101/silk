@@ -1,5 +1,7 @@
 # Compilación, verificación y entrega privada
 
+[Instalar el motor y Silk Studio desde paquetes](PAQUETES.md) · [Casos de uso](CASOS_DE_USO.md)
+
 Ejecutá los comandos en PowerShell 7 desde la raíz. Probado en Windows con uv 0.11.25, Python 3.12, Rust estable con Cargo, Node 24, Chrome y Docker Desktop. Rust nativo en Windows usa las herramientas C++ de Visual Studio y Windows SDK. La primera construcción descarga dependencias. El uso local posterior de las bibliotecas y del editor WASM puede funcionar sin conexión.
 
 ## Servicios HTTP

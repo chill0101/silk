@@ -6,7 +6,7 @@
 
 El identificador técnico de las bibliotecas Python y Rust se mantiene en `silu`. Python y Rust implementan el [contrato compartido](specification/openapi.json) y se pueden usar dentro de un programa sin levantar un servidor. El SDK web ejecuta Rust en un Worker mediante WebAssembly.
 
-Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill0101/trazo`. El nombre del repositorio se conserva para mantener los enlaces.
+Versión de desarrollo 0.4.0. [Casos de uso y límites](docs/CASOS_DE_USO.md) · [Instalar y construir paquetes](docs/PAQUETES.md).
 
 [Plan de 12 etapas](docs/planning/SILK.md) · [Estado y límites comprobados](docs/ESTADO.md) · [SDK y proyectos](docs/SDK.md) · [Controles](docs/CONTROLES.md) · [Crear guías desde manuales](docs/MANUALES.md) · [Campañas](docs/CAMPAÑAS.md) · [Editor y escritorio](docs/EDITOR.md) · [Agentes](docs/AGENTES.md) · [Permisos por proyecto](docs/PERMISOS.md) · [Compilación y pruebas](docs/OPERACION.md)
 
@@ -16,12 +16,12 @@ Versión de desarrollo 0.4.0. El proyecto sigue en el repositorio privado `chill
 
 | Entrega | Uso |
 |---|---|
-| Silk para Python | Instalá el wheel privado y usá `from silu import Design`. Los comandos `silk` y `silk-mcp` conviven con `silu` y `silu-mcp`. |
+| Silk para Python | Instalá el wheel y usá `from silu import Design`. Los comandos `silk` y `silk-mcp` conviven con `silu` y `silu-mcp`. |
 | Silk para Rust | Conservá el crate `silu`. La entrega Windows incluye `silk.exe` y su alias `silu.exe`. |
-| SDK web | Instalá el archivo privado `silk-studio-engine-0.4.0-dev.0.tgz`. Importá `Silk` desde `@silk-studio/engine` y `mount` desde `@silk-studio/engine/editor`. |
+| SDK web | Instalá el archivo `silk-studio-engine-0.4.0-dev.0.tgz`. Importá `Silk` desde `@silk-studio/engine` y `mount` desde `@silk-studio/engine/editor`. |
 | Silk Studio | Usá `<silk-studio>` o `mount`, el ejecutable `silk-studio.exe` o el lanzador `Iniciar-Silk-Studio.cmd`. |
 
-Para migrar la web actualizá los imports al nuevo nombre de paquete. Se mantienen `Silu`, `SiluEditor`, `<silu-editor>`, los eventos `silu-*` y los identificadores del almacenamiento local. No hay que convertir documentos. Los paquetes son privados y se instalan desde la entrega local.
+Para migrar la web actualizá los imports al nuevo nombre de paquete. Se mantienen `Silu`, `SiluEditor`, `<silu-editor>`, los eventos `silu-*` y los identificadores del almacenamiento local. No hay que convertir documentos. Los paquetes se instalan desde archivos de la entrega.
 
 ## Comparar un cambio de logo y fondo
 
