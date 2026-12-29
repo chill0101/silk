@@ -28,7 +28,7 @@ Desde la raíz, con PowerShell 7, indicá la carpeta de los siete paquetes verif
 ```powershell
 $out = (Resolve-Path ../silk-packages).Path
 $py = (Get-ChildItem $out -File | Where-Object Name -Match '\.(whl|tar.gz)$').FullName
-uv publish --dry-run $py
+uv publish --dry-run --trusted-publishing never $py
 npm publish "$out/silk-engine-0.4.0-beta.1.tgz" --dry-run --tag beta --access public --ignore-scripts
 npm publish "$out/silk-studio-0.4.0-beta.1.tgz" --dry-run --tag beta --access public --ignore-scripts
 cargo publish --dry-run --locked --manifest-path rust/Cargo.toml

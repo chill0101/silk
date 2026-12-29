@@ -51,6 +51,10 @@ export default async function testMove(page,base){
  const start=await snapshot()
  await page.keyboard.press('Shift+ArrowRight')
  await revision(start.doc.revision)
- assert.equal(get(await snapshot(),logo).transform[4],get(start,logo).transform[4]+10)
+ // Drag coordinates can differ at subpixel precision across browser engines.
+ const shifted=get(await snapshot(),logo).transform
+ const original=get(start,logo).transform
+ assert(Math.abs(shifted[4]-original[4]-10)<1e-6,'Shift+Right should move 10 px')
+ assert(Math.abs(shifted[5]-original[5])<1e-6,'Shift+Right should preserve Y')
  console.log('Group drag, direct selection, multi-move, undo and keyboard OK')
 }
